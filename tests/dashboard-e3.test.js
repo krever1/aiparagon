@@ -89,7 +89,8 @@ const J = (v) => (typeof v === 'string' ? JSON.parse(v) : v);
     check('the edit is on the record, with a plain summary', fb && fb.target_id === F.RUN && /^Removed 1 post\. Took out Content handoff and Notable developments\. Edited 1 shift\./.test(fb.feedback), fb && fb.feedback);
     const after = await ev(page, () => ({ pill: (document.querySelector('.nw-brbar .nw-pill') || {}).textContent, meta: (document.querySelector('.v111-edmeta') || {}).textContent || '',
       opt: [...document.querySelectorAll('.nw-brbar select option')].map((o) => o.textContent).join('|'), rail: [...document.querySelectorAll('.nw-railnav button')].map((b) => b.textContent).join('|') }));
-    check('the edited brief waits for review again and says who edited it', after.pill === 'Needs review' && /Edited by qa/.test(after.meta) && /newest · edited/.test(after.opt), JSON.stringify(after));
+    /* v155: it waits for a decision again; opened on screen, it reads Under review */
+    check('the edited brief waits for review again and says who edited it', /^(Needs review|Under review)$/.test(after.pill) && /Edited by qa/.test(after.meta) && /newest · edited/.test(after.opt), JSON.stringify(after));
     check('the side list drops the sections taken out', !/Notable developments|Content handoff/.test(after.rail), after.rail);
     await page.click('.v111-edmeta button'); await wait(page, 1500);
     const back = store.db.agent_outputs.find((r) => r.id.endsWith('001'));

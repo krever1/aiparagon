@@ -59868,6 +59868,196 @@ async function v157RenSave(id){
 }
 /*@@v157end*/
 </script>
+<style id="v158css">
+/* v158: where an ad or a post came from, and saved ads and posts */
+.v158-trail{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px;margin:0 0 14px}
+.v158-step{all:unset;box-sizing:border-box;display:flex;flex-direction:column;gap:3px;padding:10px 12px;border:1px solid var(--nw-line);border-radius:10px;background:var(--nw-panel);cursor:pointer;min-width:0}
+.v158-step:hover{border-color:var(--nw-accent);background:var(--nw-accent-soft)}
+.v158-step:focus-visible{outline:2px solid var(--nw-accent);outline-offset:2px}
+.v158-step.is-off{cursor:default;background:var(--nw-sunk)}
+.v158-step.is-off:hover{border-color:var(--nw-line);background:var(--nw-sunk)}
+.v158-step span{font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--nw-ink-3)}
+.v158-step b{font-size:13.5px;color:var(--nw-ink);overflow-wrap:anywhere}
+.v158-step small{font-size:12px;color:var(--nw-ink-3)}
+.v158-save{display:inline-flex;align-items:center;gap:6px}
+.v158-save[aria-pressed="true"]{background:var(--nw-accent-soft);border-color:var(--nw-accent);color:var(--nw-accent-text)}
+.v158-star{color:var(--nw-accent);font-size:13px}
+.v158-lib{font-size:12px;color:var(--nw-ink-3);margin:6px 0 0}
+</style>
+<script id="v158js">
+/* ===================================================================
+   v158 (Erica's notes of Nov 29, the Intel Tracker, the Ad Strategist and
+   the briefs): how they link, and ads and posts kept for later.
+   - An ad's panel starts with where it came from: the Intel Tracker run
+     before it, the Ad Strategist run that found it, and the brief copy it
+     went into, each with its date and a click to it. A post's panel: its
+     Intel Tracker run and the brief copy.
+   - All ads: the columns say Ad Strategist run and Brief copy.
+   - Save (☆) on an ad or a post keeps it for the team (ai_settings
+     saved_items {ads:{id:{by,at}}, posts:{id:{by,at}}}); a saved ad is
+     switched into the next ads brief, Saved filters All ads and a run's
+     posts, and Build a brief offers the saved ads and reads the saved posts.
+   =================================================================== */
+const V158={s:null,at:0,p:null,ads:false,posts:false};
+function v158Load(force){
+  if(V158.p)return V158.p;
+  if(V158.s&&!force&&Date.now()-V158.at<60e3)return Promise.resolve(V158.s);
+  V158.p=apSb('ai_settings?select=value&key=eq.saved_items').then(function(r){const v=v96Json(((r||[])[0]||{}).value,{})||{};V158.s={ads:v.ads||{},posts:v.posts||{}};V158.at=Date.now();return V158.s;})
+    .catch(function(){V158.s=V158.s||{ads:{},posts:{}};return V158.s;}).finally(function(){V158.p=null;});
+  return V158.p;
+}
+function v158Is(kind,id){return !!(V158.s&&V158.s[kind]&&V158.s[kind][String(id)]);}
+function v158Btn(kind,id){
+  const on=v158Is(kind,id);
+  return '<button type="button" class="nw-btn nw-btn-sm v158-save" aria-pressed="'+on+'" onclick="v158Toggle(\''+kind+'\','+esc(nwJs(String(id)))+',this)" title="'+(on?'Saved for the team. Click to take it out.':'Keep it for later, for the whole team')+'">'+
+    '<span class="v158-star" aria-hidden="true">'+(on?'★':'☆')+'</span>'+(on?'Saved':'Save')+'</button>';
+}
+async function v158Toggle(kind,id,btn){
+  id=String(id);await v158Load();
+  const on=!v158Is(kind,id),by=v155Me(),at=new Date().toISOString();
+  if(btn)btn.disabled=true;
+  try{
+    const next=await v104SetPatch('saved_items',function(cur){const m=Object.assign({},cur[kind]||{});if(on)m[id]={by:by,at:at};else delete m[id];const o={};o[kind]=m;return o;});
+    V158.s={ads:next.ads||{},posts:next.posts||{}};V158.at=Date.now();
+    if(kind==='ads'&&on){   /* a saved ad goes in the next ads brief */
+      try{const a=nwAdFind(id);if(a&&a.in_brief===false){await apPatch('ad_records','id=eq.'+encodeURIComponent(id),{in_brief:true});a.in_brief=true;}}catch(e){}
+    }
+    if(btn&&btn.parentNode){const t=document.createElement('span');t.innerHTML=v158Btn(kind,id);btn.replaceWith(t.firstChild);}
+    nwToast(on?(kind==='ads'?'Saved. It goes in the next ads brief, and Build a brief offers it.':'Saved. Build a brief reads it.'):'Taken out of saved.');
+  }catch(e){if(btn)btn.disabled=false;nwToast('Could not save: '+((e&&e.message)||e));}
+}
+/* the Intel Tracker run an Ad Strategist run followed (the tracker chains it, within 12 hours) */
+function v158IntelBefore(adRun){
+  const at=Date.parse(nwAdRunDate(adRun)||'');if(!isFinite(at))return null;
+  const R=(typeof nwIntelRuns==='function'?nwIntelRuns():[]).filter(function(r){const t=Date.parse(r.at||'');return isFinite(t)&&t<=at+30*60e3&&at-t<12*36e5;});
+  R.sort(function(a,b){return Date.parse(b.at)-Date.parse(a.at);});
+  return R[0]||null;
+}
+function v158When(v){const d=nwDate(v);return d?d.toLocaleDateString('en-US',{weekday:'short',month:'short',day:'numeric'})+', '+nwTime(v):'';}
+function v158Step(label,main,sub,go){
+  return go?'<button type="button" class="v158-step" onclick="'+esc(go)+'"><span>'+esc(label)+'</span><b>'+esc(main)+'</b>'+(sub?'<small>'+esc(sub)+'</small>':'')+'</button>'
+    :'<div class="v158-step is-off"><span>'+esc(label)+'</span><b>'+esc(main)+'</b>'+(sub?'<small>'+esc(sub)+'</small>':'')+'</div>';
+}
+function v158GoIntel(run,post){
+  nwDrawerClose();
+  if(typeof state!=='undefined')state.intelRun=run;V108.run=run;
+  RD.aptab=RD.aptab||{};RD.aptab.intel='posts';
+  apGo('e3intel');
+  if(post)v96Wait(function(){return typeof nwPostFind==='function'&&nwPostFind(post);},40,150).then(function(x){if(x)nwPostOpen(post);});
+}
+function v158AdTrail(a){
+  const run=a.run_id,up=/^upload/.test(String(run||''))||a.up||a.sw;
+  const it=up?null:v158IntelBefore(run);
+  let c={st:'wait'};try{c=nwAdCap(a);}catch(e){}
+  const B=c.st==='in'&&c.list&&c.list[0]?c.list[0].B:null;
+  return '<div class="v158-trail" aria-label="Where this ad came from">'+
+    (up?v158Step('Uploaded',a.created_at?v158When(a.created_at):'By your team',a.uploaded_by?'by '+String(a.uploaded_by).split('@')[0]:'',null)
+      :v158Step('Intel Tracker run',it?v158When(it.at):'None just before it',it?'Open the run':'The Ad Strategist ran on its own',it?'v158GoIntel('+nwJs(it.run_id)+')':null))+
+    v158Step('Ad Strategist run',run?nwAdRunLabel(run):'Not known',run?'See every ad it found':'',run?'nwDrawerClose();nwAdsGoTab(\'all\',{st:\'all\',adv:\'\',run:'+nwJs(run)+'})':null)+
+    v158Step('Brief copy',B?v158When(B.created_at):c.st==='wait'?'Checking…':'Not in a brief yet',B?(c.list.length>1?'In '+c.list.length+' briefs · open the first':'Open the brief'):'',B&&B.run_id?'nwOpenAdBrief('+nwJs(B.run_id)+')':null)+
+  '</div>';
+}
+function v158PostTrail(i){
+  const run=i.run_id;let c={st:'wait'};try{c=nwCap(i);}catch(e){}
+  const B=(typeof V99!=='undefined'&&V99.org&&V99.org[run])||null;
+  return '<div class="v158-trail" aria-label="Where this post came from">'+
+    v158Step('Intel Tracker run',v158When(nwIntelRunAt(run))||'This run','Open the run','v158GoIntel('+nwJs(run)+','+nwJs(String(i.id))+')')+
+    v158Step('Brief copy',B&&c.st==='in'?v158When(B.created_at):c.st==='wait'?'Checking…':B?'Not picked for the brief':'No brief for this run',B&&c.st==='in'?'Open the organic brief':'',
+      B&&c.st==='in'?'nwDrawerClose();RD.cfSel.organic='+nwJs(run)+';RD.aptab.briefs=\'organic\';apGo(\'e3briefs\')':null)+
+  '</div>';
+}
+(function(){
+  const _a=nwAdOpen;
+  nwAdOpen=function(id){
+    const r=_a.apply(this,arguments);
+    try{
+      const a=typeof id==='object'?null:nwAdFind(id),d=document.getElementById('nwAdD');
+      if(a&&d){
+        const body=d.querySelector('.nw-d-body');if(body)body.insertAdjacentHTML('afterbegin',v158AdTrail(a));
+        const meta=d.querySelector('.nw-pc-meta');if(meta)meta.insertAdjacentHTML('beforeend',v158Btn('ads',a.id));
+        const lib=d.querySelector('.nw-d-foot a[href*="facebook.com/ads/library"]');
+        if(lib&&!a.act&&body)body.insertAdjacentHTML('beforeend','<p class="v158-lib">'+nwIc('info',13)+' Meta stopped showing this ad, so the Ad Library link can open empty. Its picture and copy are kept here.</p>');
+        if(!V158.s)v158Load().then(function(){const b=d.querySelector('.v158-save');if(b){const t=document.createElement('span');t.innerHTML=v158Btn('ads',a.id);b.replaceWith(t.firstChild);}});
+      }
+    }catch(e){console.warn('v158 ad',e);}
+    return r;
+  };
+  const _p=nwPostOpen;
+  nwPostOpen=function(id){
+    const r=_p.apply(this,arguments);
+    try{
+      const i=nwPostFind(id),d=document.getElementById('nwPostD');
+      if(i&&d){
+        const body=d.querySelector('.nw-d-body');if(body)body.insertAdjacentHTML('afterbegin',v158PostTrail(i));
+        const meta=d.querySelector('.nw-pc-meta');if(meta)meta.insertAdjacentHTML('beforeend',v158Btn('posts',i.id));
+        if(!V158.s)v158Load().then(function(){const b=d.querySelector('.v158-save');if(b){const t=document.createElement('span');t.innerHTML=v158Btn('posts',i.id);b.replaceWith(t.firstChild);}});
+      }
+    }catch(e){console.warn('v158 post',e);}
+    return r;
+  };
+  /* All ads: the columns say what they hold, and Saved */
+  const _t=nwAdsAllHtml;
+  nwAdsAllHtml=function(){
+    const P=V109.pool;
+    if(V158.ads&&V158.s)V109.pool=(P||[]).filter(function(a){return v158Is('ads',a.id);});
+    let h;try{h=_t.apply(this,arguments);}finally{V109.pool=P;}
+    const n=V158.s?(P||[]).filter(function(a){return v158Is('ads',a.id);}).length:0;
+    h=h.replace('>Found in</button>','>Ad Strategist run</button>').replace('>Captured in</button>','>Brief copy</button>')
+      .replace('aria-label="Found in"','aria-label="Ad Strategist run"').replace('>Found in: every run<','>Ad Strategist run: every run<')
+      .replace('aria-label="Captured in"','aria-label="Brief copy"').replace('>Captured in: any<','>Brief copy: any<');
+    h=h.replace(/(<div class="nw-chips">[\s\S]*?)(<\/div>)/,function(m,a,b){return a+'<button type="button" class="nw-chip" aria-pressed="'+!!V158.ads+'" onclick="V158.ads=!V158.ads;V109.more=20;nwRepaint()"><span aria-hidden="true">★</span> Saved<span class="nw-cnt">'+n+'</span></button>'+b;});
+    return h;
+  };
+  /* a run's posts: Saved */
+  const _ip=nwIntelPostsHtml;
+  nwIntelPostsHtml=function(run,items){
+    const n=V158.s?(items||[]).filter(function(i){return v158Is('posts',i.id);}).length:0;
+    let h=_ip.call(this,run,V158.posts&&V158.s?(items||[]).filter(function(i){return v158Is('posts',i.id);}):items);
+    h=h.replace(/(<div class="nw-chips">[\s\S]*?)(<\/div>)/,function(m,a,b){return a+'<button type="button" class="nw-chip" aria-pressed="'+!!V158.posts+'" onclick="V158.posts=!V158.posts;V108.more=12;nwRepaint()"><span aria-hidden="true">★</span> Saved<span class="nw-cnt">'+n+'</span></button>'+b;});
+    return h;
+  };
+  ['e3.ads','e3.intel'].forEach(function(key){
+    const _pg=NW_PAGES[key];if(!_pg)return;
+    NW_PAGES[key]=function(m,again){const r=_pg.apply(this,arguments);if(!again&&!V158.s)v158Load().then(function(){try{if(nwOn(key))nwRepaint();}catch(e){}});return r;};
+  });
+  /* Build a brief: the saved ads too, and the saved posts as intel */
+  const _bb=apOpenBuildBrief;
+  apOpenBuildBrief=async function(){
+    const r=await _bb.apply(this,arguments);
+    try{
+      await v158Load(true);
+      const ids=Object.keys(V158.s.ads||{});if(!ids.length)return r;
+      const pool=window.__apBriefPool||[],have={};pool.forEach(function(a){have[String(a.id)]=1;});
+      const want=ids.filter(function(id){return !have[id];});if(!want.length)return r;
+      const rows=(await apSb('winner_creatives?select=*&id=in.('+want.map(encodeURIComponent).join(',')+')'))||[];
+      if(!rows.length)return r;
+      const at=pool.length;rows.forEach(function(a){pool.push(a);});window.__apBriefPool=pool;
+      const c=document.querySelector('#apBriefModal .rd-prompt-c'),lab=c&&c.querySelector('.chk input#apBrIntel');
+      const html='<label class="l">Saved ads ('+rows.length+')</label><div style="max-height:200px;overflow:auto;border:1px solid var(--rd-line);border-radius:10px;padding:6px 10px">'+rows.map(function(a,i){
+        return '<label class="chk" style="margin:6px 0"><input type="checkbox" data-bi="'+(at+i)+'" checked><span><b>'+esc((a.advertiser_name||'').trim())+'</b> · '+esc(aplShort(a.hook||a.title||'',80))+' · saved</span></label>';}).join('')+'</div>';
+      if(lab)lab.closest('.chk').insertAdjacentHTML('beforebegin',html);
+      const go=document.getElementById('apBrGo');if(go)go.disabled=false;
+      const note=c&&c.querySelector('.note');if(note&&/No analysed uploads/.test(note.textContent))note.textContent='No analysed uploads yet. The saved ads below can make a brief on their own.';
+    }catch(e){console.warn('v158 build',e);}
+    return r;
+  };
+  const _rb=apRunBuildBrief;
+  apRunBuildBrief=async function(){
+    /* the saved posts ride with the intel the brief reads */
+    const ids=V158.s?Object.keys(V158.s.posts||{}):[];
+    if(!ids.length)return _rb.apply(this,arguments);
+    const _h=apHookJson;let rows=[];
+    try{rows=(await apSb('intel_items?select=summary,signal,themes&id=in.('+ids.map(encodeURIComponent).join(',')+')'))||[];}catch(e){rows=[];}
+    apHookJson=function(url,body){
+      try{if(url===AP_HOOKS.ad_brief&&body){body.intel=(body.intel||[]).concat(rows.map(function(i){return {summary:i.summary,signal:i.signal,themes:i.themes,saved:true};}));}}catch(e){}
+      return _h.apply(this,arguments);
+    };
+    try{return await _rb.apply(this,arguments);}finally{apHookJson=_h;}
+  };
+})();
+/*@@v158end*/
+</script>
+
 
 
 
