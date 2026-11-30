@@ -79,8 +79,9 @@ const ago = (h) => new Date(Date.now() - h * 3600e3).toISOString();
     check('A name already there is refused with why', /already a stage called/.test(await page.textContent('#v145Msg')));
     await page.fill('#v145NewS', 'Strategy session'); await page.click('#v145S button:has-text("Add stage")'); await page.waitForTimeout(150);
     // move it up above Onboarding (it lands last, after Client review)
-    await page.locator('#v145Sl .v145-sr.is-new button[aria-label="Move up"]').click();
-    await page.locator('#v145Sl .v145-sr.is-new button[aria-label="Move up"]').click();
+    /* v156: moved by its handle (drag, or the arrow keys) */
+    await page.locator('#v145Sl .v145-sr.is-new .v156-grip').focus();
+    await page.keyboard.press('ArrowUp'); await page.keyboard.press('ArrowUp');
     await page.click('#v145Go'); await page.waitForTimeout(1500);
     const cs = obj(setting(store, 'catalyst_client_stages'));
     const newKey = (cs.order || []).find((k) => /^cs-/.test(k));

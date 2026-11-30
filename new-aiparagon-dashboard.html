@@ -59491,6 +59491,214 @@ nwBrPill=function(id){
 })();
 /*@@v155end*/
 </script>
+<style id="v156css">
+/* v156: Client 360 on the Catalyst Overview, rename a stage on the board, drag stages in Edit stages */
+.v156-c360-h{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:6px}
+.v156-c360-h h2{font-family:'Instrument Sans',sans-serif;font-size:1.12rem;color:var(--navy);display:flex;align-items:center;gap:10px;margin:0}
+.v156-c360-h .count{font-size:.7rem;background:var(--gold-soft);color:#7A5E12;border-radius:99px;padding:3px 10px;font-weight:700}
+.v156-cl{display:flex;align-items:center;gap:14px;padding:14px 0;border-bottom:1px solid var(--line)}
+.v156-cl:last-child{border-bottom:0}
+.v156-cl .srcav{width:40px;height:40px;border-radius:12px;background:var(--bg);flex:none;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:.8rem;color:var(--navy)}
+.v156-cl-t{flex:1;min-width:0}
+.v156-cl-t b{display:block;font-size:.95rem;color:var(--ink);overflow-wrap:anywhere}
+.v156-cl-t b span{font-weight:500;color:var(--muted)}
+.v156-cl-m{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+.v156-st{display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:650;padding:3px 10px;border-radius:7px;white-space:nowrap}
+.v156-st i{width:7px;height:7px;border-radius:99px;flex:none}
+.v156-upd{display:inline-flex;align-items:center;font-size:12px;font-weight:600;padding:3px 10px;border-radius:7px;background:var(--nw-info-soft,#e8eef8);color:var(--nw-info,#2c5aa0);white-space:nowrap}
+.v156-view{all:unset;cursor:pointer;flex:none;font-size:.8rem;font-weight:700;color:var(--navy);background:var(--gold-soft);padding:8px 14px;border-radius:10px;white-space:nowrap;display:inline-flex;align-items:center;gap:6px}
+.v156-view:hover{background:var(--gold);color:#fff}
+.v156-view:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+.v156-more{all:unset;cursor:pointer;display:block;margin:12px auto 0;font-size:.82rem;font-weight:650;color:var(--navy)}
+@media (max-width:640px){.v156-cl{flex-wrap:wrap}.v156-view{margin-left:54px}}
+.v156-ren{all:unset;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;width:22px;height:22px;border-radius:6px;color:var(--muted);opacity:.7;flex:none}
+.v156-ren:hover,.v156-ren:focus-visible{opacity:1;background:var(--cream);color:var(--navy)}
+.v156-ren:focus-visible{outline:2px solid var(--gold);outline-offset:1px}
+.v156-rin{font:inherit;font-weight:700;font-size:.86rem;flex:1 1 auto;width:auto;min-width:0;padding:3px 6px;border:1px solid var(--gold);border-radius:6px;background:#fff;color:var(--ink)}
+.v156-rmsg{font-size:.72rem;color:var(--bad);margin-top:3px;flex-basis:100%}
+.v156-ren[hidden]{display:none}
+.v120-col-h.v156-editing{flex-wrap:wrap}
+.v120-col-h.v156-editing>i,.v120-col-h.v156-editing>.c,.v120-col-h.v156-editing>.v156-ren{display:none}
+.v156-rhint{flex-basis:100%;font-size:.7rem;font-weight:500;color:var(--muted)}
+.v145-sr .v156-grip{all:unset;cursor:grab;display:inline-flex;align-items:center;justify-content:center;width:26px;height:30px;border-radius:7px;color:var(--muted);font-size:16px;letter-spacing:-2px;flex:none;order:-1}
+.v145-sr .v156-grip:hover{background:var(--cream);color:var(--navy)}
+.v145-sr .v156-grip:focus-visible{outline:2px solid var(--gold);outline-offset:1px}
+.v145-sr.v156-drag{opacity:.45}
+.v145-sr.v156-over-a{box-shadow:0 -3px 0 0 var(--gold)}
+.v145-sr.v156-over-b{box-shadow:0 3px 0 0 var(--gold)}
+</style>
+<script id="v156js">
+/* ===================================================================
+   v156 (Erica's notes of Nov 29, Catalyst):
+   - Catalyst Overview: Recent leads is Client 360. Each client: name and
+     company, the stage it is in (its colour), Last updated with the full
+     date, and View client profile. No email, no "5/5 stages".
+   - Lead pipeline: two tabs, Client Stages and All clients (the per-stage
+     tabs and the four counts above them are gone: the board has them).
+   - A stage's name on the board has ✎ next to it: rename it there (Enter
+     saves for the team, Esc puts it back). The name still opens its setup.
+   - Edit stages: drag a stage by its handle (or move it with the arrow
+     keys on the handle) instead of the up and down buttons.
+   =================================================================== */
+const V156={all:false};
+function v156Ini(s){return String(s||'').replace(/[^A-Za-z0-9 ]/g,'').trim().split(/\s+/).map(function(w){return w[0];}).join('').slice(0,2).toUpperCase()||'•';}
+/* when a client last changed: its row, or its newest document */
+function v156Last(l,outs){
+  let t=String(l.updated_at||l.created_at||'');
+  const em=(typeof v136Emails==='function'?v136Emails(l):[l.email]).map(function(e){return String(e||'').toLowerCase();});
+  (outs||[]).forEach(function(o){if(em.indexOf(String(o.run_id||'').toLowerCase())>=0&&String(o.created_at||'')>t)t=String(o.created_at);});
+  return t;
+}
+function v156StageChip(l){
+  let st=null;try{st=v136St(v136StageOf(l));}catch(e){}
+  if(!st)return '';
+  const c=/^#[0-9a-f]{6}$/i.test(st.c||'')?st.c:'#5B6B85';
+  return '<span class="v156-st" style="background:'+c+'1f;color:color-mix(in srgb,'+c+' 72%,#000)" title="The stage this client is in"><i style="background:'+c+'"></i>'+esc(st.name)+'</span>';
+}
+function v156ClientsHtml(){
+  const D=apE1Leads(),outs=D.outs||[];
+  const L=(D.leads||[]).map(function(l){return {l:l,t:v156Last(l,outs)};}).sort(function(a,b){return b.t.localeCompare(a.t);});
+  const shown=V156.all?L:L.slice(0,8);
+  const day=function(t){const d=nwDate(t);return d?d.toLocaleDateString('en-US',{weekday:'long',month:'long',day:'numeric',year:'numeric'}):'';};
+  return '<div class="panel v156-c360"><div class="panel-head" style="margin-bottom:6px"><h2>Client 360 <span class="count">'+L.length+' total</span></h2><a onclick="apGo(\'e1pipeline\')">Open the lead pipeline →</a></div>'+
+    '<p class="v156-sub" style="font-size:.84rem;color:var(--muted);margin:0 0 6px">Every client, the stage they are in, and when they last changed. Open one to see everything about them.</p>'+
+    (L.length?shown.map(function(x){
+      const l=x.l,em=esc(nwJs(l.email));
+      return '<div class="v156-cl"><div class="srcav" aria-hidden="true">'+v156Ini(l.prospect_name||l.company_name||l.email)+'</div>'+
+        '<div class="v156-cl-t"><b>'+esc(l.prospect_name||l.company_name||l.email)+(l.company_name&&l.prospect_name?' <span>· '+esc(l.company_name)+'</span>':'')+'</b>'+
+          '<div class="v156-cl-m">'+v156StageChip(l)+(x.t?'<span class="v156-upd">Last updated '+esc(day(x.t))+'</span>':'')+'</div></div>'+
+        '<button type="button" class="v156-view" onclick="openE1Lead('+em+')" aria-label="'+esc('View the client profile of '+(l.prospect_name||l.email))+'">View client profile →</button></div>';}).join('')+
+      (L.length>shown.length?'<button type="button" class="v156-more" onclick="V156.all=true;apE1ColsPaint()">Show all '+L.length+' clients</button>':'')
+      :'<div class="loading">No clients yet. New runs appear here automatically.</div>')+'</div>';
+}
+(function(){
+  const _p=apE1ColsPaint;
+  apE1ColsPaint=function(){
+    const r=_p.apply(this,arguments);
+    try{const cols=document.getElementById('e1Cols');const first=cols&&cols.firstElementChild;
+      if(first){const box=document.createElement('div');box.innerHTML=v156ClientsHtml();first.replaceWith(box.firstElementChild);}}catch(e){console.warn('v156 c360',e);}
+    return r;
+  };
+  /* the Overview's tab and the pipeline's two tabs */
+  const _o=v136OverviewDemo;
+  v136OverviewDemo=function(o){
+    const r=_o.apply(this,arguments);
+    if(Array.isArray(o.tabs))o.tabs.forEach(function(t){if(t.key==='leads'){t.label='Client 360';t.count='';}});
+    const st=o.strip;if(typeof st==='function')o.strip=function(){return st().map(function(x){return x.l==='Leads'?Object.assign({},x,{l:'Clients',s:'every client, in Client 360'}):x.l==='Clients'?Object.assign({},x,{l:'Onboarding and review',s:'clients after the sale'}):x;});};
+    return r;
+  };
+  const _pd=v136PipelineDemo;
+  v136PipelineDemo=function(o){
+    const r=_pd.apply(this,arguments);
+    if(Array.isArray(o.tabs)){
+      o.tabs=o.tabs.filter(function(t){return t.key==='board'||t.key==='all';});
+      o.tabs.forEach(function(t){if(t.key==='all')t.label='All clients';});
+    }
+    if(RD.aptab&&RD.aptab.e1pipeline&&['board','all'].indexOf(RD.aptab.e1pipeline)<0)RD.aptab.e1pipeline='board';
+    o.strip=function(){return [];};
+    return r;
+  };
+  const x=AP_E1_TABS.find(function(a){return a[0]==='all';});if(x)x[1]='All clients';
+})();
+
+/* ---------- rename a stage on the board ---------- */
+(function(){
+  const _b=v120BoardHtml;
+  v120BoardHtml=function(){
+    let h=_b.apply(this,arguments);
+    try{h=h.replace(/(<button type="button" class="v145-colb" onclick="v145StageOpen\(([^)]*)\)"[^>]*>)([^<]*)<\/button>/g,function(m,open,k,name){
+      return open+name+'</button><button type="button" class="v156-ren" onclick="v156RenOn(this,'+k+')" title="Rename '+name+'" aria-label="Rename '+name+'">'+nwIc('pen',13)+'</button>';});}catch(e){}
+    return h;
+  };
+})();
+function v156RenOn(btn,k){
+  const st=v136St(k);if(!st)return;
+  const head=btn.closest('.v120-col-h'),nb=head&&head.querySelector('.v145-colb');if(!nb)return;
+  const inp=document.createElement('input');inp.className='v156-rin';inp.value=st.name;inp.maxLength=60;inp.setAttribute('aria-label','New name for '+st.name);
+  nb.replaceWith(inp);btn.hidden=true;head.classList.add('v156-editing');
+  const hint=document.createElement('span');hint.className='v156-rhint';hint.textContent='Enter saves for the team · Esc puts it back';inp.after(hint);
+  inp.focus();inp.select();
+  let done=false;
+  const back=function(){if(done)return;done=true;try{v120Paint();}catch(e){}};
+  inp.addEventListener('keydown',function(e){
+    if(e.key==='Enter'){e.preventDefault();done=true;v156RenSave(k,inp);}
+    else if(e.key==='Escape'){e.preventDefault();e.stopPropagation();back();}
+  });
+  inp.addEventListener('blur',function(){if(done)return;if(v145Name(inp.value)===st.name)return back();done=true;v156RenSave(k,inp);});
+}
+async function v156RenSave(k,inp){
+  const st=v136St(k),name=v145Name(inp.value);
+  const say=function(t){let m=inp.parentNode.querySelector('.v156-rmsg');if(!m){m=document.createElement('div');m.className='v156-rmsg';m.setAttribute('role','status');inp.parentNode.appendChild(m);}m.textContent=t;};
+  if(!st)return;
+  if(!name){say('Give the stage a name.');inp.focus();return v156RenRearm(k,inp);}
+  if(name===st.name){try{v120Paint();}catch(e){}return;}
+  const taken=v136Stages().some(function(s){return s.key!==k&&String(s.name).toLowerCase()===name.toLowerCase();});
+  if(taken){say('There is already a stage called '+name+'.');inp.focus();return v156RenRearm(k,inp);}
+  inp.disabled=true;
+  const by=apCfMe(),at=new Date().toISOString(),b=v145Base(k);
+  try{
+    if(b)await v145Put('catalyst_stages',function(){const x={};x[k]={name:name===b.name?'':name,by:by,at:at};return x;});
+    else await v145Put('catalyst_client_stages',function(cur){cur.items=cur.items||{};cur.items[k]=Object.assign({},cur.items[k]||{},{name:name,by:by,at:at});return {items:cur.items,by:by,at:at};});
+  }catch(e){inp.disabled=false;say('Could not save: '+((e&&e.message)||e));return v156RenRearm(k,inp);}
+  nwToast('Renamed to '+name+'.');v145Repaint();
+}
+function v156RenRearm(k,inp){
+  const h=function(e){
+    if(e.key==='Enter'){e.preventDefault();inp.removeEventListener('keydown',h);v156RenSave(k,inp);}
+    else if(e.key==='Escape'){e.preventDefault();inp.removeEventListener('keydown',h);try{v120Paint();}catch(x){}}
+  };
+  inp.addEventListener('keydown',h);
+}
+
+/* ---------- Edit stages: drag to reorder ---------- */
+function v156Grips(){
+  const box=document.getElementById('v145Sl');if(!box)return;
+  box.querySelectorAll('.v145-sr').forEach(function(r){
+    r.querySelectorAll('button[onclick^="v145StageMove"]').forEach(function(b){b.remove();});
+    if(r.classList.contains('is-off')||r.querySelector('.v156-grip'))return;
+    const name=(r.querySelector('input')||{}).value||'this stage';
+    const g=document.createElement('button');g.type='button';g.className='v156-grip';g.textContent='⠿';
+    g.title='Drag to move it. Or use the up and down arrow keys.';g.setAttribute('aria-label','Move '+name+': drag it, or press the up and down arrow keys');
+    g.addEventListener('keydown',function(e){
+      if(e.key!=='ArrowUp'&&e.key!=='ArrowDown')return;e.preventDefault();
+      const p=r.parentNode;
+      if(e.key==='ArrowUp'&&r.previousElementSibling)p.insertBefore(r,r.previousElementSibling);
+      else if(e.key==='ArrowDown'&&r.nextElementSibling)p.insertBefore(r.nextElementSibling,r);
+      g.focus();v145Say('v145Msg',name+' is now '+(([...p.children].indexOf(r))+1)+' of '+p.children.length+'. Save changes to keep it.');
+    });
+    g.addEventListener('mousedown',function(){r.draggable=true;});
+    g.addEventListener('touchstart',function(){r.draggable=true;},{passive:true});
+    r.prepend(g);
+  });
+  if(box.dataset.v156)return;box.dataset.v156='1';
+  let drag=null;
+  box.addEventListener('dragstart',function(e){const r=e.target.closest&&e.target.closest('.v145-sr');if(!r||!r.draggable){e.preventDefault();return;}drag=r;r.classList.add('v156-drag');try{e.dataTransfer.effectAllowed='move';e.dataTransfer.setData('text/plain',r.dataset.k||'');}catch(x){}});
+  box.addEventListener('dragover',function(e){
+    if(!drag)return;const r=e.target.closest&&e.target.closest('.v145-sr');if(!r||r===drag)return;e.preventDefault();
+    const b=r.getBoundingClientRect(),after=e.clientY>b.top+b.height/2;
+    box.querySelectorAll('.v156-over-a,.v156-over-b').forEach(function(x){x.classList.remove('v156-over-a','v156-over-b');});
+    r.classList.add(after?'v156-over-b':'v156-over-a');
+  });
+  box.addEventListener('drop',function(e){
+    if(!drag)return;const r=e.target.closest&&e.target.closest('.v145-sr');e.preventDefault();
+    if(r&&r!==drag){const b=r.getBoundingClientRect();if(e.clientY>b.top+b.height/2)r.after(drag);else r.before(drag);
+      v145Say('v145Msg','Moved. Save changes to keep the new order.');}
+  });
+  box.addEventListener('dragend',function(){if(drag){drag.classList.remove('v156-drag');drag.draggable=false;}drag=null;box.querySelectorAll('.v156-over-a,.v156-over-b').forEach(function(x){x.classList.remove('v156-over-a','v156-over-b');});});
+}
+(function(){
+  const _e=v145StagesEdit;
+  v145StagesEdit=function(){
+    const r=_e.apply(this,arguments);
+    v96Wait(function(){return document.getElementById('v145Sl');},40,100).then(function(){v156Grips();}).catch(function(){});
+    return r;
+  };
+  const _a=v145StageAdd;
+  v145StageAdd=function(){const r=_a.apply(this,arguments);try{v156Grips();}catch(e){}return r;};
+})();
+/*@@v156end*/
+</script>
+
 
 
 <script>
