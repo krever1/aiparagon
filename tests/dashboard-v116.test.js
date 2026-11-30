@@ -213,10 +213,10 @@ function tables(o) {
   // 4. Deliverables: the same people as the Lead pipeline
   {
     const { ctx, page } = await open('/dashboard/deliverables');
-    const rows = await page.evaluate(() => [...document.querySelectorAll('#v115DlList .v115-dl-row')].map((r) => r.querySelector('.nw-row-title').textContent + ' | ' + r.querySelector('.nw-row-prev').textContent));
+    const rows = await page.evaluate(() => [...document.querySelectorAll('#v115DlList .v115-dl-row')].map((r) => r.querySelector('.nw-row-title').textContent + ' | ' + r.querySelector('.v157-client').textContent));
     check('someone who only has Engine 1 documents (no lead row yet) is listed', rows.some((x) => /Follow-up guide \| Olive Orphan · Orphan Advisory/.test(x)), JSON.stringify(rows));
     check('and the people with lead rows still are', rows.filter((x) => /Pat QA|Robin Test/.test(x)).length === 6, JSON.stringify(rows));
-    await page.click('#v115DlList .v115-dl-row:has-text("Olive Orphan") button:has-text("Open")'); await wait(page, 1300);
+    await page.click('#v115DlList .v115-dl-row:has-text("Olive Orphan") button:has-text("Open file")'); await wait(page, 1300);
     const s = await page.evaluate(() => ({ cur: apCurrentView(), view: state.view, lead: state.e1Lead }));
     check('Open on that row goes to them in Catalyst', s.cur === 'e1pipeline' && s.lead === 'olive.orphan@example.com', JSON.stringify(s));
     await ctx.close();
@@ -225,8 +225,9 @@ function tables(o) {
   // 5. a read that fails is said, not shown as empty
   {
     const { ctx, page } = await open('/dashboard/today', { failTables: ['lp_signups'] });
-    const card = await page.evaluate(() => { const k = [...document.querySelectorAll('#main .nw-widgets > section')].find((s) => /Latest sign-ups/i.test(s.innerText)); return k ? k.innerText.replace(/\s+/g, ' ') : ''; });
-    check('Today says the sign-ups could not load, instead of "No sign-ups yet"', /Could not load the sign-ups/i.test(card) && !/No sign-ups yet/i.test(card), card);
+    // v154: the sign-ups are in the latest updates, which say what could not load
+    const card = await page.evaluate(() => ((document.getElementById('v154Feed') || {}).innerText || '').replace(/\s+/g, ' '));
+    check('Today says the sign-ups could not load, instead of showing nothing', /Could not load the sign-ups/i.test(card), card);
     await ctx.close();
   }
   {

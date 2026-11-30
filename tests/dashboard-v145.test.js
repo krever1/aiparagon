@@ -79,8 +79,9 @@ const ago = (h) => new Date(Date.now() - h * 3600e3).toISOString();
     check('A name already there is refused with why', /already a stage called/.test(await page.textContent('#v145Msg')));
     await page.fill('#v145NewS', 'Strategy session'); await page.click('#v145S button:has-text("Add stage")'); await page.waitForTimeout(150);
     // move it up above Onboarding (it lands last, after Client review)
-    await page.locator('#v145Sl .v145-sr.is-new button[aria-label="Move up"]').click();
-    await page.locator('#v145Sl .v145-sr.is-new button[aria-label="Move up"]').click();
+    /* v156: moved by its handle (drag, or the arrow keys) */
+    await page.locator('#v145Sl .v145-sr.is-new .v156-grip').focus();
+    await page.keyboard.press('ArrowUp'); await page.keyboard.press('ArrowUp');
     await page.click('#v145Go'); await page.waitForTimeout(1500);
     const cs = obj(setting(store, 'catalyst_client_stages'));
     const newKey = (cs.order || []).find((k) => /^cs-/.test(k));
@@ -132,7 +133,9 @@ const ago = (h) => new Date(Date.now() - h * 3600e3).toISOString();
     check('A stage that runs nothing has no Run button on its cards', await page.locator('.v120-col[data-s="cs-strat1"] .v120-next').count() === 0);
     await page.click('.v120-col[data-s="cs-strat1"] .v145-colb'); await page.waitForTimeout(900);
     await page.selectOption('#v145PType', 'mt-strat1');
-    await page.fill('#v145PIn', 'The signed proposal, the kickoff date');
+    /* v159: inputs are named one by one */
+    await page.click('#v159InsBox button:has-text("Add an input")'); await page.locator('#v159InsL .v159-ir').nth(0).locator('input.nw-input').fill('The signed proposal');
+    await page.click('#v159InsBox button:has-text("Add an input")'); await page.locator('#v159InsL .v159-ir').nth(1).locator('input.nw-input').fill('the kickoff date');
     await page.fill('#v145PBefore', 'Book a 60 minute slot with the partners');
     await page.fill('#v145PAfter', 'Send the roadmap within two days');
     await page.fill('#v145PDel', 'Roadmap deck\nSigned SOW');
@@ -144,8 +147,9 @@ const ago = (h) => new Date(Date.now() - h * 3600e3).toISOString();
     check('Its cards now say what it runs', await page.evaluate(() => v136St('cs-strat1').doc === 'Strategy session brief' && v136St('cs-strat1').agent === 'meeting_prep'));
     // move Pat QA (who has documents) into it and run it
     await page.evaluate((e) => v136Ask(e, 'cs-strat1', true), L1); await page.waitForTimeout(1200);
-    const ask = await page.evaluate(() => (document.querySelector('#v120M .v145-ask') || {}).innerText || '');
-    check('The move question says what to have ready, before, the deliverables and tasks', /Have these ready/.test(ask) && /signed proposal/.test(ask) && /Roadmap deck/.test(ask) && /Send the agenda/.test(ask), ask);
+    const ask = await page.evaluate(() => ((document.querySelector('#v120M #v159Q') || {}).innerText || '') + ' | ' + ((document.querySelector('#v120M .v145-ask') || {}).innerText || ''));
+    /* v159: what to have ready is the inputs checklist */
+    check('The move question says what to have ready, before, the deliverables and tasks', /What do you want to add\?/.test(ask) && /The signed proposal/.test(ask) && /Roadmap deck/.test(ask) && /Send the agenda/.test(ask), ask);
     await page.fill('#v120Note', 'The partners want a 90-day plan.');
     await page.click('#v120Go'); await page.waitForTimeout(2500);
     const run = hooks.filter((h) => h.p === 'catalyst-meeting-prep').pop();

@@ -11692,7 +11692,7 @@ function rdBadges(){
 }
 function rdNotify(t,sub,k,go){
   if(typeof NOTIFS==='undefined')return;
-  NOTIFS.unshift({t,s:sub,when:'Today \u00b7 '+new Date().toTimeString().slice(0,5),k:k||'blue',go:go||"nav('home')",rd:true});
+  NOTIFS.unshift({t,s:sub,when:'Today \u00b7 '+new Date().toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'}),k:k||'blue',go:go||"nav('home')",rd:true});
   if(typeof renderNotifPane==='function')renderNotifPane();
   rdBadges();rdSave();
 }
@@ -13707,7 +13707,7 @@ function apAgo(iso){
 function apDate(iso){
   if(!iso)return '\u2014';
   const d=new Date(iso);
-  return d.toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'});
+  return d.toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric'});   /* v155 */
 }
 function apRunsFor(engine){return AP_RUNS.filter(function(r){return (AP_AGENTS[r.agent]||{}).engine===engine;});}
 function apLastRun(agent){return AP_RUNS.filter(function(r){return r.agent===agent;})[0]||null;}
@@ -13806,7 +13806,7 @@ rdHome=function(){
   var done=AP_RUNS.filter(function(r){return r.status==='success';}).length;
   var hour=new Date().getHours(),greet=hour<12?'Good morning':hour<18?'Good afternoon':'Good evening';
   el.innerHTML=
-    '<div class="rd-head"><div><div class="rd-eyebrow">'+esc(new Date().toLocaleDateString('en-GB',{weekday:'long',day:'numeric',month:'long',year:'numeric'}).toUpperCase())+'</div>'+
+    '<div class="rd-head"><div><div class="rd-eyebrow">'+esc(new Date().toLocaleDateString('en-US',{weekday:'long',month:'long',day:'numeric',year:'numeric'}).toUpperCase())+'</div>'+
       '<h1>'+greet+', '+esc(AP_PROFILE.contact_name)+'.</h1>'+
       '<p>'+q.length+' item'+(q.length===1?'':'s')+' need your attention, and '+active+' lead'+(active===1?'':'s')+' are mid-delivery.</p></div>'+
       '<button class="rd-cta" onclick="rdCatchUp()">'+RD_ICON.spark+'Catch me up with AI'+AIM+'</button></div>'+
@@ -14057,9 +14057,11 @@ function apRefresh(){
 function apSetStatus(cls,label){
   const el=document.getElementById('apLive');if(!el)return;
   el.className='ap-live '+cls;
-  el.innerHTML='<i></i>'+esc(label)+(AP.status==='live'&&AP.loadedAt?' \u00b7 '+AP.loadedAt.toTimeString().slice(0,5):'');
+  /* v155: when the data was last read, in 12-hour form (it is not a clock) */
+  const at=AP.status==='live'&&AP.loadedAt?AP.loadedAt.toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'}):'';
+  el.innerHTML='<i></i>'+esc(label)+(at?' \u00b7 <span class="v155-upd">updated </span>'+at:'');
   el.title=AP.status==='error'?('Supabase unreachable: '+(AP.lastError||'')+'. Showing the built-in snapshot.')
-    :(AP.status==='live'?'Reading live from Supabase. Click to reload.':'Click to connect');
+    :(AP.status==='live'?'Reading live from Supabase. The data was last read at '+at+', your time. Click to read it again.':'Click to connect');
 }
 /* the pill goes in the topbar next to the refresh control */
 (function(){
@@ -15082,9 +15084,9 @@ async function sb(path){
 }
 /* esc: using the shell's */
 function fmtDate(d){ if(!d) return "—"; const dt = new Date(d); if(isNaN(dt)) return esc(d);
-  return dt.toLocaleDateString("en-GB",{day:"numeric",month:"short",year:"numeric"}); }
+  return dt.toLocaleDateString("en-US",{month:"short",day:"numeric",year:"numeric"}); }   /* v155 */
 function fmtDateTime(d){ if(!d) return "—"; const dt = new Date(d); if(isNaN(dt)) return esc(d);
-  return dt.toLocaleDateString("en-GB",{day:"numeric",month:"short"}) + " · " + dt.toLocaleTimeString("en-GB",{hour:"2-digit",minute:"2-digit"}); }
+  return dt.toLocaleDateString("en-US",{month:"short",day:"numeric"}) + " · " + dt.toLocaleTimeString("en-US",{hour:"numeric",minute:"2-digit"}); }   /* v155 */
 function freshness(d){ if(!d) return "none"; const days = (Date.now()-new Date(d))/864e5;
   return days<=1.5?"fresh":days<=4?"stale":"old"; }
 function errNotice(e, what){
@@ -15302,10 +15304,10 @@ function friendlyRunLabel(when){
   const now = new Date();
   const startOfDay = d => new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime();
   const diffDays = Math.round((startOfDay(now) - startOfDay(dt)) / 864e5);
-  const time = dt.toLocaleTimeString("en-GB",{hour:"2-digit",minute:"2-digit"});
+  const time = dt.toLocaleTimeString("en-US",{hour:"numeric",minute:"2-digit"});   /* v155 */
   if(diffDays === 0) return `Today · ${time}`;
   if(diffDays === 1) return `Yesterday · ${time}`;
-  const date = dt.toLocaleDateString("en-GB",{weekday:"short",day:"numeric",month:"short"});
+  const date = dt.toLocaleDateString("en-US",{weekday:"short",month:"short",day:"numeric"});
   return `${date} · ${time}`;
 }
 function runPicker(runs, current, cb){
@@ -15899,10 +15901,10 @@ async function submitE1Run(){
   const btn = document.getElementById("rGo"), msg = document.getElementById("rMsg");
   const email = v("rEmail");
   if(!email){ msg.textContent = "Email is required — it's the run ID across the pipeline."; return; }
-  if(entry==="full" && (v("rTranscript") || _e1RunFileText)){
-    if(!confirm("You added a transcript/document, but 'Prospect research' is selected \u2014 the prospect brief works from the lead's details only. Write it anyway and leave the material out?\n\nTip: pick 'Discovery consultation' or 'Assessment' at the top of this form to use your material.")) { msg.textContent="Pick a start option at the top of the form."; return; }
-  }
-  if(entry!=="full" && !v("rTranscript") && !_e1RunFileText){
+  /* v159: the prospect brief takes material too (its agent reads the whole request), and the stage's inputs are asked for */
+  const v159x = (typeof v159FormCollect==="function") ? v159FormCollect() : {ok:true,text:""};
+  if(!v159x.ok){ msg.textContent = v159x.msg; return; }
+  if(entry!=="full" && !v("rTranscript") && !_e1RunFileText && !v159x.text){
     msg.textContent = "Add a transcript or document — Catalyst works from it for this stage."; return;
   }
   const base = { firstName:v("rFirst"), lastName:v("rLast"), prospectName:(v("rFirst")+" "+v("rLast")).trim(),
@@ -15912,7 +15914,9 @@ async function submitE1Run(){
   const url  = entry==="full" ? E1_FULL_RUN_WEBHOOK : E1_CUSTOM_RUN_WEBHOOK;
   /* v136: only the stage the client is at runs */
   const stage = entry==="full" ? "research" : entry==="interview_script" ? "consultation" : "assessment";
-  const body = entry==="full" ? { ...base, only:true, stage } : { ...base, entry, transcript:v("rTranscript"), extraDoc:_e1RunFileText, only:true, stage };
+  const v159mat = [v159x.text, v("rTranscript"), _e1RunFileText].filter(Boolean).join("\n\n");
+  const body = entry==="full" ? { ...base, only:true, stage, ...(v159mat ? { teamInputs: ("What the AI Paragon team added for this run (their notes, not the prospect\u2019s own words):\n" + v159mat).slice(0,24000) } : {}) }
+    : { ...base, entry, transcript:[v159x.text ? "INPUTS FOR THIS RUN\n"+v159x.text : "", v("rTranscript")].filter(Boolean).join("\n\n"), extraDoc:_e1RunFileText, only:true, stage };
   btn.disabled = true; msg.textContent = "Starting run…";
   try{
     const res = await fetch(url, { method:"POST", headers:{"Content-Type":"application/json"}, body: JSON.stringify(body) });
@@ -24095,7 +24099,7 @@ rdQueueCount=function(){return apQueue().length;};
 const AP_NOTIF_LS='ap.notifDismiss.v1';
 function apNotifGone(){try{return JSON.parse(localStorage.getItem(AP_NOTIF_LS)||'[]');}catch(e){return [];}}
 function apNotifForget(keys){try{const s=new Set(apNotifGone());keys.forEach(function(k){s.add(k);});localStorage.setItem(AP_NOTIF_LS,JSON.stringify([...s].slice(-300)));}catch(e){}}
-function apWhen(iso){try{return iso?fmtDate(iso)+' \u00b7 '+new Date(iso).toTimeString().slice(0,5):'';}catch(e){return '';}}
+function apWhen(iso){try{return iso?fmtDate(iso)+' \u00b7 '+new Date(iso).toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'}):'';}catch(e){return '';}}   /* v155 */
 function apBuildNotifs(){
   const items=[];
   const pend=apPendingDrafts();
@@ -24151,7 +24155,7 @@ apBuildNotifs();
 rdCatchUp=function(){
   try{apBuildNotifs();}catch(e){}
   const q=apQueue(),runs=AP_RUNS.slice(0,4),notifs=NOTIFS.slice(0,6);
-  const d=new Date(),day=d.toLocaleDateString('en-GB',{weekday:'long',day:'numeric',month:'long'});
+  const d=new Date(),day=d.toLocaleDateString('en-US',{weekday:'long',month:'long',day:'numeric'});
   const box=document.getElementById('rdStagePrompt')||(function(){const n=document.createElement('div');n.id='rdStagePrompt';document.body.appendChild(n);return n;})();
   const cls=function(dot){return dot==='red'?'blocked':dot==='blue'?'ai':'gather';};
   box.className='rd-prompt';
@@ -41748,11 +41752,11 @@ function nwIc(n,s,sw,cls){
 
 /* ---------- dates and small parts the new pages share ---------- */
 function nwDate(v){const d=v?new Date(v):null;return d&&!isNaN(d)?d:null;}
-function nwDay(v){const d=nwDate(v);if(!d)return '';const o={day:'numeric',month:'short'};if(d.getFullYear()!==new Date().getFullYear())o.year='numeric';return d.toLocaleDateString('en-GB',o);}
+function nwDay(v){const d=nwDate(v);if(!d)return '';const o={month:'short',day:'numeric'};if(d.getFullYear()!==new Date().getFullYear())o.year='numeric';return d.toLocaleDateString('en-US',o);}   /* v155: Nov 23 */
 function nwTime(v){const d=nwDate(v);return d?d.toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'}):'';}
-function nwWhen(v){const d=nwDate(v);if(!d)return '';return d.toLocaleDateString('en-GB',{weekday:'short'})+' '+nwDay(v)+', '+nwTime(v);}
+function nwWhen(v){const d=nwDate(v);if(!d)return '';return d.toLocaleDateString('en-US',{weekday:'short'})+', '+nwDay(v)+', '+nwTime(v);}   /* v155: Mon, Nov 23, 4:07 PM */
 function nwDaysAgo(v){const d=nwDate(v);return d?Math.floor((Date.now()-d.getTime())/864e5):null;}
-function nwToday(){return new Date().toLocaleDateString('en-GB',{weekday:'long',day:'numeric',month:'long'});}
+function nwToday(){return new Date().toLocaleDateString('en-US',{weekday:'long',month:'long',day:'numeric'});}   /* v155: Monday, November 23 */
 function nwPill(kind,txt){return '<span class="nw-pill'+(kind?' nw-pill-'+kind:'')+'">'+esc(txt)+'</span>';}
 function nwTag(txt,gold){return '<span class="nw-tag'+(gold?' nw-tag-gold':'')+'">'+esc(txt)+'</span>';}
 function nwEmpty(icon,title,text,btn){return '<div class="nw-empty"><span class="nw-ci">'+nwIc(icon,22)+'</span><b>'+esc(title)+'</b><span>'+esc(text)+'</span>'+(btn||'')+'</div>';}
@@ -44080,7 +44084,7 @@ function nwBrOrgHtml(){
   const custom=/custom/i.test(String(d.run_source||d.run_type||''));
   const bar=nwBrBar({icon:'radar',title:'Organic brief · '+nwDay(o.created_at),id:run,agent:'intel_tracker',pick:'RD.cfSel.organic',cur:run,
     rows:L.map(function(r){const dd=apCfIntelData(r);return {v:r.run_id,l:nwDay(r.created_at)+(/custom/i.test(String(dd.run_source||dd.run_type||''))?' · custom run':'')};}),
-    meta:[['Published',o.created_at?new Date(o.created_at).toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'}):''],['Period',wa?nwSpan(wa,wz):''],
+    meta:[['Published',o.created_at?new Date(o.created_at).toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric'}):''],['Period',wa?nwSpan(wa,wz):''],
       ['Agent','Intel Tracker'+(custom?', custom run':'')],['For','Thought leadership, newsletters, email'],['Industry',e9Clean(d.industry||((nwCF()||{}).prof||{}).industry||'')]],
     metaLink:['Industry','Change','e9IndEdit()']});
   if(V110.view==='structure')return bar+nwBrStructure('<b>How every organic brief is built.</b> Each Intel Tracker run fills these sections. What it saw is kept apart from what it infers.',[
@@ -44193,7 +44197,7 @@ function nwBrAdHtml(){
   const run=b.run_id,custom=/custom/.test(run),age=nwDaysAgo(b.created_at);
   const bar=nwBrBar({icon:'megaphone',title:'Ads brief · '+nwDay(b.created_at),id:run,agent:'ad_strategist',pick:'RD.cfSel.paid',cur:run,
     rows:L.map(function(r){return {v:r.run_id,l:nwAdRunLabel(r.run_id)};}),
-    meta:[['Published',b.created_at?new Date(b.created_at).toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'}):''],['Period',custom?'Ads your team picked':'Ads running when it pulled them'],
+    meta:[['Published',b.created_at?new Date(b.created_at).toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric'}):''],['Period',custom?'Ads your team picked':'Ads running when it pulled them'],
       ['Agent','Ad Strategist'+(custom?', from your uploads':'')],['For','Paid social ads'],['On file',L.length>1?String(L.length):'']]});
   if(V110.view==='structure')return bar+nwBrStructure('<b>How every ads brief is built.</b> Each Ad Strategist run fills these sections. Run time is observed; what works is the agent’s reading until your own results say otherwise.',[
     ['Record and scope','When it was published, the ads it read, the agent and whether it is approved.'],
@@ -57623,7 +57627,7 @@ async function v148Poll(){
     const leads=(v120Data().leads||[]);
     const rows=o.map(function(x){
       const d=apJson(x.data),l=leads.find(function(y){return v136Emails(y).map(v137Low).indexOf(v137Low(x.run_id))>=0;})||null;
-      return {key:'dl:'+x.id,src:'canvas',title:x.title||V148_DOC,kind:'Canvas · Meeting recap',status:d.status==='ready'?'ready':'draft',
+      return {key:'dl:'+x.id,src:'canvas',email:(l&&l.email)||x.run_id,title:x.title||V148_DOC,kind:'Canvas · Meeting recap',status:d.status==='ready'?'ready':'draft',   /* v157: email, for Open client folder */
         who:(l&&v148LeadName(l))||d.prospectName||x.run_id,org:(l&&l.company_name)||d.companyName||'',when:x.created_at,open:'v148Open('+nwJs(String(x.id))+')'};
     });
     D.rows=D.rows.filter(function(r){return r.src!=='canvas';}).concat(rows)
@@ -58706,6 +58710,1730 @@ async function v153SgGo(){
 }
 /*@@v153end*/
 </script>
+<style id="v154css">
+/* v154: Today, as Erica's homepage mockup */
+.v154-today .nw-hello{align-items:flex-end}
+.v154-tiles{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;margin:4px 0 18px}
+.v154-tile{display:flex;flex-direction:column;gap:6px;text-align:left;padding:16px 18px;border-radius:var(--nw-r-lg);background:var(--nw-panel);border:1px solid var(--nw-line);box-shadow:var(--nw-shadow);font:inherit;color:inherit;cursor:pointer;min-width:0}
+.v154-tile:hover{border-color:var(--nw-line-2)}
+.v154-tile:focus-visible{outline:2px solid var(--nw-action);outline-offset:2px}
+.v154-tile.is-first{border-top:3px solid var(--nw-accent)}
+.v154-tile .k{display:flex;align-items:center;gap:7px;font-size:13px;color:var(--nw-ink-2)}
+.v154-tile .k .nw-i{color:var(--nw-accent)}
+.v154-tile .n{display:flex;align-items:baseline;gap:9px}
+.v154-tile .n b{font-family:var(--nw-display);font-size:34px;font-weight:500;line-height:1.05;color:var(--nw-ink)}
+.v154-tile .n span{font-size:15px;color:var(--nw-ink)}
+.v154-tile small{font-size:12.5px;color:var(--nw-ink-3)}
+.v154-tile small .bad{color:var(--nw-bad)}
+.v154-top{margin-bottom:18px}
+.v154-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,340px);gap:18px;align-items:start}
+.v154-main,.v154-side{display:flex;flex-direction:column;gap:18px;min-width:0}
+.v154-card{padding:0;gap:0;overflow:hidden}
+.v154-ch{display:flex;align-items:flex-start;gap:10px;padding:18px 20px 10px}
+.v154-ch h2{margin:0;font-size:17px;font-weight:600;font-family:var(--nw-body);color:var(--nw-ink);display:flex;align-items:center;gap:8px}
+.v154-ch h2 .c{font-size:12px;font-weight:500;color:var(--nw-ink-2);background:var(--nw-sunk);border-radius:999px;padding:1px 8px}
+.v154-ch p{margin:3px 0 0;font-size:13px;color:var(--nw-ink-3)}
+.v154-ch .nw-grow{flex:1}
+.v154-ch .nw-link{white-space:nowrap;flex:0 0 auto}
+.v154-tabs{display:flex;flex-wrap:wrap;gap:4px;padding:0 20px 10px;border-bottom:1px solid var(--nw-line)}
+.v154-tabs button{font:inherit;font-size:13px;background:none;border:0;border-bottom:2px solid transparent;padding:6px 8px;color:var(--nw-ink-2);cursor:pointer}
+.v154-tabs button[aria-pressed=true]{color:var(--nw-ink);border-bottom-color:var(--nw-ink);font-weight:600}
+.v154-tabs button small{color:var(--nw-ink-3);margin-left:3px;font-weight:400}
+.v154-list{display:flex;flex-direction:column;padding:2px 20px}
+.v154-qr{display:flex;align-items:center;gap:12px;padding:13px 0;border-bottom:1px solid var(--nw-line);min-width:0}
+.v154-qr:last-child{border-bottom:0}
+.v154-qi{flex:0 0 34px;width:34px;height:34px;border-radius:10px;display:grid;place-items:center;background:var(--nw-sunk);color:var(--nw-ink-2)}
+.v154-qi.t-bad{background:var(--nw-bad-soft);color:var(--nw-bad)}
+.v154-qi.t-warn{background:var(--nw-warn-soft);color:var(--nw-warn)}
+.v154-qi.t-gold{background:var(--nw-accent-soft);color:var(--nw-accent-text)}
+.v154-qi.t-info{background:var(--nw-info-soft);color:var(--nw-info)}
+.v154-qi.t-good{background:var(--nw-good-soft);color:var(--nw-good)}
+.v154-qt{flex:1;min-width:0}
+.v154-qt b{display:block;font-size:14.5px;font-weight:600;color:var(--nw-ink);overflow-wrap:anywhere}
+.v154-qm{display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px;margin-top:4px;font-size:12.5px;color:var(--nw-ink-3)}
+.v154-qm>span:not(.v154-chip){overflow-wrap:anywhere}
+.v154-chip{display:inline-flex;align-items:center;gap:4px;font-size:12px;font-weight:600;padding:2px 8px;border-radius:6px;background:var(--nw-sunk);color:var(--nw-ink-2);white-space:nowrap}
+.v154-chip.t-bad{background:var(--nw-bad-soft);color:var(--nw-bad)}
+.v154-chip.t-warn{background:var(--nw-warn-soft);color:var(--nw-warn)}
+.v154-chip.t-gold{background:var(--nw-accent-soft);color:var(--nw-accent-text)}
+.v154-chip.t-info{background:var(--nw-info-soft);color:var(--nw-info)}
+.v154-chip.t-good{background:var(--nw-good-soft);color:var(--nw-good)}
+.v154-chip.t-soft{font-weight:500}
+.v154-qr>.nw-btn{flex:0 0 auto}
+.v154-foot{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:12px 20px;border-top:1px solid var(--nw-line);font-size:12.5px;color:var(--nw-ink-3)}
+.v154-foot .nw-grow{flex:1}
+.v154-empty{padding:22px 20px;font-size:13.5px;color:var(--nw-ink-2)}
+.v154-feedctl{display:flex;flex-wrap:wrap;align-items:center;gap:10px;padding:0 20px 12px;border-bottom:1px solid var(--nw-line)}
+.v154-seg{display:inline-flex;border:1px solid var(--nw-line);border-radius:9px;overflow:hidden}
+.v154-seg button{font:inherit;font-size:12.5px;padding:6px 12px;background:var(--nw-panel);border:0;color:var(--nw-ink-2);cursor:pointer}
+.v154-seg button[aria-pressed=true]{background:var(--nw-sunk);color:var(--nw-ink);font-weight:600}
+.v154-feedctl select{margin-left:auto;max-width:220px}
+.v154-day{padding:14px 20px 2px;font-size:11.5px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--nw-ink-3)}
+.v154-fr{display:flex;align-items:flex-start;gap:12px;width:100%;text-align:left;font:inherit;color:inherit;background:none;border:0;border-bottom:1px solid var(--nw-line);padding:13px 20px;cursor:pointer;position:relative}
+.v154-fr:hover{background:var(--nw-sunk)}
+.v154-fr:focus-visible{outline:2px solid var(--nw-action);outline-offset:-2px}
+.v154-fr .dot{position:absolute;left:8px;top:24px;width:6px;height:6px;border-radius:50%;background:var(--nw-info)}
+.v154-fr .t{flex:1;min-width:0}
+.v154-fr .t b{display:block;font-size:14.5px;font-weight:600;color:var(--nw-ink);overflow-wrap:anywhere}
+.v154-fr.is-read .t b{font-weight:500;color:var(--nw-ink-2)}
+.v154-fr .s{display:block;font-size:13px;color:var(--nw-ink-2);margin-top:3px;overflow-wrap:anywhere}
+.v154-fr .w{flex:0 0 auto;font-size:12px;color:var(--nw-ink-3);white-space:nowrap}
+.v154-quick{display:flex;flex-direction:column;gap:8px;padding:4px 16px 16px}
+.v154-quick>button{display:flex;align-items:center;gap:12px;text-align:left;font:inherit;color:inherit;padding:12px 14px;border-radius:12px;background:var(--nw-sunk);border:1px solid transparent;cursor:pointer}
+.v154-quick>button:hover{border-color:var(--nw-line-2)}
+.v154-quick .qi{flex:0 0 34px;width:34px;height:34px;border-radius:10px;background:var(--nw-panel);display:grid;place-items:center;color:var(--nw-accent-text)}
+.v154-quick b{display:block;font-size:14px;color:var(--nw-ink)}
+.v154-quick small{display:block;font-size:12px;color:var(--nw-ink-3);margin-top:2px}
+.v154-qedit{display:flex;flex-direction:column;gap:6px;padding:4px 18px 16px}
+.v154-qedit label{display:flex;align-items:center;gap:9px;font-size:13.5px;color:var(--nw-ink);padding:5px 0}
+.v154-qedit .acts{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+.v154-mv{display:flex;gap:11px;padding:12px 0;border-bottom:1px solid var(--nw-line);width:100%;text-align:left;font:inherit;color:inherit;background:none;border-left:0;border-right:0;border-top:0;cursor:pointer}
+.v154-mv:last-child{border-bottom:0}
+.v154-av{flex:0 0 32px;width:32px;height:32px;border-radius:50%;background:var(--nw-sunk);display:grid;place-items:center;font-size:11.5px;font-weight:600;color:var(--nw-ink-2)}
+.v154-mv .t{flex:1;min-width:0}
+.v154-mv .t b{display:block;font-size:14px;color:var(--nw-ink)}
+.v154-mv .t small{display:block;font-size:12.5px;color:var(--nw-ink-3)}
+.v154-mv .ft{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-top:6px;font-size:12px;color:var(--nw-ink-3)}
+.v154-mv .w{font-size:12px;color:var(--nw-ink-3);white-space:nowrap}
+.v154-run{display:flex;align-items:center;gap:11px;padding:11px 0;border-bottom:1px solid var(--nw-line)}
+.v154-run:last-child{border-bottom:0}
+.v154-run .t{flex:1;min-width:0}
+.v154-run .t b{display:block;font-size:14px;color:var(--nw-ink)}
+.v154-run .t small{display:block;font-size:12.5px;color:var(--nw-ink-3);overflow-wrap:anywhere}
+.v154-tk{margin-bottom:16px}
+.v154-tk .row{display:flex;align-items:flex-start;gap:10px;padding:10px 0;border-bottom:1px solid var(--rd-line,#E1E4EC)}
+.v154-tk .row:last-child{border-bottom:0}
+.v154-tk .row .t{flex:1;min-width:0}
+.v154-tk .row .t b{display:block;font-size:14px}
+.v154-tk .row .t small{display:block;font-size:12.5px;color:#6B7280;overflow-wrap:anywhere}
+.v154-tk .row.done .t b{text-decoration:line-through;color:#6B7280}
+.v154-m label{display:flex;flex-direction:column;gap:5px;font-size:13px;font-weight:600;color:var(--nw-ink);margin-bottom:12px}
+.v154-m label small{font-weight:400;color:var(--nw-ink-3)}
+.v154-m .nw-input{width:100%;box-sizing:border-box}
+@media (max-width:1180px){.v154-tiles{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-width:1080px){.v154-grid{grid-template-columns:minmax(0,1fr)}}
+@media (max-width:640px){
+  .v154-tiles{grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
+  .v154-tile{padding:13px}
+  .v154-tile .n b{font-size:28px}
+  .v154-qr{flex-wrap:wrap}
+  .v154-qt{flex:1 1 calc(100% - 46px)}
+  .v154-qr>.nw-btn{margin-left:46px}
+  .v154-feedctl select{margin-left:0;max-width:100%}
+  .v154-ch{padding:16px 16px 8px}.v154-tabs,.v154-list,.v154-feedctl{padding-left:16px;padding-right:16px}
+  .v154-fr{padding:12px 16px}.v154-day{padding-left:16px}
+}
+</style>
+
+<script id="v154js">
+/* ===================================================================
+   v154: Today, as Erica's homepage mockup (Nov 30). Four numbers, one
+   list of what needs attention (overdue tasks, agent issues, decisions),
+   the latest updates with read and unread, a quick start the person
+   picks, the lead pipeline's latest moves and the agents' latest runs.
+   Team tasks of their own (ai_settings team_tasks), and every stage move
+   is logged (ai_settings catalyst_moves) so Today can say who moved.
+   =================================================================== */
+const V154={t:0,p:null,err:{},tasks:[],moves:[],outs:[],kb:[],hs:[],hsLast:null,tab:'all',all:false,feedAll:false,feedUnread:false,feedCat:'',qEdit:false,busy:false,tkDone:false};
+const V154_QUICK={
+  lead:['users','Run a new lead','Catalyst · Lead pipeline',"v115RunE1()"],
+  deliverable:['file','Run a deliverable','Catalyst · Client documents',"v154Deliv()"],
+  campaign:['rocket','Make an ad campaign','Pipeline · Marketing Generation',"v97Start('marketing')"],
+  doc:['upload','Add a client document','Catalyst · Client files',"v154AddDoc()"],
+  recap:['msg','Write a meeting recap','Canvas · Deliverables',"v148Make()"],
+  task:['check','New task','Touchpoint · Tasks',"v154TaskNew()"],
+  post:['repeat','Turn content into a post','Pipeline · Content Transformation',"v97Start('source')"],
+  landing:['layers','Put a landing page live','Pipeline · Landing pages',"v115LpNew()"],
+  result:['flask','Log a result','Pipeline · Ad Testing',"RD.aptab.testing='results';apGo('e3testing');setTimeout(function(){try{v98ResOpen();}catch(e){}},500)"]
+};
+const V154_QDEF=['lead','deliverable','campaign','doc'];
+const V154_QMAX=6;
+const V154_CATS=[['docs','Client documents'],['deliverables','Deliverables'],['leads','Lead pipeline'],['contacts','HubSpot contacts'],['calls','Call transcripts'],['briefs','Pipeline briefs'],['campaigns','Ad campaigns'],['content','Content drafts'],['signups','Sign-ups'],['kb','Knowledge base'],['runs','Agent runs']];
+const V154_SHOW=4,V154_FEED=7,V154_DAYS=30;
+
+/* ---------- small parts ---------- */
+function v154St(){
+  if(!RD.v154||typeof RD.v154!=='object')RD.v154={};
+  const s=RD.v154;
+  if(!s.base)s.base=new Date(Date.now()-7*864e5).toISOString();
+  if(!s.read||typeof s.read!=='object')s.read={};
+  return s;
+}
+function v154Save(){try{rdSave();}catch(e){}}
+function v154Ymd(d){return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');}
+function v154Today(){return v154Ymd(new Date());}
+function v154Plus(ymd,n){const d=new Date(ymd+'T12:00:00');d.setDate(d.getDate()+n);return v154Ymd(d);}
+function v154Md(ymd){const d=new Date(ymd+'T12:00:00');return isNaN(d)?'':d.toLocaleDateString('en-US',{month:'short',day:'numeric'});}
+function v154Long(v){const d=nwDate(v);return d?d.toLocaleDateString('en-US',{weekday:'long',month:'long',day:'numeric'}):'';}
+function v154Ago(v){const t=Date.parse(v);if(!isFinite(t))return '';const m=Math.round((Date.now()-t)/60000);
+  return m<1?'just now':m<60?m+' min ago':m<1440?Math.round(m/60)+' hr ago':m<2880?'yesterday':Math.round(m/1440)+' days ago';}
+function v154When(v){const d=nwDate(v);if(!d)return '';const t=d.toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'});
+  return v154Ymd(d)===v154Today()?t:d.toLocaleDateString('en-US',{weekday:'short',month:'short',day:'numeric'})+', '+t;}
+function v154Low(e){return String(e||'').trim().toLowerCase();}
+function v154Initials(n){const p=String(n||'').replace(/[^A-Za-z ]/g,' ').trim().split(/\s+/).filter(Boolean);return ((p[0]||'?')[0]+(p.length>1?p[p.length-1][0]:'')).toUpperCase();}
+function v154Chip(tone,txt){return '<span class="v154-chip'+(tone?' t-'+tone:'')+'">'+esc(txt)+'</span>';}
+function v154Who(email,o){
+  const e=v154Low(email),L=(typeof V137!=='undefined'&&V137.L&&V137.L.by)||{},l=L[e];
+  return {email:e,name:(l&&l.prospect_name)||(o&&o.prospectName)||e,company:(l&&l.company_name)||(o&&o.companyName)||''};
+}
+function v154Me(){let n='';try{n=whoAmI();}catch(e){}if(!n||n==='Team')n=nwFirstName()||'Someone';return n;}
+
+/* ---------- what Today reads ---------- */
+async function v154Load(force){
+  if(V154.p)return V154.p;
+  if(V154.t&&!force&&Date.now()-V154.t<60e3)return V154;
+  V154.p=(async function(){
+    const err={},safe=function(k,p){return Promise.resolve(p).catch(function(e){err[k]=(e&&e.message)||String(e);return null;});};
+    const r=await Promise.all([
+      safe('set',apSb('ai_settings?select=key,value&key=in.(team_tasks,catalyst_moves)')),
+      safe('outs',apSb('agent_outputs?select=id,run_id,agent,created_at,stage:data->>stage,prospectName:data->>prospectName,companyName:data->>companyName&agent=in.(lead_research,interview_script,anonymizer,discovery_call,growth_plan,meeting_prep,client_proposal,deliverable)&order=created_at.desc&limit=40')),
+      safe('kb',apSb('guide_files?select=id,file_name,created_at,uploaded_by&order=created_at.desc&limit=15')),
+      safe('hs',apSb('hubspot_contacts?select=email,first_name,last_name,company,first_seen&first_seen=not.is.null&order=first_seen.desc&limit=15')),
+      safe('hsLast',apSb('hubspot_contacts?select=synced_at&order=synced_at.desc.nullslast&limit=1')),
+      safe('cx',typeof apCxLoad==='function'?apCxLoad():null)
+    ]);
+    const set={};(r[0]||[]).forEach(function(x){set[x.key]=v96Json(x.value,{})||{};});
+    if(r[0]){V154.tasks=Array.isArray((set.team_tasks||{}).items)?set.team_tasks.items:[];V154.moves=Array.isArray((set.catalyst_moves||{}).items)?set.catalyst_moves.items:[];}
+    if(r[1])V154.outs=r[1];
+    if(r[2])V154.kb=r[2];
+    if(r[3])V154.hs=r[3];
+    if(r[4])V154.hsLast=(r[4][0]||{}).synced_at||null;
+    V154.err=err;V154.t=Date.now();
+    return V154;
+  })().finally(function(){V154.p=null;});
+  return V154.p;
+}
+
+/* ---------- tasks: the post-call to-dos and the team's own ---------- */
+function v154Tasks(){
+  const out=[],cx=(typeof AP_CX!=='undefined'&&AP_CX.out)||{};
+  Object.keys(cx).forEach(function(k){const o=cx[k];if(!o||o.status!=='done')return;
+    apCxArr(o.tasks).forEach(function(t){if(!t||t.done||!t.text)return;
+      out.push({kind:'call',id:String(t.id),call:String(o.call_id),title:t.text,due:/^\d{4}-\d{2}-\d{2}$/.test(String(t.due||''))?String(t.due):'',owner:t.owner||'',where:o.call_title||'Call',prod:'Catalyst'});});});
+  (V154.tasks||[]).forEach(function(t){if(!t||t.done)return;
+    out.push({kind:'team',id:String(t.id),title:t.title||'',due:/^\d{4}-\d{2}-\d{2}$/.test(String(t.due||''))?t.due:'',owner:'',where:t.client||'Team task',prod:'Touchpoint'});});
+  return out;
+}
+function v154TaskCounts(){
+  const T=v154Tasks(),d=v154Today();
+  return {open:T.length,over:T.filter(function(t){return t.due&&t.due<d;}).length,today:T.filter(function(t){return t.due===d;}).length};
+}
+function v154TaskRow(t){
+  const d=v154Today(),tone=!t.due?'':t.due<d?'bad':t.due===d?'warn':'info';
+  const chip=!t.due?(t.kind==='team'?v154Chip('soft','No due date'):''):t.due<d?v154Chip('bad','Overdue · '+v154Md(t.due)):t.due===d?v154Chip('warn','Due today'):v154Chip('info','Due '+v154Md(t.due));
+  return {key:'task:'+t.kind+':'+t.id,icon:'clock',tone:tone||'info',title:t.title,meta:chip+'<span>'+esc([t.where,t.owner,t.prod].filter(Boolean).join(' · '))+'</span>',
+    btn:'View task',go:t.kind==='team'?'v154TaskOpen('+nwJs(t.id)+')':'v154CallTask('+nwJs(t.call)+')',due:t.due};
+}
+function v154CallTask(id){apGo('tasks');}
+
+/* ---------- agent issues ---------- */
+function v154Issues(){
+  const out=[],now=Date.now(),old=function(at){const t=Date.parse(at);return !isFinite(t)||now-t>14*864e5;};
+  (typeof nwRuns==='function'?nwRuns():[]).forEach(function(r){
+    const at=nwRunAt(r),st=String(r.status||'');
+    if(nwRunOk(r)||/running|started|queued/i.test(st)||old(at))return;
+    out.push({key:'run:'+(r.id||r.run_id),icon:'alert',tone:'bad',title:(NW_AGENT_NAME[r.agent]||String(r.agent||'An agent').replace(/_/g,' '))+' run did not finish',
+      meta:v154Chip('bad','Agent issue')+'<span>'+esc(v154When(at)+' · Pipeline')+'</span>',btn:'Review issue',go:"apGo('e3history')",at:at});
+  });
+  const cx=(typeof AP_CX!=='undefined'&&AP_CX.out)||{};
+  Object.keys(cx).forEach(function(k){const o=cx[k];if(!o||!/error|fail/i.test(String(o.status||'')))return;const at=o.updated_at||o.created_at;if(old(at))return;
+    out.push({key:'co:'+o.call_id,icon:'alert',tone:'bad',title:'Post-call actions did not finish for '+(o.call_title||'a call'),
+      meta:v154Chip('bad','Agent issue')+'<span>'+esc(nwClip(o.error||'Open the call to try again.',80)+' · Catalyst')+'</span>',btn:'Review issue',go:'apCxOpenCall('+nwJs(String(o.call_id))+')',at:at});});
+  (typeof nwApprovalItems==='function'?nwApprovalItems():[]).filter(function(x){return x.kind==='failed';}).forEach(function(x){
+    out.push({key:x.key,icon:'alert',tone:'bad',title:x.title,meta:v154Chip('bad','Agent issue')+'<span>'+esc(nwClip(x.text,80)+' · Pipeline')+'</span>',btn:'Review issue',go:x.review,at:x.when});});
+  if(V154.hsLast){const h=(now-Date.parse(V154.hsLast))/36e5;
+    if(isFinite(h)&&h>13)out.push({key:'hs',icon:'alert',tone:'bad',title:'HubSpot contact sync needs attention',
+      meta:v154Chip('bad','Agent issue')+'<span>'+esc('Last ran '+(h<48?Math.round(h)+' hours ago':v154Ago(V154.hsLast))+'. It runs every 6 hours. · Catalyst')+'</span>',btn:'Review issue',go:"apGo('hubspot')",at:V154.hsLast});}
+  return out;
+}
+
+/* ---------- decisions: what Approvals lists, but failed requests (agent issues) ---------- */
+const V154_KPROD={brief:'Pipeline',ad:'Pipeline',draft:'Pipeline',reply:'Pipeline',lead:'Catalyst',comment:'Touchpoint',failed:'Pipeline'};
+function v154Approvals(){
+  return (typeof nwApprovalItems==='function'?nwApprovalItems():[]).filter(function(x){return x.kind!=='failed';}).map(function(x){
+    const tags=(x.tags||[]).filter(function(t){return t&&t[0];}),first=tags[0]?tags[0][0]:'Approval';
+    const sub=tags.slice(1).map(function(t){return t[0];}).concat(V154_KPROD[x.kind]?[V154_KPROD[x.kind]]:[]);
+    return {key:x.key,icon:x.icon||'check',tone:'gold',title:x.title,meta:v154Chip('gold',first)+'<span>'+esc(sub.join(' · '))+'</span>',btn:x.reviewLabel||'Review',go:x.review,at:x.when};
+  });
+}
+
+/* ---------- one list: overdue work and blockers first, then decisions ---------- */
+function v154Queue(){
+  const d=v154Today(),T=v154Tasks(),from=v154Plus(d,-14),soon=v154Plus(d,7);
+  const over=T.filter(function(t){return t.due&&t.due<d&&t.due>=from;}).sort(function(a,b){return b.due.localeCompare(a.due);});
+  const today=T.filter(function(t){return t.due===d;});
+  const later=T.filter(function(t){return t.due&&t.due>d&&t.due<=soon;}).sort(function(a,b){return a.due.localeCompare(b.due);});
+  const undated=T.filter(function(t){return t.kind==='team'&&!t.due;});
+  const tasks=over.concat(today).map(v154TaskRow),issues=v154Issues(),ap=v154Approvals(),rest=later.concat(undated).map(v154TaskRow);
+  const all=tasks.concat(issues).concat(ap).concat(rest);
+  return {all:all,approvals:ap,tasks:tasks.concat(rest),issues:issues};
+}
+function v154QRow(x){
+  return '<div class="v154-qr" data-k="'+esc(x.key)+'"><span class="v154-qi t-'+esc(x.tone||'info')+'">'+nwIc(x.icon||'check',18)+'</span>'+
+    '<div class="v154-qt"><b>'+esc(x.title)+'</b><div class="v154-qm">'+x.meta+'</div></div>'+
+    '<button type="button" class="nw-btn nw-btn-sm" onclick="'+esc(x.go)+'">'+esc(x.btn)+nwIc('arrowR',15)+'</button></div>';
+}
+function v154Attention(){
+  const Q=v154Queue(),tabs=[['all','All',Q.all],['approvals','Approvals',Q.approvals],['tasks','Tasks',Q.tasks],['issues','Agent issues',Q.issues]];
+  let tab=V154.tab;if(!tabs.some(function(t){return t[0]===tab;}))tab='all';
+  const list=tabs.find(function(t){return t[0]===tab;})[2],shown=V154.all?list:list.slice(0,V154_SHOW);
+  return '<section class="nw-card v154-card v154-att" id="v154Att"><div class="v154-ch"><span class="v154-qi t-gold">'+nwIc('inbox',18)+'</span><div><h2>Needs your attention <span class="c">'+Q.all.length+'</span></h2>'+
+      '<p>Overdue work and blockers first. Then, decisions.</p></div></div>'+
+    '<div class="v154-tabs" role="group" aria-label="What needs your attention">'+tabs.map(function(t){return '<button type="button" aria-pressed="'+(t[0]===tab)+'" onclick="v154Tab(\''+t[0]+'\')">'+esc(t[1])+'<small>'+t[2].length+'</small></button>';}).join('')+'</div>'+
+    (list.length?'<div class="v154-list">'+shown.map(v154QRow).join('')+'</div>'
+      :'<p class="v154-empty">'+esc(tab==='issues'?'No agent issues. Every run in the last two weeks finished.':tab==='tasks'?'No tasks due this week.':tab==='approvals'?'Nothing waiting for a decision.':'You are all caught up.')+'</p>')+
+    '<div class="v154-foot">'+(list.length>V154_SHOW?'<button type="button" class="nw-link" onclick="V154.all=!V154.all;v154Paint()">'+esc(V154.all?'Show fewer':'View all '+nwPlural(list.length,'item'))+nwIc('arrowR',15)+'</button>':'')+
+      '<span class="nw-grow"></span><span>Opening an item does not finish the work.</span></div></section>';
+}
+function v154Tab(t){V154.tab=t;V154.all=false;v154Paint();}
+
+/* ---------- the latest updates ---------- */
+function v154Feed(){
+  const F=[],add=function(x){if(x&&x.at)F.push(x);};
+  (V154.moves||[]).forEach(function(m){
+    const to=v136St(m.to),fr=m.from?v136St(m.from):null,w=v154Who(m.email,{prospectName:m.name,companyName:m.company});
+    add({key:'mv:'+m.at+':'+v154Low(m.email),at:m.at,cat:'leads',prod:'Catalyst',icon:'users',title:w.name+' moved to '+(to?to.name:m.to),
+      sub:[w.company,fr&&to?fr.name+' → '+to.name:'',m.by?'by '+m.by:''].filter(Boolean).join(' · '),go:'apOpenLead60('+nwJs(m.email)+')'});
+  });
+  (V154.outs||[]).forEach(function(o){
+    const e=v154Low(o.run_id);if(!e||e.indexOf('@')<0||e==='contact@deltaadvisory.com')return;
+    const w=v154Who(e,o);let doc='',cat='docs',prod='Catalyst',go='apOpenLead60('+nwJs(e)+')';
+    if(o.agent==='client_proposal'){doc='Client proposal';cat='deliverables';prod='Canvas';}
+    else if(o.agent==='deliverable'){doc='Meeting recap';cat='deliverables';prod='Canvas';go="apGo('deliverables')";}
+    else{const st=o.agent==='meeting_prep'?v136St(o.stage):v136Stages().find(function(s){return s.agent===o.agent;});doc=st?st.doc:((typeof V125_DOC!=='undefined'&&V125_DOC[o.agent])||'Document');}
+    add({key:'doc:'+o.id,at:o.created_at,cat:cat,prod:prod,icon:'file',title:doc+' ready for '+w.name,sub:[w.company,'Written by Catalyst'].filter(Boolean).join(' · '),go:go,status:['info','To review']});
+  });
+  ((typeof AP_FT!=='undefined'&&AP_FT.items)||[]).slice(0,20).forEach(function(c){
+    const at=c.start||c.created_at,mins=typeof apFtMins==='function'?apFtMins(c):0;
+    add({key:'call:'+c.id,at:at,cat:'calls',prod:'Catalyst',icon:'msg',title:'Call transcript ready: '+(c.title||'A call'),sub:[mins?mins+' minutes':'','Fathom'].filter(Boolean).join(' · '),go:'apCxOpenCall('+nwJs(String(c.id))+')'});
+  });
+  (V154.hs||[]).forEach(function(c){
+    const n=[c.first_name,c.last_name].filter(Boolean).join(' ')||c.email;
+    add({key:'hs:'+v154Low(c.email),at:c.first_seen,cat:'contacts',prod:'Catalyst',icon:'user',title:'New HubSpot contact: '+n,sub:[c.company,'From the HubSpot sync'].filter(Boolean).join(' · '),go:"apGo('hubspot')"});
+  });
+  const C=typeof nwCF==='function'?nwCF():null;
+  if(C){
+    (C.intel||[]).slice(0,2).forEach(function(b,i){const dec=apCfDecision(b.run_id);
+      add({key:'brief:o:'+b.run_id,at:b.created_at,cat:'briefs',prod:'Pipeline',icon:'radar',title:'Organic brief ready',sub:'What the people and topics you follow are talking about',go:i?"apGo('e3briefs')":"apCfOpenBrief('organic')",status:dec?['good','Approved']:['warn','Needs approval']});});
+    (C.ads||[]).slice(0,2).forEach(function(b,i){const dec=apCfDecision(b.run_id);
+      add({key:'brief:a:'+b.run_id,at:b.created_at,cat:'briefs',prod:'Pipeline',icon:'megaphone',title:'Ads brief ready',sub:'The competitor ads that keep running, and why',go:i?"apGo('e3briefs')":"apCfOpenBrief('paid')",status:dec?['good','Approved']:['warn','Needs approval']});});
+    (C.drafts||[]).slice(0,5).forEach(function(o){const ok=apCfReview(o.id);
+      add({key:'draft:'+o.id,at:o.created_at,cat:'content',prod:'Pipeline',icon:'pen',title:'Draft ready: '+apCfDraftTitle(o),sub:'Content Transformation',go:'apCfOpenDraft('+nwJs(o.id)+')',status:ok?['good','Ready']:['warn','To check']});});
+  }
+  const L=typeof nwLT==='function'?nwLT():null;
+  if(L)(L.outs||[]).slice(0,3).forEach(function(o){
+    add({key:'camp:'+o.run_id,at:o.created_at,cat:'campaigns',prod:'Pipeline',icon:'rocket',title:'Ad campaign ready: '+((o.d&&o.d.offer_name)||'Campaign'),sub:'Marketing Generation',go:'v97OpenCamp('+nwJs(o.run_id)+')'});});
+  const lp=(typeof V115!=='undefined'&&V115.lp)||{};
+  (lp.su||[]).slice(0,8).forEach(function(s){const pg=(lp.pages||[]).find(function(p){return p.id===s.page_id;});
+    add({key:'su:'+s.id,at:s.created_at,cat:'signups',prod:'Pipeline',icon:'user',title:'New sign-up: '+(s.name||s.email||'someone'),sub:[pg?pg.title:'','Landing pages'].filter(Boolean).join(' · '),go:"v115LpTab('signups',1)"});});
+  (V154.kb||[]).forEach(function(f){
+    add({key:'kb:'+f.id,at:f.created_at,cat:'kb',prod:'Atlas',icon:'book',title:'Added to the files: '+(f.file_name||'a file'),sub:[f.uploaded_by?'By '+f.uploaded_by:'','Knowledge base'].filter(Boolean).join(' · '),go:"apGo('kb')"});});
+  (typeof nwRuns==='function'?nwRuns():[]).slice(0,8).forEach(function(r){
+    const at=nwRunAt(r),ok=nwRunOk(r),run=/running|started|queued/i.test(String(r.status||''));
+    add({key:'run:'+(r.id||r.run_id),at:at,cat:'runs',prod:'Pipeline',icon:'history',title:(NW_AGENT_NAME[r.agent]||String(r.agent||'Agent').replace(/_/g,' '))+(ok?' run finished':run?' is running':' run did not finish'),
+      sub:'Runs & uploads',go:"apGo('e3history')",status:ok?null:run?['info','Running']:['bad','Needs attention']});});
+  const cut=Date.now()-V154_DAYS*864e5;
+  return F.filter(function(x){const t=Date.parse(x.at);return isFinite(t)&&t>cut&&t<=Date.now()+6e4;}).sort(function(a,b){return Date.parse(b.at)-Date.parse(a.at);});
+}
+function v154Unread(F){const s=v154St(),base=Date.parse(s.base);return (F||v154Feed()).filter(function(x){return Date.parse(x.at)>base&&!s.read[x.key];});}
+function v154DayLabel(v){const d=nwDate(v),k=v154Ymd(d),t=v154Today();return k===t?'Today':k===v154Plus(t,-1)?'Yesterday':v154Long(v);}
+function v154FeedHtml(){
+  const all=v154Feed(),un=v154Unread(all),s=v154St(),base=Date.parse(s.base);
+  let F=V154.feedUnread?un:all;if(V154.feedCat)F=F.filter(function(x){return x.cat===V154.feedCat;});
+  const shown=V154.feedAll?F:F.slice(0,V154_FEED);let last='',rows='';
+  shown.forEach(function(x){
+    const day=v154DayLabel(x.at);if(day!==last){rows+='<div class="v154-day">'+esc(day)+'</div>';last=day;}
+    const unread=Date.parse(x.at)>base&&!s.read[x.key],cat=(V154_CATS.find(function(c){return c[0]===x.cat;})||['',''])[1];
+    rows+='<button type="button" class="v154-fr'+(unread?'':' is-read')+'" data-k="'+esc(x.key)+'" onclick="v154Go(this)">'+(unread?'<i class="dot" aria-label="Unread"></i>':'')+
+      '<span class="v154-qi t-'+(x.status&&x.status[0]==='bad'?'bad':'info')+'">'+nwIc(x.icon,17)+'</span>'+
+      '<span class="t"><b>'+esc(x.title)+'</b>'+(x.sub?'<span class="s">'+esc(x.sub)+'</span>':'')+
+        '<span class="v154-qm">'+v154Chip('soft',x.prod)+(cat?v154Chip('soft',cat):'')+(x.status?v154Chip(x.status[0],x.status[1]):'')+'</span></span>'+
+      '<span class="w">'+esc(v154Ago(x.at))+'</span></button>';
+  });
+  V154.go={};shown.forEach(function(x){V154.go[x.key]=x.go;});
+  return '<section class="nw-card v154-card" id="v154Feed"><div class="v154-ch"><div><h2>Latest updates <span class="c">'+un.length+' unread</span></h2><p>What changed, where it happened, and a direct way in.</p></div><span class="nw-grow"></span>'+
+      (un.length?'<button type="button" class="nw-link" onclick="v154AllRead()">Mark all read</button>':'')+'</div>'+
+    '<div class="v154-feedctl"><div class="v154-seg" role="group" aria-label="Which updates"><button type="button" aria-pressed="'+!V154.feedUnread+'" onclick="V154.feedUnread=false;v154Paint()">All updates</button>'+
+      '<button type="button" aria-pressed="'+V154.feedUnread+'" onclick="V154.feedUnread=true;v154Paint()">Unread '+un.length+'</button></div>'+
+      '<select class="nw-input" data-nofill="1" aria-label="Category" onchange="V154.feedCat=this.value;v154Paint()"><option value="">All categories</option>'+
+        V154_CATS.map(function(c){return '<option value="'+c[0]+'"'+(V154.feedCat===c[0]?' selected':'')+'>'+esc(c[1])+'</option>';}).join('')+'</select></div>'+
+    v154FeedErr()+
+    (rows||'<p class="v154-empty">'+esc(V154.feedUnread?'Nothing unread.':V154.feedCat?'Nothing in this category in the last 30 days.':'No updates in the last 30 days.')+'</p>')+
+    '<div class="v154-foot">'+(F.length>V154_FEED?'<button type="button" class="nw-link" onclick="V154.feedAll=!V154.feedAll;v154Paint()">'+esc(V154.feedAll?'Show fewer':'View all updates')+nwIc('arrowR',15)+'</button>':'')+
+      '<span class="nw-grow"></span><span>'+esc(nwPlural(all.length,'update')+' in the last 30 days')+'</span></div></section>';
+}
+/* a read that failed is said, so a quiet feed is never taken for nothing new */
+function v154FeedErr(){
+  const n={set:'tasks and pipeline changes',outs:'client documents',kb:'files',hs:'HubSpot contacts'},miss=Object.keys(V154.err||{}).map(function(k){return n[k];}).filter(Boolean);
+  if(typeof V115!=='undefined'&&V115.lp&&V115.lp.err)miss.push('sign-ups');
+  return miss.length?'<p class="v154-empty v154-err" role="status">'+esc('Could not load the '+miss.join(', ')+'. The rest is below.')+'</p>':'';
+}
+function v154Go(btn){
+  const k=btn.getAttribute('data-k'),s=v154St(),go=(V154.go||{})[k];
+  s.read[k]=Date.now();v154Prune(s);v154Save();
+  try{if(go)(new Function(go))();}catch(e){console.error(e);}
+  if(document.getElementById('v154Feed'))v154Paint();
+}
+/* read marks older than the 30 days the feed shows are dropped, so the list never grows for good */
+function v154Prune(s){const cut=Date.now()-31*864e5;Object.keys(s.read).forEach(function(k){if(!(+s.read[k]>cut))delete s.read[k];});}
+function v154AllRead(){
+  const s=v154St();s.base=new Date().toISOString();s.read={};v154Save();V154.feedUnread=false;v154Paint();
+  nwToast('Marked all read');
+}
+
+/* ---------- quick start, as the person picks it ---------- */
+function v154QKeys(){const q=v154St().quick;const k=Array.isArray(q)?q.filter(function(x){return V154_QUICK[x];}):[];return k.length?k:V154_QDEF.slice();}
+function v154QuickHtml(){
+  if(V154.qEdit){
+    const on=v154QKeys();
+    return '<section class="nw-card v154-card" id="v154Quick"><div class="v154-ch"><div><div class="nw-kicker">Quick start</div><p>Pick up to '+V154_QMAX+'. Saved for you.</p></div></div>'+
+      '<div class="v154-qedit">'+Object.keys(V154_QUICK).map(function(k){const q=V154_QUICK[k];return '<label><input type="checkbox" value="'+k+'"'+(on.indexOf(k)>=0?' checked':'')+'> '+esc(q[1])+'</label>';}).join('')+
+      '<p class="v120-msg" id="v154QMsg" role="status" aria-live="polite"></p>'+
+      '<div class="acts"><button type="button" class="nw-btn nw-btn-primary nw-btn-sm" onclick="v154QSave()">Save</button><button type="button" class="nw-btn nw-btn-sm" onclick="V154.qEdit=false;v154Paint()">Cancel</button>'+
+      '<button type="button" class="nw-link" onclick="v154QReset()">Use the usual ones</button></div></div></section>';
+  }
+  return '<section class="nw-card v154-card" id="v154Quick"><div class="v154-ch"><div class="nw-kicker">Quick start</div><span class="nw-grow"></span><button type="button" class="nw-link" onclick="V154.qEdit=true;v154Paint()" aria-label="Customize quick start">Customize</button></div>'+
+    '<div class="v154-quick">'+v154QKeys().map(function(k){const q=V154_QUICK[k];
+      return '<button type="button" data-q="'+k+'" onclick="'+esc(q[3])+'"><span class="qi">'+nwIc(q[0],18)+'</span><span><b>'+esc(q[1])+'</b><small>'+esc(q[2])+'</small></span></button>';}).join('')+'</div></section>';
+}
+function v154QSave(){
+  const k=[...document.querySelectorAll('#v154Quick .v154-qedit input:checked')].map(function(i){return i.value;});
+  const m=document.getElementById('v154QMsg');
+  if(!k.length){if(m)m.textContent='Pick at least one.';return;}
+  if(k.length>V154_QMAX){if(m)m.textContent='Pick up to '+V154_QMAX+'.';return;}
+  v154St().quick=k;v154Save();V154.qEdit=false;v154Paint();nwToast('Quick start saved');
+}
+function v154QReset(){delete v154St().quick;v154Save();V154.qEdit=false;v154Paint();}
+
+/* ---------- pipeline changes ---------- */
+function v154MovesHtml(){
+  const M=(V154.moves||[]).slice(0,3);
+  return '<section class="nw-card v154-card" id="v154Moves"><div class="v154-ch"><div><h2>Pipeline changes</h2><p>Recent moves and where each lead is now</p></div><span class="nw-grow"></span><span class="v154-chip">'+(V154.moves||[]).length+'</span></div>'+
+    (M.length?'<div class="v154-list">'+M.map(function(m){
+      const to=v136St(m.to),fr=m.from?v136St(m.from):null,w=v154Who(m.email,{prospectName:m.name,companyName:m.company});
+      return '<button type="button" class="v154-mv" onclick="apOpenLead60('+esc(nwJs(m.email))+')"><span class="v154-av">'+esc(v154Initials(w.name))+'</span>'+
+        '<span class="t"><b>'+esc(w.name)+'</b><small>'+esc(w.company||w.email)+'</small>'+
+        '<span class="ft">'+(fr?v154Chip('soft',fr.name)+'→':'')+v154Chip('good',to?to.name:m.to)+'</span></span><span class="w">'+esc(v154Ago(m.at))+'</span></button>';}).join('')+'</div>'
+      :'<p class="v154-empty">No moves yet. When a lead moves to another stage on the Lead pipeline, it shows here.</p>')+
+    '<div class="v154-foot"><button type="button" class="nw-link" onclick="apGo(\'e1pipeline\')">Open lead pipeline'+nwIc('arrowR',15)+'</button></div></section>';
+}
+
+/* ---------- recent agent runs ---------- */
+function v154Runs(){
+  const R=[];
+  (typeof nwRuns==='function'?nwRuns():[]).slice(0,8).forEach(function(r){
+    const ok=nwRunOk(r),run=/running|started|queued/i.test(String(r.status||''));
+    R.push({name:NW_AGENT_NAME[r.agent]||String(r.agent||'Agent').replace(/_/g,' '),at:nwRunAt(r),st:ok?'done':run?'run':'bad',
+      line:ok?({intel_tracker:'Wrote the organic brief',ad_strategist:'Wrote the ads brief',low_ticket_content:'Wrote the campaign'})[r.agent]||'Finished':run?'Working on it':'Review and try again',go:"apGo('e3history')"});
+  });
+  const cx=(typeof AP_CX!=='undefined'&&AP_CX.out)||{};
+  Object.keys(cx).map(function(k){return cx[k];}).filter(Boolean).sort(function(a,b){return String(b.created_at).localeCompare(String(a.created_at));}).slice(0,3).forEach(function(o){
+    const bad=/error|fail/i.test(String(o.status||'')),run=/run|queue|pend/i.test(String(o.status||''));
+    R.push({name:'Post-call actions',at:o.created_at,st:bad?'bad':run?'run':'done',line:bad?'Review and try again':run?'Working on it':(o.call_title||'A call')+' · '+nwPlural(apCxArr(o.tasks).length,'task'),go:'apCxOpenCall('+nwJs(String(o.call_id))+')'});
+  });
+  const E=(typeof v120Runs==='function'?v120Runs():{});
+  Object.keys(E).forEach(function(email){const x=E[email];if(!x||!x.t0||Date.now()-x.t0>45*60e3)return;const st=v136St(x.s);
+    R.push({name:'Catalyst',at:new Date(x.t0).toISOString(),st:'run',line:'Writing '+(st?st.doc.toLowerCase():'a document')+' for '+v154Who(email).name,go:'apOpenLead60('+nwJs(email)+')'});});
+  return R.filter(function(r){return r.at;}).sort(function(a,b){return Date.parse(b.at)-Date.parse(a.at);});
+}
+function v154RunsHtml(){
+  const R=v154Runs(),show=R.slice(0,5),n={done:0,run:0,bad:0};R.forEach(function(r){n[r.st]++;});
+  const pill={done:['good','Done'],run:['info','Running'],bad:['bad','Needs attention']};
+  return '<section class="nw-card v154-card" id="v154Runs"><div class="v154-ch"><div><h2>Recent agent runs</h2><p>Status, output, and anything to resolve</p></div><span class="nw-grow"></span>'+
+      '<button type="button" class="nw-link" onclick="apGo(\'e3history\')">All runs'+nwIc('arrowR',15)+'</button></div>'+
+    (show.length?'<div class="v154-list">'+show.map(function(r){
+      return '<div class="v154-run"><span class="v154-qi t-'+(r.st==='bad'?'bad':r.st==='run'?'info':'good')+'">'+nwIc(r.st==='bad'?'alert':'sparkle',16)+'</span>'+
+        '<span class="t"><b>'+esc(r.name)+'</b><small>'+esc(v154When(r.at)+' · '+r.line)+'</small></span>'+nwPill(pill[r.st][0],pill[r.st][1])+'</div>';}).join('')+'</div>'
+      :'<p class="v154-empty">Agent runs show up here as they finish.</p>')+
+    '<div class="v154-foot"><span>'+esc([n.done+' completed',n.run+' running',n.bad+' need attention'].join(' · '))+'</span></div></section>';
+}
+
+/* ---------- the page ---------- */
+function v154Tiles(){
+  const ap=v154Approvals().length,tc=v154TaskCounts(),un=v154Unread().length,wk=Date.now()-7*864e5;
+  const mv=(V154.moves||[]).filter(function(m){return Date.parse(m.at)>wk;}).length;
+  const tile=function(first,icon,k,n,label,sub,go){return '<button type="button" class="v154-tile'+(first?' is-first':'')+'" onclick="'+esc(go)+'"><span class="k">'+nwIc(icon,15)+esc(k)+'</span>'+
+    '<span class="n"><b>'+n+'</b><span>'+esc(label)+'</span></span><small>'+sub+'</small></button>';};
+  return '<div class="v154-tiles">'+
+    tile(true,'check','Awaiting your decision',ap,ap===1?'Approval':'Approvals',esc('Briefs, ads, leads and replies'),"apGo('approvals')")+
+    tile(false,'clock','Keep work moving',tc.open,tc.open===1?'Open task':'Open tasks',(tc.over?'<span class="bad">'+esc(tc.over+' overdue')+'</span>':'0 overdue')+esc(' · '+tc.today+' due today'),"apGo('tasks')")+
+    tile(false,'users','Client relationships',mv,mv===1?'Lead change':'Lead changes',esc('In the last 7 days. See who moved'),"v154Scroll('v154Moves')")+
+    tile(false,'inbox','Since your last visit',un,un===1?'Unread update':'Unread updates',esc('Contacts, calls, files and documents'),"V154.feedUnread=true;v154Paint();v154Scroll('v154Feed')")+
+  '</div>';
+}
+function v154Scroll(id){setTimeout(function(){const e=document.getElementById(id);if(e)e.scrollIntoView({behavior:'smooth',block:'start'});},30);}
+function v154Hello(){
+  const h=new Date().getHours(),greet=h<12?'Good morning':h<18?'Good afternoon':'Good evening',name=nwFirstName();
+  const Q=v154Queue(),n=Q.all.length+((typeof V137!=='undefined'&&V137.items)||[]).length;
+  const sub=(n?(n===1?'1 thing needs your attention.':n+' things need your attention.'):'Nothing needs your attention right now.')+' Your latest updates are below.';
+  return '<section class="nw-hello"><div class="nw-hello-t"><div class="nw-ph-eyebrow">Touchpoint · '+esc(new Date().toLocaleDateString('en-US',{weekday:'long',month:'long',day:'numeric'}))+'</div>'+
+      '<h1>'+esc(greet+(name?', '+name:'')+'.')+'</h1><p class="nw-muted">'+esc(sub)+'</p></div>'+
+    '<div class="nw-ph-actions"><button type="button" class="nw-btn nw-btn-ghost" onclick="nwTourOpen()">'+nwIc('help',17)+'Take the tour</button>'+
+      '<button type="button" class="nw-btn" onclick="v154TaskNew()">'+nwIc('plus',17)+'New task</button>'+
+      '<button type="button" class="nw-btn nw-btn-primary" onclick="V107D.filter=\'all\';apGo(\'approvals\')">'+nwIc('check',17)+'Review approvals</button></div></section>';
+}
+function v154Html(){
+  let top='';try{top=typeof v137TodayCard==='function'?v137TodayCard():'';}catch(e){console.error(e);}
+  const part=function(f){try{return f();}catch(e){console.error(e);return '';}};
+  return '<div class="nw-content v115-today v154-today">'+v154Hello()+part(v154Tiles)+
+    (top?'<div class="nw-widgets v154-top">'+top+'</div>':'')+
+    '<div class="v154-grid"><div class="v154-main">'+part(v154Attention)+part(v154FeedHtml)+'</div>'+
+      '<div class="v154-side">'+part(v154QuickHtml)+part(v154MovesHtml)+part(v154RunsHtml)+'</div></div>'+
+  '</div>';
+}
+function v154Paint(){
+  if(typeof nwOn==='function'&&nwOn('home.today')){nwRepaint();return;}
+}
+v115TodayHtml=v154Html;
+(function(){
+  const _p=NW_PAGES['home.today'];
+  NW_PAGES['home.today']=function(m,again){
+    const r=_p.apply(this,arguments);
+    if(!again)v154Load(true).then(function(){if(nwOn('home.today'))nwRepaint();}).catch(function(){});
+    return r;
+  };
+})();
+
+/* ---------- every stage move is logged, so Today can say who moved ---------- */
+(function(){
+  if(typeof v136SetStage!=='function')return;
+  const _s=v136SetStage;
+  v136SetStage=async function(l,s){
+    let from='';try{from=v136StageOf(l)||'';}catch(e){}
+    const r=await _s.apply(this,arguments);
+    try{if(l&&s&&from!==s)v154LogMove(l,from,s);}catch(e){console.warn('v154 move',e);}
+    return r;
+  };
+})();
+function v154LogMove(l,from,to){
+  const m={email:l.email,name:l.prospect_name||'',company:l.company_name||'',from:from||'',to:to,at:new Date().toISOString(),by:v154Me()};
+  V154.moves=[m].concat(V154.moves||[]).slice(0,100);
+  return v104SetPatch('catalyst_moves',function(cur){const items=Array.isArray(cur.items)?cur.items:[];return {items:[m].concat(items).slice(0,100)};}).catch(function(e){console.warn('v154 move save',e);});
+}
+
+/* ---------- team tasks of their own ---------- */
+function v154LeadNames(){
+  const L=((typeof V137!=='undefined'&&V137.L&&V137.L.list)||[]).slice();
+  return L.filter(function(l){return l.email&&l.email.indexOf('@')>0&&l.email!=='contact@deltaadvisory.com';})
+    .sort(function(a,b){return String(a.prospect_name||a.email).localeCompare(String(b.prospect_name||b.email));});
+}
+function v154TaskNew(){v154TaskDialog(null);}
+function v154TaskOpen(id){const t=(V154.tasks||[]).find(function(x){return String(x.id)===String(id);});v154TaskDialog(t||null);}
+function v154TaskDialog(t){
+  const L=v154LeadNames(),due=t?t.due||'':v154Plus(v154Today(),1);
+  nwModal('v154T','<div class="nw-m-head"><div class="nw-m-titles"><div class="nw-kicker">Touchpoint · Tasks</div><h2>'+(t?'Task':'New task')+'</h2></div><button type="button" class="nw-icon-btn" onclick="nwModalClose()" aria-label="Close">'+nwIc('x',18)+'</button></div>'+
+    '<div class="nw-m-body v154-m">'+
+      '<label>What needs to happen?<input class="nw-input" id="v154TTitle" maxlength="120" placeholder="e.g. Confirm the proposal review date" value="'+esc(t?t.title:'')+'"></label>'+
+      '<label>Client or workspace <small>Optional</small><input class="nw-input" id="v154TClient" maxlength="120" list="v154TList" placeholder="e.g. Guardian Rock Wealth" value="'+esc(t?t.client||'':'')+'">'+
+        '<datalist id="v154TList">'+L.map(function(l){return '<option value="'+esc(l.company_name||l.prospect_name||l.email)+'">';}).join('')+'</datalist></label>'+
+      '<label>Due date <small>Optional</small><input class="nw-input" type="date" id="v154TDue" value="'+esc(due)+'"></label>'+
+      '<label>Notes <small>Optional</small><textarea class="nw-input" id="v154TNotes" rows="3" maxlength="1000" placeholder="Add context for the next step">'+esc(t?t.notes||'':'')+'</textarea></label>'+
+      '<p class="nw-faint nw-small">Saved for the team. It shows on Today and on Tasks.</p>'+
+      '<p class="v120-msg" id="v154TMsg" role="status" aria-live="polite"></p>'+
+      '<div class="nw-m-foot">'+(t?'<button type="button" class="nw-btn nw-btn-ghost" onclick="v154TaskDel('+esc(nwJs(t.id))+')">Delete</button>'+
+          '<button type="button" class="nw-btn" onclick="v154TaskDone('+esc(nwJs(t.id))+','+(!t.done)+')">'+(t.done?'Mark not done':'Mark done')+'</button>':'')+
+        '<span class="nw-grow"></span><button type="button" class="nw-btn nw-btn-ghost" onclick="nwModalClose()">Cancel</button>'+
+        '<button type="button" class="nw-btn nw-btn-primary" id="v154TGo" onclick="v154TaskSave('+esc(nwJs(t?t.id:''))+')">'+(t?'Save':'Create task')+'</button></div></div>');
+  setTimeout(function(){const i=document.getElementById('v154TTitle');if(i)try{i.focus();}catch(e){}},30);
+}
+function v154TaskPut(fn){
+  return v104SetPatch('team_tasks',function(cur){const items=Array.isArray(cur.items)?cur.items:[];const next=fn(items.slice());return next?{items:next.slice(0,300)}:null;})
+    .then(function(v){V154.tasks=Array.isArray(v&&v.items)?v.items:V154.tasks;return v;});
+}
+async function v154TaskSave(id){
+  const g=function(x){const e=document.getElementById(x);return e?e.value.trim():'';},m=document.getElementById('v154TMsg'),b=document.getElementById('v154TGo');
+  const title=g('v154TTitle'),due=g('v154TDue');
+  if(title.length<3){if(m)m.textContent='Say what needs to happen, in a few words.';return;}
+  if(due&&!/^\d{4}-\d{2}-\d{2}$/.test(due)){if(m)m.textContent='Pick a due date, or leave it empty.';return;}
+  if(V154.busy)return;V154.busy=true;if(b)b.disabled=true;
+  const now=new Date().toISOString(),me=v154Me();
+  try{
+    await v154TaskPut(function(items){
+      if(id){const t=items.find(function(x){return String(x.id)===String(id);});if(!t)return null;Object.assign(t,{title:title,client:g('v154TClient'),due:due,notes:g('v154TNotes'),at:now,edited_by:me});return items;}
+      return [{id:'tt-'+Date.now().toString(36)+Math.random().toString(36).slice(2,6),title:title,client:g('v154TClient'),due:due,notes:g('v154TNotes'),done:false,by:me,created_at:now,at:now}].concat(items);
+    });
+    nwModalClose();nwToast(id?'Task saved':'Task created');v154Repaint();
+  }catch(e){if(m)m.textContent='Could not save the task: '+((e&&e.message)||e);}
+  finally{V154.busy=false;if(b)b.disabled=false;}
+}
+async function v154TaskDone(id,done){
+  try{await v154TaskPut(function(items){const t=items.find(function(x){return String(x.id)===String(id);});if(!t)return null;t.done=!!done;t.done_at=done?new Date().toISOString():null;t.done_by=done?v154Me():null;return items;});
+    nwModalClose();nwToast(done?'Task done':'Task open again',function(){v154TaskDone(id,!done);});v154Repaint();}
+  catch(e){nwToast('Could not save the task: '+((e&&e.message)||e));}
+}
+async function v154TaskDel(id){
+  const m=document.getElementById('v154TMsg'),b=document.querySelector('#v154T .nw-m-foot .nw-btn-ghost');
+  if(b&&!b.dataset.sure){b.dataset.sure='1';b.textContent='Delete it for the team?';return;}
+  try{await v154TaskPut(function(items){const n=items.filter(function(x){return String(x.id)!==String(id);});return n.length===items.length?null:n;});nwModalClose();nwToast('Task deleted');v154Repaint();}
+  catch(e){if(m)m.textContent='Could not delete the task: '+((e&&e.message)||e);}
+}
+function v154Repaint(){try{if(typeof nwOn==='function'&&nwOn('home.today'))nwRepaint();}catch(e){}try{v154TkPaint();}catch(e){}}
+
+/* ---------- Tasks: the team's own tasks above the post-call to-dos ---------- */
+function v154TkHtml(){
+  const T=(V154.tasks||[]),open=T.filter(function(t){return !t.done;}),done=T.filter(function(t){return t.done;}),d=v154Today();
+  const row=function(t){return '<div class="row'+(t.done?' done':'')+'"><input type="checkbox" aria-label="Done: '+esc(t.title)+'"'+(t.done?' checked':'')+' onchange="v154TaskDone('+esc(nwJs(t.id))+',this.checked)">'+
+    '<span class="t"><b>'+esc(t.title)+'</b><small>'+esc([t.client,t.due?(t.due<d&&!t.done?'Overdue · ':'Due ')+v154Md(t.due):'',t.notes?nwClip(t.notes,90):''].filter(Boolean).join(' · '))+'</small></span>'+
+    '<button type="button" class="rd-btn sm" onclick="v154TaskOpen('+esc(nwJs(t.id))+')">Open</button></div>';};
+  return '<section class="ap-cx-card v154-tk" id="v154Tk"><div class="ap-cx-ch"><h4>Team tasks <small>'+open.length+' open</small></h4><button class="rd-btn sm pri" onclick="v154TaskNew()">+ New task</button></div>'+
+    (open.length?open.map(row).join(''):'<p class="ap-tk-meta">No team tasks open. New task adds one for the team; it shows here and on Today.</p>')+
+    (done.length?'<details'+(V154.tkDone?' open':'')+' ontoggle="V154.tkDone=this.open"><summary class="ap-tk-meta">'+esc(nwPlural(done.length,'done task'))+'</summary>'+done.slice(0,20).map(row).join('')+'</details>':'')+
+  '</section>';
+}
+function v154TkPaint(){
+  const tk=document.getElementById('apTk');if(!tk)return;
+  const html=v154TkHtml(),ex=document.getElementById('v154Tk');
+  if(ex)ex.outerHTML=html;else tk.insertAdjacentHTML('afterbegin',html);
+}
+(function(){
+  if(typeof apTkPaint!=='function')return;
+  const _p=apTkPaint;
+  apTkPaint=function(){const r=_p.apply(this,arguments);try{v154TkPaint();}catch(e){console.warn('v154 tasks',e);}
+    if(!V154.t)v154Load().then(function(){v154TkPaint();}).catch(function(){});return r;};
+})();
+
+/* ---------- Run a deliverable: a client and a document, then the run question ---------- */
+async function v154LeadsReady(){if(!((typeof V137!=='undefined'&&V137.L&&V137.L.list)||[]).length){try{await v137Load();}catch(e){}}return v154LeadNames();}
+function v154LeadOpts(L){return L.map(function(l){return '<option value="'+esc(l.email)+'">'+esc((l.prospect_name||l.email)+(l.company_name?' · '+l.company_name:''))+'</option>';}).join('');}
+async function v154Deliv(){
+  nwModal('v154D','<div class="nw-m-head"><div class="nw-m-titles"><div class="nw-kicker">Catalyst · Client documents</div><h2>Run a deliverable</h2></div><button type="button" class="nw-icon-btn" onclick="nwModalClose()" aria-label="Close">'+nwIc('x',18)+'</button></div>'+
+    '<div class="nw-m-body v154-m" id="v154DB"><p class="nw-faint">Loading your clients…</p></div>');
+  const L=await v154LeadsReady();try{await v136LoadNames();}catch(e){}
+  const b=document.getElementById('v154DB');if(!b)return;
+  if(!L.length){b.innerHTML='<p>No clients on the Lead pipeline yet.</p><div class="nw-m-foot"><span class="nw-grow"></span><button type="button" class="nw-btn nw-btn-primary" onclick="nwModalClose();v115RunE1()">Run a new lead</button></div>';return;}
+  const S=v136Stages().filter(function(s){return s.agent&&!s.norun;});
+  b.innerHTML='<p>Choose the client and the document. Catalyst asks before it runs anything, and shows what it will read.</p>'+
+    '<label>Client<select class="nw-input" id="v154DLead" data-nofill="1">'+v154LeadOpts(L)+'</select></label>'+
+    '<label>Document<select class="nw-input" id="v154DDoc" data-nofill="1">'+S.map(function(s){return '<option value="s:'+esc(s.key)+'">'+esc(s.doc+' · '+s.name)+'</option>';}).join('')+
+      '<option value="recap">Meeting recap and next steps · Canvas</option></select></label>'+
+    '<p class="nw-faint nw-small">Not on the list? <button type="button" class="nw-link" onclick="nwModalClose();v115RunE1()">Run a new lead</button></p>'+
+    '<div class="nw-m-foot"><span class="nw-grow"></span><button type="button" class="nw-btn nw-btn-ghost" onclick="nwModalClose()">Cancel</button><button type="button" class="nw-btn nw-btn-primary" onclick="v154DelivGo()">Continue'+nwIc('arrowR',15)+'</button></div>';
+}
+function v154DelivGo(){
+  const e=(document.getElementById('v154DLead')||{}).value,d=(document.getElementById('v154DDoc')||{}).value||'';
+  if(!e)return;nwModalClose();
+  if(d==='recap'){v148Make({src:'lead',lead:e});return;}
+  v136Ask(e,d.slice(2),false);
+}
+
+/* ---------- Add a client document: the client's workspace, ready to upload ---------- */
+async function v154AddDoc(){
+  nwModal('v154A','<div class="nw-m-head"><div class="nw-m-titles"><div class="nw-kicker">Catalyst · Client files</div><h2>Add a client document</h2></div><button type="button" class="nw-icon-btn" onclick="nwModalClose()" aria-label="Close">'+nwIc('x',18)+'</button></div>'+
+    '<div class="nw-m-body v154-m" id="v154AB"><p class="nw-faint">Loading your clients…</p></div>');
+  const L=await v154LeadsReady();const b=document.getElementById('v154AB');if(!b)return;
+  if(!L.length){b.innerHTML='<p>No clients on the Lead pipeline yet.</p>';return;}
+  b.innerHTML='<p>Pick the client. Their workspace opens with the upload ready: a file, or a call transcript pasted in.</p>'+
+    '<label>Client<select class="nw-input" id="v154ALead" data-nofill="1">'+v154LeadOpts(L)+'</select></label>'+
+    '<div class="nw-m-foot"><span class="nw-grow"></span><button type="button" class="nw-btn nw-btn-ghost" onclick="nwModalClose()">Cancel</button><button type="button" class="nw-btn nw-btn-primary" onclick="v154AddDocGo()">Continue'+nwIc('arrowR',15)+'</button></div>';
+}
+function v154AddDocGo(){
+  const e=(document.getElementById('v154ALead')||{}).value;if(!e)return;nwModalClose();
+  try{RD.aptab['e1lead:'+e]='files';}catch(x){}
+  apOpenLead60(e);
+  v96Wait(function(){const d=typeof V145!=='undefined'&&V145.ws&&V145.ws.data;return d&&d.lead&&v136Emails(d.lead).map(v154Low).indexOf(v154Low(e))>=0&&document.querySelector('#main .v145-wsn');},80,100)
+    .then(function(ok){if(ok)v145WsUpload();}).catch(function(){});
+}
+/*@@v154end*/
+</script>
+<style id="v155css">
+/* v155: the date as a chip, the kind in its colour, a status on what waits for a review, a clearer Back */
+.v155-date{display:inline-flex;align-items:center;font-size:12px;font-weight:600;line-height:1.3;padding:3px 9px;border-radius:7px;background:var(--nw-info-soft);color:var(--nw-info);white-space:nowrap}
+.nw-pill.v155-st{white-space:nowrap}
+.nw-pill.v155-new{background:var(--nw-info-soft);color:var(--nw-info)}
+.nw-pill.v155-under{background:#EFE7F7;color:#5B3B87}
+.nw-tag.v155-k{font-weight:650}
+.v155-k-brief{background:var(--nw-info-soft)!important;color:var(--nw-info)!important}
+.v155-k-ad{background:var(--nw-accent-soft)!important;color:var(--nw-accent-text)!important}
+.v155-k-draft{background:var(--nw-good-soft)!important;color:var(--nw-good)!important}
+.v155-k-reply{background:#EFE7F7!important;color:#5B3B87!important}
+.v155-k-lead{background:var(--nw-warn-soft)!important;color:var(--nw-warn)!important}
+.v155-k-comment{background:var(--nw-sunk)!important;color:var(--nw-ink-2)!important}
+.nw-row-side .v155-date,.nw-row-side .v155-st{align-self:center}
+.v154-qm .nw-pill.v155-st{font-size:11px;padding:2px 8px}
+.nw-back.on{background:var(--nw-accent-soft,#f6efdc);border-color:var(--nw-accent,#b38b2e);color:var(--nw-accent-text,#6b5216);font-weight:650;padding:6px 13px 6px 9px}
+.nw-back.on:hover{background:var(--nw-accent,#b38b2e);border-color:var(--nw-accent,#b38b2e);color:#fff}
+.nw-back span{max-width:200px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.nw-back span.v155-to{display:none}
+.nw-ask{flex:none;white-space:nowrap}
+#apLive{white-space:nowrap}
+@media (max-width:1439px){#apLive .v155-upd{display:none}}
+@media (min-width:1640px){.nw-back span.v155-to{display:inline}.nw-back span.v155-b{display:none}}
+@media (max-width:640px){.nw-row-side{flex-wrap:wrap}.nw-back.on{padding:6px 9px}}
+</style>
+<script id="v155js">
+/* ===================================================================
+   v155: dates the US way, said as a chip on the right of a row, the kind
+   of each thing in its own colour, and a status on what waits for a
+   person: New (its first day, nobody has opened it), Needs review,
+   Under review (someone on the team has opened it: who and when on
+   hover), Approved (briefs: who and when on hover). The top bar says
+   when the data was last read, in 12-hour form (in place, apSetStatus),
+   and Back names the page it goes back to.
+   =================================================================== */
+const V155={seen:null,at:0,p:null};
+const V155_KIND={brief:'brief',ad:'ad',draft:'draft',reply:'reply',lead:'lead',comment:'comment'};
+const V155_TONE={brief:'info',ad:'gold',draft:'good',reply:'soft',lead:'warn',comment:'soft',failed:'bad'};
+function v155T(v){const d=nwDate(v);return d?d.toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'}):'';}
+function v155Long(v){const d=nwDate(v);if(!d)return '';const o={weekday:'long',month:'long',day:'numeric'};if(d.getFullYear()!==new Date().getFullYear())o.year='numeric';return d.toLocaleDateString('en-US',o);}
+function v155DateChip(v){return v&&nwDate(v)?'<span class="v155-date" title="'+esc(v155Long(v)+', '+v155T(v))+'">'+esc(v155Long(v))+'</span>':'';}
+function v155Me(){let n='';try{n=whoAmI();}catch(e){}if(!n||n==='Team'){try{n=apCfMe();}catch(e){}}return String(n||'Someone').split('@')[0];}
+
+/* who has opened what, for the team (ai_settings review_seen {key:{by,at}}, the last 60 days) */
+function v155SeenLoad(force){
+  if(V155.p)return V155.p;
+  if(V155.seen&&!force&&Date.now()-V155.at<60e3)return Promise.resolve(V155.seen);
+  V155.p=apSb('ai_settings?select=value&key=eq.review_seen').then(function(r){V155.seen=v96Json(((r||[])[0]||{}).value,{})||{};V155.at=Date.now();return V155.seen;})
+    .catch(function(){V155.seen=V155.seen||{};return V155.seen;}).finally(function(){V155.p=null;});
+  return V155.p;
+}
+function v155Seen(key){
+  if(!key)return;
+  const S=V155.seen||{},me=v155Me(),was=S[key];
+  if(was&&was.by===me&&Date.now()-Date.parse(was.at)<6*36e5)return;   /* once in six hours is enough */
+  const v={by:me,at:new Date().toISOString()};
+  V155.seen=Object.assign({},S);V155.seen[key]=v;
+  return v104SetPatch('review_seen',function(cur){
+    const cut=Date.now()-60*864e5;Object.keys(cur).forEach(function(k){if(!(Date.parse((cur[k]||{}).at)>cut))delete cur[k];});
+    const add={};add[key]=v;return add;
+  }).then(function(next){V155.seen=next;V155.at=Date.now();return next;}).catch(function(e){console.warn('v155 seen',e);});
+}
+/* an item's status: Under review once someone has opened it, New on its first day, else Needs review */
+function v155Status(key,when){
+  const s=(V155.seen||{})[key];
+  if(s)return {k:'under',t:'Under review',title:'Opened by '+s.by+' on '+v155Long(s.at)+' at '+v155T(s.at)};
+  const t=Date.parse(when);
+  if(isFinite(t)&&Date.now()-t<864e5)return {k:'new',t:'New',title:'Came in '+v155Long(when)+'. Nobody has opened it yet.'};
+  return {k:'need',t:'Needs review',title:'Nobody has opened it yet.'};
+}
+function v155Pill(s){
+  const c=s.k==='new'?'v155-new':s.k==='under'?'v155-under':s.k==='ok'?'nw-pill-good':s.k==='bad'?'nw-pill-bad':'nw-pill-warn';
+  return '<span class="nw-pill v155-st '+c+'" title="'+esc(s.title||'')+'">'+esc(s.t)+'</span>';
+}
+/* what gets a status: everything waiting for a person, not a request that failed or a lead waiting on its next run */
+function v155Wants(x){return !!x&&x.kind!=='failed'&&!(x.kind==='lead'&&!x.approve);}
+/* the title and tags without the date (it goes on the right), the kind first and in its colour */
+function v155Tidy(x){
+  const y=Object.assign({},x),day=x.when?nwDay(x.when):'';
+  if(day){const suf=' · '+day;if(String(y.title||'').slice(-suf.length)===suf)y.title=y.title.slice(0,-suf.length);}
+  let tags=(x.tags||[]).filter(function(t){return t&&t[0]&&t[0]!==day;});
+  if(x.kind==='lead'&&x.approve&&tags[0]&&tags[0][0]==='Ready for review')tags=[['Lead']].concat(tags.slice(1));   /* the status says it */
+  if(tags[0]&&!tags[0][1]&&V155_KIND[x.kind])tags=[[tags[0][0],'v155K'+x.kind]].concat(tags.slice(1));
+  y.tags=tags;return y;
+}
+
+/* Approvals rows */
+(function(){
+  const _r=nwRowHtml;
+  nwRowHtml=function(x,selectable){
+    let h;
+    try{h=_r.call(this,v155Tidy(x),selectable);}catch(e){return _r.apply(this,arguments);}
+    try{
+      h=h.replace(/nw-tag nw-tag-v155K([a-z]+)"/,'nw-tag v155-k v155-k-$1"');
+      const add=v155DateChip(x.when)+(v155Wants(x)?v155Pill(v155Status(x.key,x.when)):'');
+      h=h.replace('<div class="nw-row-side">','<div class="nw-row-side">'+add);
+      if(!x.skipped&&x.review){const on='onclick="'+esc(x.review)+'"';if(h.indexOf(on)>=0)h=h.replace(on,'onclick="v155Seen('+esc(nwJs(x.key))+');'+esc(x.review)+'"');}
+    }catch(e){}
+    return h;
+  };
+})();
+/* Approvals and Today read who has opened what as they open */
+(function(){
+  ['home.approvals','home.today'].forEach(function(key){
+    const _p=NW_PAGES[key];if(!_p)return;
+    NW_PAGES[key]=function(m,again){
+      const r=_p.apply(this,arguments);
+      if(!again)v155SeenLoad(true).then(function(){try{if(nwOn(key))nwRepaint();}catch(e){}}).catch(function(){});
+      return r;
+    };
+  });
+})();
+/* Today's list: the kind in its colour and the status next to it */
+(function(){
+  if(typeof v154Approvals!=='function')return;
+  const _a=v154Approvals;
+  v154Approvals=function(){
+    const A=_a.apply(this,arguments),I=nwApprovalItems(),by={};I.forEach(function(x){by[x.key]=x;});
+    return A.map(function(a){
+      const x=by[a.key];if(!x)return a;
+      const y=v155Tidy(x),first=(y.tags[0]||[])[0]||'Approval',tone=V155_TONE[x.kind]||'gold';
+      const meta=a.meta.replace(/^<span class="v154-chip[^"]*">[^<]*<\/span>/,v154Chip(tone,first)+(v155Wants(x)?v155Pill(v155Status(x.key,x.when)):''));
+      return Object.assign({},a,{title:y.title,meta:meta,go:'v155Seen('+nwJs(a.key)+');'+a.go});
+    });
+  };
+})();
+/* a brief's record bar */
+nwBrPill=function(id){
+  const d=nwBrDec(id);
+  const who=function(d){return (d.author?' by '+String(d.author).split('@')[0]:'')+(d.created_at?' on '+v155Long(d.created_at):'');};
+  if(d&&d.action==='approved')return v155Pill({k:'ok',t:'Approved',title:'Approved'+who(d)});
+  if(d)return v155Pill({k:'bad',t:'Changes requested',title:'Changes requested'+who(d)});
+  const S=V155.seen||{},k=['brief:intel_tracker:'+id,'brief:ad_strategist:'+id].find(function(x){return S[x];});
+  return v155Pill(k?v155Status(k):{k:'need',t:'Needs review',title:'Nobody has opened it yet.'});
+};
+(function(){
+  const _b=nwBrBar;
+  nwBrBar=function(o){
+    try{
+      const key='brief:'+(o.agent||'intel_tracker')+':'+o.id;
+      if(!nwBrDec(o.id))setTimeout(function(){(V155.seen?Promise.resolve():v155SeenLoad()).then(function(){v155Seen(key);});},0);
+    }catch(e){}
+    return _b.apply(this,arguments);
+  };
+})();
+/* Back names where it goes */
+(function(){
+  if(typeof v143BackPaint!=='function')return;
+  const _p=v143BackPaint;
+  v143BackPaint=function(){
+    const r=_p.apply(this,arguments);
+    try{const b=document.getElementById('nwBack'),s=b&&b.querySelector('span');if(s){s.className='v155-b';s.textContent='Back';let t=b.querySelector('span.v155-to');if(!t){t=document.createElement('span');t.className='v155-to';t.setAttribute('aria-hidden','true');s.after(t);}t.textContent=b.classList.contains('on')?b.title:'Back';}}catch(e){}
+    return r;
+  };
+  try{v143BackPaint();}catch(e){}
+})();
+/*@@v155end*/
+</script>
+<style id="v156css">
+/* v156: Client 360 on the Catalyst Overview, rename a stage on the board, drag stages in Edit stages */
+.v156-c360-h{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:6px}
+.v156-c360-h h2{font-family:'Instrument Sans',sans-serif;font-size:1.12rem;color:var(--navy);display:flex;align-items:center;gap:10px;margin:0}
+.v156-c360-h .count{font-size:.7rem;background:var(--gold-soft);color:#7A5E12;border-radius:99px;padding:3px 10px;font-weight:700}
+.v156-cl{display:flex;align-items:center;gap:14px;padding:14px 0;border-bottom:1px solid var(--line)}
+.v156-cl:last-child{border-bottom:0}
+.v156-cl .srcav{width:40px;height:40px;border-radius:12px;background:var(--bg);flex:none;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:.8rem;color:var(--navy)}
+.v156-cl-t{flex:1;min-width:0}
+.v156-cl-t b{display:block;font-size:.95rem;color:var(--ink);overflow-wrap:anywhere}
+.v156-cl-t b span{font-weight:500;color:var(--muted)}
+.v156-cl-m{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+.v156-st{display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:650;padding:3px 10px;border-radius:7px;white-space:nowrap}
+.v156-st i{width:7px;height:7px;border-radius:99px;flex:none}
+.v156-upd{display:inline-flex;align-items:center;font-size:12px;font-weight:600;padding:3px 10px;border-radius:7px;background:var(--nw-info-soft,#e8eef8);color:var(--nw-info,#2c5aa0);white-space:nowrap}
+.v156-view{all:unset;cursor:pointer;flex:none;font-size:.8rem;font-weight:700;color:var(--navy);background:var(--gold-soft);padding:8px 14px;border-radius:10px;white-space:nowrap;display:inline-flex;align-items:center;gap:6px}
+.v156-view:hover{background:var(--gold);color:#fff}
+.v156-view:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+.v156-more{all:unset;cursor:pointer;display:block;margin:12px auto 0;font-size:.82rem;font-weight:650;color:var(--navy)}
+@media (max-width:640px){.v156-cl{flex-wrap:wrap}.v156-view{margin-left:54px}}
+.v156-ren{all:unset;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;width:22px;height:22px;border-radius:6px;color:var(--muted);opacity:.7;flex:none}
+.v156-ren:hover,.v156-ren:focus-visible{opacity:1;background:var(--cream);color:var(--navy)}
+.v156-ren:focus-visible{outline:2px solid var(--gold);outline-offset:1px}
+.v156-rin{font:inherit;font-weight:700;font-size:.86rem;flex:1 1 auto;width:auto;min-width:0;padding:3px 6px;border:1px solid var(--gold);border-radius:6px;background:#fff;color:var(--ink)}
+.v156-rmsg{font-size:.72rem;color:var(--bad);margin-top:3px;flex-basis:100%}
+.v156-ren[hidden]{display:none}
+.v120-col-h.v156-editing{flex-wrap:wrap}
+.v120-col-h.v156-editing>i,.v120-col-h.v156-editing>.c,.v120-col-h.v156-editing>.v156-ren{display:none}
+.v156-rhint{flex-basis:100%;font-size:.7rem;font-weight:500;color:var(--muted)}
+.v145-sr .v156-grip{all:unset;cursor:grab;display:inline-flex;align-items:center;justify-content:center;width:26px;height:30px;border-radius:7px;color:var(--muted);font-size:16px;letter-spacing:-2px;flex:none;order:-1}
+.v145-sr .v156-grip:hover{background:var(--cream);color:var(--navy)}
+.v145-sr .v156-grip:focus-visible{outline:2px solid var(--gold);outline-offset:1px}
+.v145-sr.v156-drag{opacity:.45}
+.v145-sr.v156-over-a{box-shadow:0 -3px 0 0 var(--gold)}
+.v145-sr.v156-over-b{box-shadow:0 3px 0 0 var(--gold)}
+</style>
+<script id="v156js">
+/* ===================================================================
+   v156 (Erica's notes of Nov 29, Catalyst):
+   - Catalyst Overview: Recent leads is Client 360. Each client: name and
+     company, the stage it is in (its colour), Last updated with the full
+     date, and View client profile. No email, no "5/5 stages".
+   - Lead pipeline: two tabs, Client Stages and All clients (the per-stage
+     tabs and the four counts above them are gone: the board has them).
+   - A stage's name on the board has ✎ next to it: rename it there (Enter
+     saves for the team, Esc puts it back). The name still opens its setup.
+   - Edit stages: drag a stage by its handle (or move it with the arrow
+     keys on the handle) instead of the up and down buttons.
+   =================================================================== */
+const V156={all:false};
+function v156Ini(s){return String(s||'').replace(/[^A-Za-z0-9 ]/g,'').trim().split(/\s+/).map(function(w){return w[0];}).join('').slice(0,2).toUpperCase()||'•';}
+/* when a client last changed: its row, or its newest document */
+function v156Last(l,outs){
+  let t=String(l.updated_at||l.created_at||'');
+  const em=(typeof v136Emails==='function'?v136Emails(l):[l.email]).map(function(e){return String(e||'').toLowerCase();});
+  (outs||[]).forEach(function(o){if(em.indexOf(String(o.run_id||'').toLowerCase())>=0&&String(o.created_at||'')>t)t=String(o.created_at);});
+  return t;
+}
+function v156StageChip(l){
+  let st=null;try{st=v136St(v136StageOf(l));}catch(e){}
+  if(!st)return '';
+  const c=/^#[0-9a-f]{6}$/i.test(st.c||'')?st.c:'#5B6B85';
+  return '<span class="v156-st" style="background:'+c+'1f;color:color-mix(in srgb,'+c+' 72%,#000)" title="The stage this client is in"><i style="background:'+c+'"></i>'+esc(st.name)+'</span>';
+}
+function v156ClientsHtml(){
+  const D=apE1Leads(),outs=D.outs||[];
+  const L=(D.leads||[]).map(function(l){return {l:l,t:v156Last(l,outs)};}).sort(function(a,b){return b.t.localeCompare(a.t);});
+  const shown=V156.all?L:L.slice(0,8);
+  const day=function(t){const d=nwDate(t);return d?d.toLocaleDateString('en-US',{weekday:'long',month:'long',day:'numeric',year:'numeric'}):'';};
+  return '<div class="panel v156-c360"><div class="panel-head" style="margin-bottom:6px"><h2>Client 360 <span class="count">'+L.length+' total</span></h2><a onclick="apGo(\'e1pipeline\')">Open the lead pipeline →</a></div>'+
+    '<p class="v156-sub" style="font-size:.84rem;color:var(--muted);margin:0 0 6px">Every client, the stage they are in, and when they last changed. Open one to see everything about them.</p>'+
+    (L.length?shown.map(function(x){
+      const l=x.l,em=esc(nwJs(l.email));
+      return '<div class="v156-cl"><div class="srcav" aria-hidden="true">'+v156Ini(l.prospect_name||l.company_name||l.email)+'</div>'+
+        '<div class="v156-cl-t"><b>'+esc(l.prospect_name||l.company_name||l.email)+(l.company_name&&l.prospect_name?' <span>· '+esc(l.company_name)+'</span>':'')+'</b>'+
+          '<div class="v156-cl-m">'+v156StageChip(l)+(x.t?'<span class="v156-upd">Last updated '+esc(day(x.t))+'</span>':'')+'</div></div>'+
+        '<button type="button" class="v156-view" onclick="openE1Lead('+em+')" aria-label="'+esc('View the client profile of '+(l.prospect_name||l.email))+'">View client profile →</button></div>';}).join('')+
+      (L.length>shown.length?'<button type="button" class="v156-more" onclick="V156.all=true;apE1ColsPaint()">Show all '+L.length+' clients</button>':'')
+      :'<div class="loading">No clients yet. New runs appear here automatically.</div>')+'</div>';
+}
+(function(){
+  const _p=apE1ColsPaint;
+  apE1ColsPaint=function(){
+    const r=_p.apply(this,arguments);
+    try{const cols=document.getElementById('e1Cols');const first=cols&&cols.firstElementChild;
+      if(first){const box=document.createElement('div');box.innerHTML=v156ClientsHtml();first.replaceWith(box.firstElementChild);}}catch(e){console.warn('v156 c360',e);}
+    return r;
+  };
+  /* the Overview's tab and the pipeline's two tabs */
+  const _o=v136OverviewDemo;
+  v136OverviewDemo=function(o){
+    const r=_o.apply(this,arguments);
+    if(Array.isArray(o.tabs))o.tabs.forEach(function(t){if(t.key==='leads'){t.label='Client 360';t.count='';}});
+    const st=o.strip;if(typeof st==='function')o.strip=function(){return st().map(function(x){return x.l==='Leads'?Object.assign({},x,{l:'Clients',s:'every client, in Client 360'}):x.l==='Clients'?Object.assign({},x,{l:'Onboarding and review',s:'clients after the sale'}):x;});};
+    return r;
+  };
+  const _pd=v136PipelineDemo;
+  v136PipelineDemo=function(o){
+    const r=_pd.apply(this,arguments);
+    if(Array.isArray(o.tabs)){
+      o.tabs=o.tabs.filter(function(t){return t.key==='board'||t.key==='all';});
+      o.tabs.forEach(function(t){if(t.key==='all')t.label='All clients';});
+    }
+    if(RD.aptab&&RD.aptab.e1pipeline&&['board','all'].indexOf(RD.aptab.e1pipeline)<0)RD.aptab.e1pipeline='board';
+    o.strip=function(){return [];};
+    return r;
+  };
+  const x=AP_E1_TABS.find(function(a){return a[0]==='all';});if(x)x[1]='All clients';
+})();
+
+/* ---------- rename a stage on the board ---------- */
+(function(){
+  const _b=v120BoardHtml;
+  v120BoardHtml=function(){
+    let h=_b.apply(this,arguments);
+    try{h=h.replace(/(<button type="button" class="v145-colb" onclick="v145StageOpen\(([^)]*)\)"[^>]*>)([^<]*)<\/button>/g,function(m,open,k,name){
+      return open+name+'</button><button type="button" class="v156-ren" onclick="v156RenOn(this,'+k+')" title="Rename '+name+'" aria-label="Rename '+name+'">'+nwIc('pen',13)+'</button>';});}catch(e){}
+    return h;
+  };
+})();
+function v156RenOn(btn,k){
+  const st=v136St(k);if(!st)return;
+  const head=btn.closest('.v120-col-h'),nb=head&&head.querySelector('.v145-colb');if(!nb)return;
+  const inp=document.createElement('input');inp.className='v156-rin';inp.value=st.name;inp.maxLength=60;inp.setAttribute('aria-label','New name for '+st.name);
+  nb.replaceWith(inp);btn.hidden=true;head.classList.add('v156-editing');
+  const hint=document.createElement('span');hint.className='v156-rhint';hint.textContent='Enter saves for the team · Esc puts it back';inp.after(hint);
+  inp.focus();inp.select();
+  let done=false;
+  const back=function(){if(done)return;done=true;try{v120Paint();}catch(e){}};
+  inp.addEventListener('keydown',function(e){
+    if(e.key==='Enter'){e.preventDefault();done=true;v156RenSave(k,inp);}
+    else if(e.key==='Escape'){e.preventDefault();e.stopPropagation();back();}
+  });
+  inp.addEventListener('blur',function(){if(done)return;if(v145Name(inp.value)===st.name)return back();done=true;v156RenSave(k,inp);});
+}
+async function v156RenSave(k,inp){
+  const st=v136St(k),name=v145Name(inp.value);
+  const say=function(t){let m=inp.parentNode.querySelector('.v156-rmsg');if(!m){m=document.createElement('div');m.className='v156-rmsg';m.setAttribute('role','status');inp.parentNode.appendChild(m);}m.textContent=t;};
+  if(!st)return;
+  if(!name){say('Give the stage a name.');inp.focus();return v156RenRearm(k,inp);}
+  if(name===st.name){try{v120Paint();}catch(e){}return;}
+  const taken=v136Stages().some(function(s){return s.key!==k&&String(s.name).toLowerCase()===name.toLowerCase();});
+  if(taken){say('There is already a stage called '+name+'.');inp.focus();return v156RenRearm(k,inp);}
+  inp.disabled=true;
+  const by=apCfMe(),at=new Date().toISOString(),b=v145Base(k);
+  try{
+    if(b)await v145Put('catalyst_stages',function(){const x={};x[k]={name:name===b.name?'':name,by:by,at:at};return x;});
+    else await v145Put('catalyst_client_stages',function(cur){cur.items=cur.items||{};cur.items[k]=Object.assign({},cur.items[k]||{},{name:name,by:by,at:at});return {items:cur.items,by:by,at:at};});
+  }catch(e){inp.disabled=false;say('Could not save: '+((e&&e.message)||e));return v156RenRearm(k,inp);}
+  nwToast('Renamed to '+name+'.');v145Repaint();
+}
+function v156RenRearm(k,inp){
+  const h=function(e){
+    if(e.key==='Enter'){e.preventDefault();inp.removeEventListener('keydown',h);v156RenSave(k,inp);}
+    else if(e.key==='Escape'){e.preventDefault();inp.removeEventListener('keydown',h);try{v120Paint();}catch(x){}}
+  };
+  inp.addEventListener('keydown',h);
+}
+
+/* ---------- Edit stages: drag to reorder ---------- */
+function v156Grips(){
+  const box=document.getElementById('v145Sl');if(!box)return;
+  box.querySelectorAll('.v145-sr').forEach(function(r){
+    r.querySelectorAll('button[onclick^="v145StageMove"]').forEach(function(b){b.remove();});
+    if(r.classList.contains('is-off')||r.querySelector('.v156-grip'))return;
+    const name=(r.querySelector('input')||{}).value||'this stage';
+    const g=document.createElement('button');g.type='button';g.className='v156-grip';g.textContent='⠿';
+    g.title='Drag to move it. Or use the up and down arrow keys.';g.setAttribute('aria-label','Move '+name+': drag it, or press the up and down arrow keys');
+    g.addEventListener('keydown',function(e){
+      if(e.key!=='ArrowUp'&&e.key!=='ArrowDown')return;e.preventDefault();
+      const p=r.parentNode;
+      if(e.key==='ArrowUp'&&r.previousElementSibling)p.insertBefore(r,r.previousElementSibling);
+      else if(e.key==='ArrowDown'&&r.nextElementSibling)p.insertBefore(r.nextElementSibling,r);
+      g.focus();v145Say('v145Msg',name+' is now '+(([...p.children].indexOf(r))+1)+' of '+p.children.length+'. Save changes to keep it.');
+    });
+    g.addEventListener('mousedown',function(){r.draggable=true;});
+    g.addEventListener('touchstart',function(){r.draggable=true;},{passive:true});
+    r.prepend(g);
+  });
+  if(box.dataset.v156)return;box.dataset.v156='1';
+  let drag=null;
+  box.addEventListener('dragstart',function(e){const r=e.target.closest&&e.target.closest('.v145-sr');if(!r||!r.draggable){e.preventDefault();return;}drag=r;r.classList.add('v156-drag');try{e.dataTransfer.effectAllowed='move';e.dataTransfer.setData('text/plain',r.dataset.k||'');}catch(x){}});
+  box.addEventListener('dragover',function(e){
+    if(!drag)return;const r=e.target.closest&&e.target.closest('.v145-sr');if(!r||r===drag)return;e.preventDefault();
+    const b=r.getBoundingClientRect(),after=e.clientY>b.top+b.height/2;
+    box.querySelectorAll('.v156-over-a,.v156-over-b').forEach(function(x){x.classList.remove('v156-over-a','v156-over-b');});
+    r.classList.add(after?'v156-over-b':'v156-over-a');
+  });
+  box.addEventListener('drop',function(e){
+    if(!drag)return;const r=e.target.closest&&e.target.closest('.v145-sr');e.preventDefault();
+    if(r&&r!==drag){const b=r.getBoundingClientRect();if(e.clientY>b.top+b.height/2)r.after(drag);else r.before(drag);
+      v145Say('v145Msg','Moved. Save changes to keep the new order.');}
+  });
+  box.addEventListener('dragend',function(){if(drag){drag.classList.remove('v156-drag');drag.draggable=false;}drag=null;box.querySelectorAll('.v156-over-a,.v156-over-b').forEach(function(x){x.classList.remove('v156-over-a','v156-over-b');});});
+}
+(function(){
+  const _e=v145StagesEdit;
+  v145StagesEdit=function(){
+    const r=_e.apply(this,arguments);
+    v96Wait(function(){return document.getElementById('v145Sl');},40,100).then(function(){v156Grips();}).catch(function(){});
+    return r;
+  };
+  const _a=v145StageAdd;
+  v145StageAdd=function(){const r=_a.apply(this,arguments);try{v156Grips();}catch(e){}return r;};
+})();
+/*@@v156end*/
+</script>
+<style id="v157css">
+/* v157: Deliverables are the reports, each with its client up front; a call can be renamed in place and opens its client's folder */
+.v157-row .nw-row-title{font-size:15px}
+.v157-client{display:block;font-size:13.5px;font-weight:650;color:var(--nw-accent-text,#6b5216);margin-top:2px;overflow-wrap:anywhere}
+.v157-cat{display:inline-flex;align-items:center;font-size:12px;font-weight:650;padding:3px 9px;border-radius:7px;white-space:nowrap}
+.v157-cat.e1{background:var(--nw-info-soft);color:var(--nw-info)}
+.v157-cat.canvas{background:var(--nw-good-soft);color:var(--nw-good)}
+.v157-row .nw-row-meta{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:6px}
+.v157-note{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.v157-note button{all:unset;cursor:pointer;color:var(--nw-ink);font-weight:650;text-decoration:underline;text-underline-offset:3px}
+@media (max-width:640px){.v157-row .nw-row-side{flex-wrap:wrap}}
+.v157-ren{all:unset;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;width:26px;height:26px;border-radius:7px;color:var(--muted);vertical-align:middle;margin-left:6px}
+.v157-ren:hover,.v157-ren:focus-visible{background:var(--cream);color:var(--navy)}
+.v157-ren:focus-visible{outline:2px solid var(--gold);outline-offset:1px}
+.v157-rbox{display:grid;gap:8px;margin:2px 0 6px}
+.v157-rbox input{font:inherit;font-size:1.05rem;font-weight:700;padding:8px 10px;border:1px solid var(--gold);border-radius:9px;background:#fff;color:var(--ink);width:100%;box-sizing:border-box}
+.v157-rrow{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.v157-sug{all:unset;cursor:pointer;font-size:.8rem;color:var(--navy);background:var(--cream);border-radius:99px;padding:4px 11px;overflow-wrap:anywhere}
+.v157-sug:hover{background:var(--gold-soft)}
+.v157-rmsg{font-size:.78rem;color:var(--bad)}
+</style>
+<script id="v157js">
+/* ===================================================================
+   v157 (Erica's notes of Nov 29, Canvas and Calls):
+   - Deliverables lists the reports only: Catalyst's documents and the
+     recaps for clients. Call write-ups stay on Calls, in each client's
+     folder. Each row: the deliverable, then the client in bold, then its
+     category and date as coloured chips; Open file, and Open client folder
+     (the client's Files tab).
+   - Calls: ✎ next to a call's title renames it in place, with a suggested
+     name (the meeting, the client, the date). Open client folder opens the
+     client's folder: its lead's Files tab (Calls view), else the Calls
+     list filtered to its folder.
+   =================================================================== */
+const V157={};
+function v157Email(r){if(r.email)return r.email;const m=/^e1:(.+):[a-z_]+$/.exec(r.key||'');return m?m[1]:'';}
+function v157Folder(email){
+  if(!email)return;
+  RD.aptab=RD.aptab||{};RD.aptab['e1lead:'+email]='files';
+  try{if(typeof nwModalClose==='function')nwModalClose();}catch(e){}
+  apOpenLead60(email);
+}
+(function(){
+  const _l=v115DlLoad;
+  v115DlLoad=async function(force){
+    const D=await _l.apply(this,arguments);
+    if(D&&D.rows)D.rows=D.rows.filter(function(r){return r.src!=='call';});
+    return D;
+  };
+  const _r=v115DlRows;
+  v115DlRows=function(){if(V115.dl.f==='call')V115.dl.f='all';return _r.apply(this,arguments).filter(function(r){return r.src!=='call';});};
+})();
+v115DlRow=function(r){
+  const email=v157Email(r),cat=r.src==='canvas'?'canvas':'e1';
+  const status=r.src!=='canvas'?'':r.running?'<span class="v148-pill is-run">Writing…</span>':'<span class="v148-pill'+(r.status==='ready'?' is-ok':'')+'">'+(r.status==='ready'?'Ready for the client':'Draft · check before sending')+'</span>';
+  const client=[r.who,r.org].filter(Boolean).join(' · ');
+  return '<div class="nw-row v115-dl-row v157-row'+(r.src==='canvas'?' v148-row':'')+'"><span class="nw-row-ic">'+nwIc(r.src==='canvas'?'file':'users',19)+'</span>'+
+    '<div class="nw-row-main"><b class="nw-row-title">'+esc(r.title)+'</b>'+(client?'<span class="v157-client">'+esc(client)+'</span>':'')+
+      '<span class="nw-row-meta"><span class="v157-cat '+cat+'">'+esc(r.kind)+'</span>'+status+(r.when&&!r.running?v155DateChip(r.when):'')+'</span></div>'+
+    '<div class="nw-row-side">'+(r.running?'':
+      (r.url?'<a class="nw-btn nw-btn-ghost nw-btn-sm" href="'+esc(r.url)+'" target="_blank" rel="noopener" title="The PDF or Google Doc">'+nwIc('file',15)+'PDF</a>':'')+
+      '<button type="button" class="nw-btn nw-btn-sm" onclick="'+esc(r.open)+'">'+nwIc('arrowR',15)+'Open file</button>'+
+      (email?'<button type="button" class="nw-btn nw-btn-ghost nw-btn-sm" onclick="v157Folder('+esc(nwJs(email))+')" title="'+esc('Everything for '+(r.who||'this client'))+'">'+nwIc('folder',15)+'Open client folder</button>':''))+
+    '</div></div>';
+};
+v115DlHtml=function(){
+  const D=V115.dl,R=D.rows||[],run=v148Running();
+  if(D.f==='call')D.f='all';
+  const n1=R.filter(function(r){return r.src==='e1';}).length,n3=R.filter(function(r){return r.src==='canvas';}).length+run.length;
+  const head=nwHead({eyebrow:'Canvas · Client deliverables',title:'Deliverables',
+    status:D.rows?[[D.err?'bad':'good',D.err?(R.length?'Some could not load: ':'Could not load: ')+D.err:nwPlural(R.length,'report')]].concat(run.length?[['info',nwPlural(run.length,'recap')+' being written']]:[]):[['info','Loading']],
+    actions:'<button type="button" class="nw-btn nw-btn-primary" onclick="v148Make()">'+nwIc('plus',15)+'Make a deliverable</button>',
+    caps:[['file','Meeting recaps for your clients'],['users','Catalyst documents for each client']],
+    stats:D.rows?[nwStat(R.length+run.length,'reports',"v115DlF('all')"),nwStat(n3,'for clients',"v115DlF('canvas')"),nwStat(n1,'from Catalyst',"v115DlF('e1')")]:[]});
+  const tabs=[['all','All',R.length+run.length],['canvas','For clients',n3],['e1','Catalyst',n1]];
+  return '<div class="nw-content v115-dl">'+head+
+    '<div class="nw-toolbar"><div class="nw-seg" role="tablist" aria-label="Show">'+tabs.map(function(t){
+      return '<button type="button" role="tab" aria-selected="'+(D.f===t[0])+'" onclick="v115DlF(\''+t[0]+'\')">'+esc(t[1])+' <span class="nw-faint">'+t[2]+'</span></button>';}).join('')+'</div>'+
+      '<input type="search" class="nw-input v115-q" placeholder="Search reports or clients" aria-label="Search reports" value="'+esc(D.q)+'" oninput="v115DlQ(this.value)"></div>'+
+    '<div id="v115DlList">'+(D.rows?v115DlListHtml():'<div class="nw-card"><p class="nw-faint">Loading reports…</p></div>')+'</div>'+
+    '<p class="nw-faint nw-small v115-note v157-note">'+nwIc('info',14)+'Reports only. Call write-ups are on <button type="button" onclick="apGo(\'calls\')">Calls</button>, filed in each client’s folder.</p>'+
+  '</div>';
+};
+
+/* ---------- Calls: rename in place, and the client's folder ---------- */
+function v157CallName(c){
+  const id=String(c.id),t=apCmType(c),type=t?v121MtL(t):'Meeting';
+  let who='';try{who=v121Folder(id);}catch(e){}
+  if(!who||who===V121_IN||who===V121_NONE){
+    const g=(typeof v121People==='function'?v121People(id):[]).map(function(p){return String(p.name||'').split(' ')[0];}).filter(Boolean);
+    who=g.length>2?g.slice(0,2).join(', ')+' and others':g.join(' and ');
+  }
+  const d=nwDate(c.start||c.created_at||c.recording_start_time);
+  return [type,who,d?d.toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric'}):''].filter(Boolean).join(' · ');
+}
+function v157LeadOf(id){
+  const m=apCm(id)||{};
+  if(m.lead_email)return m.lead_email;
+  try{const x=v144Match(id);if(x&&x.lead)return x.lead.email;}catch(e){}
+  return '';
+}
+function v157CallFolder(id){
+  id=String(id);const em=v157LeadOf(id);
+  if(em){
+    RD.aptab=RD.aptab||{};RD.aptab['e1lead:'+em]='files';apOpenLead60(em);
+    v96Wait(function(){return document.querySelector('#main .v145-wsn');},60,150).then(function(ok){if(ok)try{v145WsSet('view','calls');}catch(e){}});
+    return;
+  }
+  let f='';try{f=v121Folder(id);}catch(e){}
+  if(!f)return nwToast('This call is not in a client’s folder yet. Set one in its details.');
+  AP_FT.cx=Object.assign({folder:'',type:'',tag:''},AP_FT.cx||{},{folder:f});
+  apCxFiltersRefresh();
+  const cl=document.querySelector('.ap-calls'),h=cl&&(cl.closest('.ap-tphost')||cl.parentElement);if(h)apCallsRows(h);
+  nwToast('Showing the calls in '+f+'.');
+}
+function v157CallDecorate(d,c){
+  if(!d||!c)return;
+  const h2=d.querySelector('.ap-call-d h2');
+  if(h2&&!h2.querySelector('.v157-ren')){
+    h2.insertAdjacentHTML('beforeend','<button type="button" class="v157-ren" onclick="v157RenOn('+esc(nwJs(String(c.id)))+')" title="Rename this call" aria-label="Rename this call">'+nwIc('pen',15)+'</button>');
+  }
+  const acts=d.querySelector('.ap-call-acts');
+  if(acts&&!acts.querySelector('.v157-fold')){
+    const em=v157LeadOf(c.id);
+    acts.insertAdjacentHTML('beforeend','<button class="rd-btn sm v157-fold" onclick="v157CallFolder('+esc(nwJs(String(c.id)))+')" title="'+esc(em?'The client’s folder, with all their calls and files':'The other calls in its folder')+'">'+nwIc('folder',14)+' Open client folder</button>');
+  }
+}
+(function(){
+  const _cd=apCallDetail;
+  apCallDetail=function(d,c){const r=_cd.apply(this,arguments);try{v157CallDecorate(d,c);}catch(e){}return r;};
+  const _rp=apCxRepaint;
+  apCxRepaint=function(id){
+    const r=_rp.apply(this,arguments);
+    try{const c=apFtCall(String(id));document.querySelectorAll('.ap-calls .detail').forEach(function(d){if(d.dataset.id===String(id))v157CallDecorate(d,c);});}catch(e){}
+    return r;
+  };
+})();
+function v157RenOn(id){
+  id=String(id);const c=apFtCall(id);if(!c)return;
+  const d=[...document.querySelectorAll('.ap-calls .detail')].find(function(x){return x.dataset.id===id;});
+  const h2=d&&d.querySelector('.ap-call-d h2');if(!h2)return;
+  const sug=v157CallName(c),m=apCm(id)||{};
+  const box=document.createElement('div');box.className='v157-rbox';
+  box.innerHTML='<input id="v157Rin" maxlength="200" aria-label="Call name" value="'+esc(m.title||c.title||'')+'" placeholder="'+esc(c._ftTitle||'')+'">'+
+    '<div class="v157-rrow">'+(sug&&sug!==c.title?'<button type="button" class="v157-sug" onclick="document.getElementById(\'v157Rin\').value=this.dataset.v;document.getElementById(\'v157Rin\').focus()" data-v="'+esc(sug)+'">Use: '+esc(sug)+'</button>':'')+
+      '<span class="nw-grow"></span><button type="button" class="rd-btn sm" onclick="apCxRepaint('+esc(nwJs(id))+')">Cancel</button>'+
+      '<button type="button" class="rd-btn sm pri" id="v157Rsave" onclick="v157RenSave('+esc(nwJs(id))+')">Save name</button></div>'+
+    '<div class="v157-rmsg" id="v157Rmsg" role="status" aria-live="polite"></div>'+
+    '<p class="ap-cx-hint" style="margin:0">For the whole team, here only. Fathom keeps its own title. Leave it empty to go back to Fathom’s.</p>';
+  h2.replaceWith(box);
+  const inp=box.querySelector('input');inp.focus();inp.select();
+  inp.addEventListener('keydown',function(e){if(e.key==='Enter'){e.preventDefault();v157RenSave(id);}else if(e.key==='Escape'){e.preventDefault();e.stopPropagation();v157RenBack(id);}});
+}
+function v157RenBack(id){
+  const c=apFtCall(String(id));
+  const d=[...document.querySelectorAll('.ap-calls .detail')].find(function(x){return x.dataset.id===String(id);});
+  const box=d&&d.querySelector('.v157-rbox');
+  if(box&&c){const h=document.createElement('h2');h.innerHTML=esc(c.title)+(c.external?'<span class="ap-call-chip ext">Client</span>':'');box.replaceWith(h);v157CallDecorate(d,c);}
+}
+async function v157RenSave(id){
+  id=String(id);const inp=document.getElementById('v157Rin'),btn=document.getElementById('v157Rsave'),msg=document.getElementById('v157Rmsg');if(!inp)return;
+  const t=inp.value.replace(/\s+/g,' ').trim().slice(0,200);
+  btn.disabled=true;inp.disabled=true;
+  try{await apCxSaveMeta(id,{title:t||null});}
+  catch(e){btn.disabled=false;inp.disabled=false;if(msg)msg.textContent='Could not save: '+((e&&e.message)||e);return;}
+  v157RenBack(id);apCxRepaint(id);try{apCxFiltersRefresh();}catch(e){}
+  nwToast(t?'Renamed to '+t+'.':'Back to Fathom’s title.');
+}
+/*@@v157end*/
+</script>
+<style id="v158css">
+/* v158: where an ad or a post came from, and saved ads and posts */
+.v158-trail{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px;margin:0 0 14px}
+.v158-step{all:unset;box-sizing:border-box;display:flex;flex-direction:column;gap:3px;padding:10px 12px;border:1px solid var(--nw-line);border-radius:10px;background:var(--nw-panel);cursor:pointer;min-width:0}
+.v158-step:hover{border-color:var(--nw-accent);background:var(--nw-accent-soft)}
+.v158-step:focus-visible{outline:2px solid var(--nw-accent);outline-offset:2px}
+.v158-step.is-off{cursor:default;background:var(--nw-sunk)}
+.v158-step.is-off:hover{border-color:var(--nw-line);background:var(--nw-sunk)}
+.v158-step span{font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--nw-ink-3)}
+.v158-step b{font-size:13.5px;color:var(--nw-ink);overflow-wrap:anywhere}
+.v158-step small{font-size:12px;color:var(--nw-ink-3)}
+.v158-save{display:inline-flex;align-items:center;gap:6px}
+.v158-save[aria-pressed="true"]{background:var(--nw-accent-soft);border-color:var(--nw-accent);color:var(--nw-accent-text)}
+.v158-star{color:var(--nw-accent);font-size:13px}
+.v158-lib{font-size:12px;color:var(--nw-ink-3);margin:6px 0 0}
+</style>
+<script id="v158js">
+/* ===================================================================
+   v158 (Erica's notes of Nov 29, the Intel Tracker, the Ad Strategist and
+   the briefs): how they link, and ads and posts kept for later.
+   - An ad's panel starts with where it came from: the Intel Tracker run
+     before it, the Ad Strategist run that found it, and the brief copy it
+     went into, each with its date and a click to it. A post's panel: its
+     Intel Tracker run and the brief copy.
+   - All ads: the columns say Ad Strategist run and Brief copy.
+   - Save (☆) on an ad or a post keeps it for the team (ai_settings
+     saved_items {ads:{id:{by,at}}, posts:{id:{by,at}}}); a saved ad is
+     switched into the next ads brief, Saved filters All ads and a run's
+     posts, and Build a brief offers the saved ads and reads the saved posts.
+   =================================================================== */
+const V158={s:null,at:0,p:null,ads:false,posts:false};
+function v158Load(force){
+  if(V158.p)return V158.p;
+  if(V158.s&&!force&&Date.now()-V158.at<60e3)return Promise.resolve(V158.s);
+  V158.p=apSb('ai_settings?select=value&key=eq.saved_items').then(function(r){const v=v96Json(((r||[])[0]||{}).value,{})||{};V158.s={ads:v.ads||{},posts:v.posts||{}};V158.at=Date.now();return V158.s;})
+    .catch(function(){V158.s=V158.s||{ads:{},posts:{}};return V158.s;}).finally(function(){V158.p=null;});
+  return V158.p;
+}
+function v158Is(kind,id){return !!(V158.s&&V158.s[kind]&&V158.s[kind][String(id)]);}
+function v158Btn(kind,id){
+  const on=v158Is(kind,id);
+  return '<button type="button" class="nw-btn nw-btn-sm v158-save" aria-pressed="'+on+'" onclick="v158Toggle(\''+kind+'\','+esc(nwJs(String(id)))+',this)" title="'+(on?'Saved for the team. Click to take it out.':'Keep it for later, for the whole team')+'">'+
+    '<span class="v158-star" aria-hidden="true">'+(on?'★':'☆')+'</span>'+(on?'Saved':'Save')+'</button>';
+}
+async function v158Toggle(kind,id,btn){
+  id=String(id);await v158Load();
+  const on=!v158Is(kind,id),by=v155Me(),at=new Date().toISOString();
+  if(btn)btn.disabled=true;
+  try{
+    const next=await v104SetPatch('saved_items',function(cur){const m=Object.assign({},cur[kind]||{});if(on)m[id]={by:by,at:at};else delete m[id];const o={};o[kind]=m;return o;});
+    V158.s={ads:next.ads||{},posts:next.posts||{}};V158.at=Date.now();
+    if(kind==='ads'&&on){   /* a saved ad goes in the next ads brief */
+      try{const a=nwAdFind(id);if(a&&a.in_brief===false){await apPatch('ad_records','id=eq.'+encodeURIComponent(id),{in_brief:true});a.in_brief=true;}}catch(e){}
+    }
+    if(btn&&btn.parentNode){const t=document.createElement('span');t.innerHTML=v158Btn(kind,id);btn.replaceWith(t.firstChild);}
+    nwToast(on?(kind==='ads'?'Saved. It goes in the next ads brief, and Build a brief offers it.':'Saved. Build a brief reads it.'):'Taken out of saved.');
+  }catch(e){if(btn)btn.disabled=false;nwToast('Could not save: '+((e&&e.message)||e));}
+}
+/* the Intel Tracker run an Ad Strategist run followed (the tracker chains it, within 12 hours) */
+function v158IntelBefore(adRun){
+  const at=Date.parse(nwAdRunDate(adRun)||'');if(!isFinite(at))return null;
+  const R=(typeof nwIntelRuns==='function'?nwIntelRuns():[]).filter(function(r){const t=Date.parse(r.at||'');return isFinite(t)&&t<=at+30*60e3&&at-t<12*36e5;});
+  R.sort(function(a,b){return Date.parse(b.at)-Date.parse(a.at);});
+  return R[0]||null;
+}
+function v158When(v){const d=nwDate(v);return d?d.toLocaleDateString('en-US',{weekday:'short',month:'short',day:'numeric'})+', '+nwTime(v):'';}
+function v158Step(label,main,sub,go){
+  return go?'<button type="button" class="v158-step" onclick="'+esc(go)+'"><span>'+esc(label)+'</span><b>'+esc(main)+'</b>'+(sub?'<small>'+esc(sub)+'</small>':'')+'</button>'
+    :'<div class="v158-step is-off"><span>'+esc(label)+'</span><b>'+esc(main)+'</b>'+(sub?'<small>'+esc(sub)+'</small>':'')+'</div>';
+}
+function v158GoIntel(run,post){
+  nwDrawerClose();
+  if(typeof state!=='undefined')state.intelRun=run;V108.run=run;
+  RD.aptab=RD.aptab||{};RD.aptab.intel='posts';
+  apGo('e3intel');
+  if(post)v96Wait(function(){return typeof nwPostFind==='function'&&nwPostFind(post);},40,150).then(function(x){if(x)nwPostOpen(post);});
+}
+function v158AdTrail(a){
+  const run=a.run_id,up=/^upload/.test(String(run||''))||a.up||a.sw;
+  const it=up?null:v158IntelBefore(run);
+  let c={st:'wait'};try{c=nwAdCap(a);}catch(e){}
+  const B=c.st==='in'&&c.list&&c.list[0]?c.list[0].B:null;
+  return '<div class="v158-trail" aria-label="Where this ad came from">'+
+    (up?v158Step('Uploaded',a.created_at?v158When(a.created_at):'By your team',a.uploaded_by?'by '+String(a.uploaded_by).split('@')[0]:'',null)
+      :v158Step('Intel Tracker run',it?v158When(it.at):'None just before it',it?'Open the run':'The Ad Strategist ran on its own',it?'v158GoIntel('+nwJs(it.run_id)+')':null))+
+    v158Step('Ad Strategist run',run?nwAdRunLabel(run):'Not known',run?'See every ad it found':'',run?'nwDrawerClose();nwAdsGoTab(\'all\',{st:\'all\',adv:\'\',run:'+nwJs(run)+'})':null)+
+    v158Step('Brief copy',B?v158When(B.created_at):c.st==='wait'?'Checking…':'Not in a brief yet',B?(c.list.length>1?'In '+c.list.length+' briefs · open the first':'Open the brief'):'',B&&B.run_id?'nwOpenAdBrief('+nwJs(B.run_id)+')':null)+
+  '</div>';
+}
+function v158PostTrail(i){
+  const run=i.run_id;let c={st:'wait'};try{c=nwCap(i);}catch(e){}
+  const B=(typeof V99!=='undefined'&&V99.org&&V99.org[run])||null;
+  return '<div class="v158-trail" aria-label="Where this post came from">'+
+    v158Step('Intel Tracker run',v158When(nwIntelRunAt(run))||'This run','Open the run','v158GoIntel('+nwJs(run)+','+nwJs(String(i.id))+')')+
+    v158Step('Brief copy',B&&c.st==='in'?v158When(B.created_at):c.st==='wait'?'Checking…':B?'Not picked for the brief':'No brief for this run',B&&c.st==='in'?'Open the organic brief':'',
+      B&&c.st==='in'?'nwDrawerClose();RD.cfSel.organic='+nwJs(run)+';RD.aptab.briefs=\'organic\';apGo(\'e3briefs\')':null)+
+  '</div>';
+}
+(function(){
+  const _a=nwAdOpen;
+  nwAdOpen=function(id){
+    const r=_a.apply(this,arguments);
+    try{
+      const a=typeof id==='object'?null:nwAdFind(id),d=document.getElementById('nwAdD');
+      if(a&&d){
+        const body=d.querySelector('.nw-d-body');if(body)body.insertAdjacentHTML('afterbegin',v158AdTrail(a));
+        const meta=d.querySelector('.nw-pc-meta');if(meta)meta.insertAdjacentHTML('beforeend',v158Btn('ads',a.id));
+        const lib=d.querySelector('.nw-d-foot a[href*="facebook.com/ads/library"]');
+        if(lib&&!a.act&&body)body.insertAdjacentHTML('beforeend','<p class="v158-lib">'+nwIc('info',13)+' Meta stopped showing this ad, so the Ad Library link can open empty. Its picture and copy are kept here.</p>');
+        if(!V158.s)v158Load().then(function(){const b=d.querySelector('.v158-save');if(b){const t=document.createElement('span');t.innerHTML=v158Btn('ads',a.id);b.replaceWith(t.firstChild);}});
+      }
+    }catch(e){console.warn('v158 ad',e);}
+    return r;
+  };
+  const _p=nwPostOpen;
+  nwPostOpen=function(id){
+    const r=_p.apply(this,arguments);
+    try{
+      const i=nwPostFind(id),d=document.getElementById('nwPostD');
+      if(i&&d){
+        const body=d.querySelector('.nw-d-body');if(body)body.insertAdjacentHTML('afterbegin',v158PostTrail(i));
+        const meta=d.querySelector('.nw-pc-meta');if(meta)meta.insertAdjacentHTML('beforeend',v158Btn('posts',i.id));
+        if(!V158.s)v158Load().then(function(){const b=d.querySelector('.v158-save');if(b){const t=document.createElement('span');t.innerHTML=v158Btn('posts',i.id);b.replaceWith(t.firstChild);}});
+      }
+    }catch(e){console.warn('v158 post',e);}
+    return r;
+  };
+  /* All ads: the columns say what they hold, and Saved */
+  const _t=nwAdsAllHtml;
+  nwAdsAllHtml=function(){
+    const P=V109.pool;
+    if(V158.ads&&V158.s)V109.pool=(P||[]).filter(function(a){return v158Is('ads',a.id);});
+    let h;try{h=_t.apply(this,arguments);}finally{V109.pool=P;}
+    const n=V158.s?(P||[]).filter(function(a){return v158Is('ads',a.id);}).length:0;
+    h=h.replace('>Found in</button>','>Ad Strategist run</button>').replace('>Captured in</button>','>Brief copy</button>')
+      .replace('aria-label="Found in"','aria-label="Ad Strategist run"').replace('>Found in: every run<','>Ad Strategist run: every run<')
+      .replace('aria-label="Captured in"','aria-label="Brief copy"').replace('>Captured in: any<','>Brief copy: any<');
+    h=h.replace(/(<div class="nw-chips">[\s\S]*?)(<\/div>)/,function(m,a,b){return a+'<button type="button" class="nw-chip" aria-pressed="'+!!V158.ads+'" onclick="V158.ads=!V158.ads;V109.more=20;nwRepaint()"><span aria-hidden="true">★</span> Saved<span class="nw-cnt">'+n+'</span></button>'+b;});
+    return h;
+  };
+  /* a run's posts: Saved */
+  const _ip=nwIntelPostsHtml;
+  nwIntelPostsHtml=function(run,items){
+    const n=V158.s?(items||[]).filter(function(i){return v158Is('posts',i.id);}).length:0;
+    let h=_ip.call(this,run,V158.posts&&V158.s?(items||[]).filter(function(i){return v158Is('posts',i.id);}):items);
+    h=h.replace(/(<div class="nw-chips">[\s\S]*?)(<\/div>)/,function(m,a,b){return a+'<button type="button" class="nw-chip" aria-pressed="'+!!V158.posts+'" onclick="V158.posts=!V158.posts;V108.more=12;nwRepaint()"><span aria-hidden="true">★</span> Saved<span class="nw-cnt">'+n+'</span></button>'+b;});
+    return h;
+  };
+  ['e3.ads','e3.intel'].forEach(function(key){
+    const _pg=NW_PAGES[key];if(!_pg)return;
+    NW_PAGES[key]=function(m,again){const r=_pg.apply(this,arguments);if(!again&&!V158.s)v158Load().then(function(){try{if(nwOn(key))nwRepaint();}catch(e){}});return r;};
+  });
+  /* Build a brief: the saved ads too, and the saved posts as intel */
+  const _bb=apOpenBuildBrief;
+  apOpenBuildBrief=async function(){
+    const r=await _bb.apply(this,arguments);
+    try{
+      await v158Load(true);
+      const ids=Object.keys(V158.s.ads||{});if(!ids.length)return r;
+      const pool=window.__apBriefPool||[],have={};pool.forEach(function(a){have[String(a.id)]=1;});
+      const want=ids.filter(function(id){return !have[id];});if(!want.length)return r;
+      const rows=(await apSb('winner_creatives?select=*&id=in.('+want.map(encodeURIComponent).join(',')+')'))||[];
+      if(!rows.length)return r;
+      const at=pool.length;rows.forEach(function(a){pool.push(a);});window.__apBriefPool=pool;
+      const c=document.querySelector('#apBriefModal .rd-prompt-c'),lab=c&&c.querySelector('.chk input#apBrIntel');
+      const html='<label class="l">Saved ads ('+rows.length+')</label><div style="max-height:200px;overflow:auto;border:1px solid var(--rd-line);border-radius:10px;padding:6px 10px">'+rows.map(function(a,i){
+        return '<label class="chk" style="margin:6px 0"><input type="checkbox" data-bi="'+(at+i)+'" checked><span><b>'+esc((a.advertiser_name||'').trim())+'</b> · '+esc(aplShort(a.hook||a.title||'',80))+' · saved</span></label>';}).join('')+'</div>';
+      if(lab)lab.closest('.chk').insertAdjacentHTML('beforebegin',html);
+      const go=document.getElementById('apBrGo');if(go)go.disabled=false;
+      const note=c&&c.querySelector('.note');if(note&&/No analysed uploads/.test(note.textContent))note.textContent='No analysed uploads yet. The saved ads below can make a brief on their own.';
+    }catch(e){console.warn('v158 build',e);}
+    return r;
+  };
+  const _rb=apRunBuildBrief;
+  apRunBuildBrief=async function(){
+    /* the saved posts ride with the intel the brief reads */
+    const ids=V158.s?Object.keys(V158.s.posts||{}):[];
+    if(!ids.length)return _rb.apply(this,arguments);
+    const _h=apHookJson;let rows=[];
+    try{rows=(await apSb('intel_items?select=summary,signal,themes&id=in.('+ids.map(encodeURIComponent).join(',')+')'))||[];}catch(e){rows=[];}
+    apHookJson=function(url,body){
+      try{if(url===AP_HOOKS.ad_brief&&body){body.intel=(body.intel||[]).concat(rows.map(function(i){return {summary:i.summary,signal:i.signal,themes:i.themes,saved:true};}));}}catch(e){}
+      return _h.apply(this,arguments);
+    };
+    try{return await _rb.apply(this,arguments);}finally{apHookJson=_h;}
+  };
+})();
+/*@@v158end*/
+</script>
+<style id="v159css">
+/* v159: inputs, the output template and the trigger in a stage's and a meeting type's setup; the run asks for the inputs */
+.v159-box{border:1px solid var(--nw-line,#e3e1da);border-radius:12px;padding:12px 14px;margin:4px 0 12px;background:var(--nw-panel,#fff)}
+.v159-box>b{display:block;font-size:13px;color:var(--nw-ink,#1d2433)}
+.v159-box>small{display:block;font-size:12px;color:var(--nw-ink-3,#6b7280);margin:2px 0 8px;line-height:1.45}
+.v159-ir{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:6px 0;border-top:1px solid var(--nw-line,#eee)}
+.v159-ir:first-child{border-top:0}
+.v159-ir .nw-input{flex:1 1 200px;min-width:0}
+.v159-ir label{display:inline-flex;align-items:center;gap:5px;font-size:12.5px;white-space:nowrap}
+.v159-att{font-size:12.5px;display:inline-flex;align-items:center;gap:6px;min-width:0}
+.v159-att a{color:var(--nw-ink,#1d2433);font-weight:600;max-width:180px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.v159-att input[type=file]{display:none}
+.v159-att .nw-link{cursor:pointer}
+.v159-add{margin-top:6px}
+.v159-st{font-size:12.5px;color:var(--nw-ink-3,#6b7280);margin:6px 0 0}
+.v159-st.err{color:var(--nw-bad,#b42318)}
+.v159-st.ok{color:var(--nw-good,#1f7a4d)}
+.v159-tplrow{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.v159-tplrow .v145-fix{margin:0}
+.v159-q{border:1px solid var(--nw-line,#e3e1da);border-radius:12px;padding:10px 12px;margin:0 0 12px;background:var(--nw-sunk,#f6f5f1)}
+.v159-q>b{display:block;font-size:13.5px;margin-bottom:2px}
+.v159-q>small{display:block;font-size:12px;color:var(--nw-ink-3,#6b7280);margin-bottom:6px}
+.v159-qr{padding:6px 0;border-top:1px solid var(--nw-line,#e8e6df)}
+.v159-qr:first-of-type{border-top:0}
+.v159-qh{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.v159-qh label{display:inline-flex;align-items:center;gap:7px;font-size:13.5px;font-weight:600;cursor:pointer}
+.v159-qh label input{width:16px;height:16px}
+.v159-req{font-size:11px;font-weight:700;color:var(--nw-warn,#9a5b00);background:var(--nw-warn-soft,#fdf1dc);border-radius:6px;padding:1px 7px}
+.v159-qh .nw-grow{flex:1}
+.v159-qb{margin:6px 0 2px 23px;display:grid;gap:6px}
+.v159-qb textarea{min-height:64px}
+.v159-qb[hidden]{display:none}
+</style>
+<script id="v159js">
+/* ===================================================================
+   v159 (Erica's notes of Nov 29, Catalyst): what goes into a run, and
+   what comes out, set up per stage and per meeting type.
+   - Inputs: each one named, Required or not, with an example file to
+     attach (Storage guide-files catalyst/inputs/). Kept on the stage
+     (catalyst_client_stages items[k].inputx) and on the meeting type
+     (catalyst_meeting_types items[k].inputx) as [{id,name,req,file}];
+     the stage's inputs text stays in step (names), as v145 reads it.
+   - Output template: a built-in stage's or meeting type's template
+     document is uploaded here (it goes on Atlas › Templates under the
+     stage, which is what Catalyst reads); a stage or meeting type of the
+     team's own fills its sections from a document's headings.
+   - Trigger (items[k].trigger): ask (when a client moves here, ask to run
+     it; the usual) or hand (moving a client here only moves it; it runs
+     when someone presses Run).
+   - The run question and New run ask for the inputs: a checklist, each
+     with a box to paste it or add a file; Required ones hold the run back.
+     What is added goes in the run's notes ("INPUTS FOR THIS RUN"); for the
+     prospect brief, whose agent reads the whole request, as teamInputs.
+   =================================================================== */
+const V159={ed:null,edKind:'',edKey:'',extra:null,research:'',q:null};
+const V159_TRIG={ask:'Ask to run it when a client moves into this stage (the usual)',hand:'Only when someone presses Run (moving a client here only moves it)'};
+function v159Id(){return 'in'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);}
+function v159Parse(t){return String(t||'').split(/[\n,;]+/).map(function(x){return x.trim();}).filter(Boolean).slice(0,14).map(function(n){return {id:v159Id(),name:n.slice(0,80),req:false,file:null};});}
+function v159Clean(list){
+  const seen={};
+  return (Array.isArray(list)?list:[]).map(function(x){return {id:String(x&&x.id||v159Id()),name:String(x&&x.name||'').replace(/\s+/g,' ').trim().slice(0,80),req:!!(x&&x.req),
+    file:x&&x.file&&/^https?:\/\//.test(String(x.file.url||''))?{name:String(x.file.name||'Example').slice(0,120),url:String(x.file.url),path:String(x.file.path||'')}:null};})
+    .filter(function(x){const k=x.name.toLowerCase();if(!x.name||seen[k])return false;seen[k]=1;return true;}).slice(0,14);
+}
+function v159StageRaw(k){return (((V145.cs||{}).items||{})[k])||{};}
+function v159TypeRaw(k){return (((V145.mt||{}).items||{})[k])||{};}
+function v159TypeOf(k){const b=v145Base(k);return b?k:(v159StageRaw(k).type||'');}
+/* the inputs a stage's run asks for: its own, then its meeting type's */
+function v159Ins(k){
+  const s=v159StageRaw(k),own=Array.isArray(s.inputx)?v159Clean(s.inputx):v159Parse(s.inputs);
+  const tk=v159TypeOf(k),t=tk?v159TypeRaw(tk):{},ty=tk&&tk!==k?v159Clean(t.inputx):(tk===k&&Array.isArray(t.inputx)?v159Clean(t.inputx):[]);
+  return v159Clean(own.concat(ty));
+}
+function v159Trigger(k){return v159StageRaw(k).trigger==='hand'?'hand':'ask';}
+
+/* ---------- the inputs editor (a stage's or a meeting type's setup) ---------- */
+function v159EdHtml(){
+  const L=V159.ed||[];
+  return '<div id="v159InsL">'+(L.length?L.map(function(x,i){
+    return '<div class="v159-ir" data-i="'+i+'"><input class="nw-input" maxlength="80" aria-label="Input name" placeholder="e.g. Their last email" value="'+esc(x.name)+'" oninput="V159.ed['+i+'].name=this.value">'+
+      '<label><input type="checkbox"'+(x.req?' checked':'')+' onchange="V159.ed['+i+'].req=this.checked"> Required</label>'+
+      '<span class="v159-att">'+(x.file?nwIc('file',14)+'<a href="'+esc(x.file.url)+'" target="_blank" rel="noopener" title="'+esc(x.file.name)+'">'+esc(x.file.name)+'</a><button type="button" class="nw-link" onclick="V159.ed['+i+'].file=null;v159EdPaint()">Remove</button>'
+        :'<label class="nw-link">'+nwIc('upload',14)+'Attach an example<input type="file" onchange="v159Attach('+i+',this)"></label>')+'</span>'+
+      '<button type="button" class="nw-icon-btn" aria-label="'+esc('Remove '+(x.name||'this input'))+'" onclick="V159.ed.splice('+i+',1);v159EdPaint()">✕</button></div>';}).join('')
+    :'<p class="v159-st">No inputs yet.</p>')+'</div>'+
+    '<button type="button" class="nw-btn nw-btn-ghost nw-btn-sm v159-add" onclick="(V159.ed=V159.ed||[]).push({id:v159Id(),name:\'\',req:false,file:null});v159EdPaint(true)">'+nwIc('plus',14)+'Add an input</button>'+
+    '<p class="v159-st" id="v159EdMsg" role="status" aria-live="polite"></p>';
+}
+function v159EdPaint(focusLast){
+  const b=document.getElementById('v159InsBox');if(!b)return;
+  b.querySelector('.v159-ed').innerHTML=v159EdHtml();
+  if(focusLast){const i=b.querySelectorAll('.v159-ir input.nw-input');if(i.length)i[i.length-1].focus();}
+}
+function v159Say(id,t,cls){const m=document.getElementById(id);if(m){m.textContent=t;m.className='v159-st'+(cls?' '+cls:'');}}
+async function v159Attach(i,inp){
+  const f=inp.files&&inp.files[0];if(!f||!V159.ed||!V159.ed[i])return;
+  if(f.size>25*1024*1024)return v159Say('v159EdMsg','Keep the example under 25 MB.','err');
+  v159Say('v159EdMsg','Uploading '+f.name+'…');
+  try{
+    const path='catalyst/inputs/'+Date.now()+'-'+String(f.name).replace(/[^\w.\-]+/g,'_');
+    const url=await v132Store(path,f,f.type);
+    V159.ed[i].file={name:f.name,url:url,path:path};v159EdPaint();v159Say('v159EdMsg','Attached. Save to keep it.','ok');
+  }catch(e){v159Say('v159EdMsg','Could not upload it: '+((e&&e.message)||e),'err');}
+}
+function v159EdBox(help){
+  return '<div class="v159-box" id="v159InsBox"><b>Inputs</b><small>'+esc(help)+'</small><div class="v159-ed">'+v159EdHtml()+'</div></div>';
+}
+
+/* ---------- the output template ---------- */
+function v159TplKind(k){const t=typeof V137_TPL!=='undefined'&&V137_TPL[k];return t&&t.kind||'';}
+function v159TplBox(k,custom,secsId){
+  const kind=custom?'':v159TplKind(k),use=kind&&typeof v132InUse==='function'?v132InUse(kind):null;
+  if(kind)return '<div class="v159-box" id="v159TplBox"><b>Output template document</b><small>What it writes follows this document’s sections and tone. Catalyst reads it from Atlas › Templates, where it is filed under this stage.</small>'+
+    '<div class="v159-tplrow"><span class="v145-fix">'+(use?nwIc('file',14)+' '+esc(use.file_name):'None yet')+'</span>'+
+    '<label class="nw-btn nw-btn-ghost nw-btn-sm">'+nwIc('upload',14)+(use?'Upload a new one':'Upload one')+'<input type="file" hidden accept=".docx,.pdf,.txt,.md" onchange="v159TplUp(\''+esc(kind)+'\',this)"></label></div>'+
+    '<p class="v159-st" id="v159TplMsg" role="status" aria-live="polite"></p></div>';
+  return '<div class="v159-tplrow" id="v159TplBox"><label class="nw-btn nw-btn-ghost nw-btn-sm">'+nwIc('upload',14)+'Fill it from a document<input type="file" hidden accept=".docx,.pdf,.txt,.md" onchange="v159TplFill(\''+esc(secsId)+'\',this)"></label>'+
+    '<span class="v159-st" id="v159TplMsg" role="status" aria-live="polite">Its headings become the sections.</span></div>';
+}
+async function v159ReadFile(f){
+  const ext=String((String(f.name).match(/\.([a-z0-9]+)$/i)||[])[1]||'').toLowerCase();
+  if(ext==='docx')return v132ReadDocx(f);
+  if(ext==='pdf')return v132ReadPdf(f);
+  if(/^(txt|md|markdown|csv)$/.test(ext))return v132ReadText(await f.text());
+  throw new Error('Use a Word file (.docx), a PDF or a text file.');
+}
+async function v159TplFill(secsId,inp){
+  const f=inp.files&&inp.files[0];if(!f)return;
+  v159Say('v159TplMsg','Reading '+f.name+'…');
+  try{
+    const r=await v159ReadFile(f),secs=(r.sections||[]).map(function(s){return String(s.title||'').trim();}).filter(Boolean).slice(0,14);
+    if(!secs.length)throw new Error('No headings were found in it. Type the sections, one per line.');
+    const box=document.getElementById(secsId);if(box)box.value=secs.join('\n');
+    v159Say('v159TplMsg',nwPlural(secs.length,'section')+' from '+f.name+'. Save to keep them.','ok');
+  }catch(e){v159Say('v159TplMsg',(e&&e.message)||String(e),'err');}
+  inp.value='';
+}
+async function v159TplUp(kind,inp){
+  const f=inp.files&&inp.files[0];if(!f)return;
+  v159Say('v159TplMsg','Reading and saving '+f.name+'…');
+  const before=(V132.src||[]).map(function(x){return x.id;});
+  try{
+    await v132AddOne(f,kind);
+    const p=(V132.pend||[]).find(function(x){return x.file_name===f.name&&x.state==='err';});
+    if(p){V132.pend=V132.pend.filter(function(x){return x!==p;});throw new Error(p.msg);}
+    const row=(V132.src||[]).find(function(x){return before.indexOf(x.id)<0&&x.kind===kind;});
+    if(!row)throw new Error('It was not saved. Try again on Atlas › Templates.');
+    const b=document.querySelector('#v159TplBox .v145-fix');if(b)b.innerHTML=nwIc('file',14)+' '+esc(row.file_name);
+    v159Say('v159TplMsg','Saved. Catalyst follows it from the next run ('+nwPlural((row.sections||[]).length,'section')+' found).','ok');
+  }catch(e){v159Say('v159TplMsg','Could not use it: '+((e&&e.message)||e),'err');}
+  inp.value='';
+}
+
+/* ---------- a stage's setup ---------- */
+(function(){
+  const _o=v145StageOpen;
+  v145StageOpen=function(k){
+    const r=_o.apply(this,arguments);
+    Promise.resolve().then(function(){return v96Wait(function(){return document.querySelector('#v145P #v145PIn');},40,80);}).then(async function(ta){
+      if(!ta)return;
+      try{await v132Load();}catch(e){}
+      const s=v159StageRaw(k),b=v145Base(k),rec=v145Rec(k)||{};
+      V159.ed=Array.isArray(s.inputx)?v159Clean(s.inputx):v159Parse(s.inputs);V159.edKind='stage';V159.edKey=k;
+      const lab=ta.closest('.v145-f');if(lab)lab.style.display='none';
+      const box=document.createElement('div');
+      box.innerHTML=v159EdBox('Name each thing a run of this stage needs, like an email, a transcript or a signed form. Tick Required for the ones it cannot run without. The run asks for them.');
+      (lab||ta).after(box.firstElementChild);
+      const tplTa=document.getElementById('v145PTpl');
+      const tb=document.createElement('div');tb.innerHTML=v159TplBox(k,!b,'v145PTpl');
+      if(b&&v159TplKind(k)){const ins=document.getElementById('v159InsBox');ins.after(tb.firstElementChild);}
+      else if(tplTa){tplTa.closest('.v145-f').after(tb.firstElementChild);}
+      if(!rec.custom||rec.type){
+        const t=document.createElement('label');t.className='v145-f';
+        t.innerHTML='<span>When it runs</span><select class="nw-input" id="v159Trig" data-nofill="1">'+Object.keys(V159_TRIG).map(function(x){return '<option value="'+x+'"'+(v159Trigger(k)===x?' selected':'')+'>'+esc(V159_TRIG[x])+'</option>';}).join('')+'</select>';
+        const fs=document.querySelector('#v145P fieldset.v145-f');if(fs)fs.before(t);
+      }
+      const at=document.querySelector('#v145P .nw-muted.nw-small');if(at&&/Atlas › Templates/.test(at.textContent))at.textContent='What it reads is set on its meeting type, and on Atlas › Templates under this stage.';
+    }).catch(function(e){console.warn('v159 stage',e);});
+    return r;
+  };
+  const _s=v145StageSave;
+  v145StageSave=async function(k){
+    const mine=V159.edKind==='stage'&&V159.edKey===k&&!!document.getElementById('v159InsBox'),L=mine?v159Clean(V159.ed):null,ta=document.getElementById('v145PIn');
+    if(mine&&ta)ta.value=L.map(function(x){return x.name;}).join(', ');
+    const trig=(document.getElementById('v159Trig')||{}).value,rec={};
+    if(mine)rec.inputx=L;if(trig)rec.trigger=trig;
+    V159.extra=Object.keys(rec).length?{table:'catalyst_client_stages',k:k,rec:rec}:null;
+    try{return await _s.apply(this,arguments);}finally{V159.extra=null;}
+  };
+})();
+
+/* ---------- a meeting type's setup ---------- */
+(function(){
+  const _o=v145TypeOpen;
+  v145TypeOpen=async function(k){
+    const r=await _o.apply(this,arguments);
+    try{
+      try{await v132Load();}catch(e){}
+      const custom=!k||/^mt-/.test(k),t=k?v159TypeRaw(k):{};
+      V159.ed=v159Clean(t.inputx);V159.edKind='type';V159.edKey=k||'';
+      const desc=document.getElementById('v145TDesc'),anchor=desc&&desc.closest('.v145-f');
+      const box=document.createElement('div');
+      box.innerHTML=v159EdBox('What a run of this meeting needs. Every stage that runs it asks for these too, after its own.');
+      if(anchor)anchor.after(box.firstElementChild);
+      const tb=document.createElement('div');tb.innerHTML=v159TplBox(k,custom,'v145TSecs');
+      const secs=document.getElementById('v145TSecs');
+      const fix=[...document.querySelectorAll('#v145T .v145-f')].find(function(x){return /Output template/.test((x.querySelector('span')||{}).textContent||'');});
+      if(custom&&secs)secs.closest('.v145-f').after(tb.firstElementChild);
+      else if(fix&&v159TplKind(k))fix.after(tb.firstElementChild);
+      const runs=k?v145StageRecs(false).filter(function(s){return s.type===k||(s.also||[]).indexOf(k)>=0;}):[];
+      if(runs.length&&anchor){const p=document.createElement('p');p.className='nw-muted nw-small';
+        p.textContent='Runs in '+runs.map(function(s){return s.name+(v159Trigger(s.key)==='hand'?' (when someone presses Run)':' (asks when a client moves there)');}).join(', ')+'.';
+        document.getElementById('v159InsBox').after(p);}
+    }catch(e){console.warn('v159 type',e);}
+    return r;
+  };
+  const _s=v145TypeSave;
+  v145TypeSave=async function(k){
+    const mine=V159.edKind==='type'&&V159.edKey===(k||'')&&!!document.getElementById('v159InsBox');
+    const name=v145Name(((document.getElementById('v145TName')||{}).value)||'');
+    V159.extra=mine?{table:'catalyst_meeting_types',k:k||'',name:name,known:Object.keys(((V145.mt||{}).items)||{}),rec:{inputx:v159Clean(V159.ed)}}:null;
+    try{return await _s.apply(this,arguments);}finally{V159.extra=null;}
+  };
+  /* the extra fields ride in the same write as the setup */
+  const _p=v145Put;
+  v145Put=function(key,fn){
+    const ex=V159.extra;
+    if(ex&&ex.table===key){
+      const f0=fn;
+      fn=function(cur){
+        const out=f0(cur);
+        try{
+          const items=(out&&out.items)||cur.items||{};
+          let ik=ex.k;
+          if(!ik)ik=Object.keys(items).find(function(x){return /^mt-/.test(x)&&ex.known.indexOf(x)<0&&items[x]&&items[x].name===ex.name;})||'';
+          if(ik&&items[ik])Object.assign(items[ik],ex.rec);
+        }catch(e){}
+        return out;
+      };
+    }
+    return _p.call(this,key,fn);
+  };
+})();
+
+/* ---------- the run question asks for the inputs ---------- */
+function v159QHtml(L,research){
+  return '<div class="v159-q" id="v159Q"><b>What do you want to add?</b><small>'+esc(research?'Tick what you have and add it here. The prospect brief reads it with the lead’s details.':'Tick what you have and add it here. It goes with the run, before the notes.')+'</small>'+
+    L.map(function(x,i){
+      return '<div class="v159-qr" data-i="'+i+'"><div class="v159-qh"><label><input type="checkbox" id="v159Qc'+i+'" onchange="v159Gate()"> '+esc(x.name)+'</label>'+
+        (x.req?'<span class="v159-req">Required</span>':'')+(x.file?'<a class="nw-link" href="'+esc(x.file.url)+'" target="_blank" rel="noopener">See the example</a>':'')+
+        '<span class="nw-grow"></span><button type="button" class="nw-link" onclick="v159QOpen('+i+')">Add it</button></div>'+
+        '<div class="v159-qb" id="v159Qb'+i+'" hidden><textarea class="nw-input nw-textarea" id="v159Qt'+i+'" rows="3" placeholder="'+esc('Paste '+x.name.toLowerCase()+' here')+'" oninput="v159QTyped('+i+')"></textarea>'+
+          '<label class="nw-link" style="cursor:pointer">'+nwIc('upload',14)+'Or add a file (Word, PDF or text)<input type="file" hidden accept=".docx,.pdf,.txt,.md,.csv" onchange="v159QFile('+i+',this)"></label>'+
+          '<span class="v159-st" id="v159Qm'+i+'"></span></div></div>';}).join('')+
+    '<p class="v159-st" id="v159QMsg" role="status" aria-live="polite"></p></div>';
+}
+function v159QOpen(i){const b=document.getElementById('v159Qb'+i);if(!b)return;b.hidden=!b.hidden;if(!b.hidden){const t=document.getElementById('v159Qt'+i);if(t)t.focus();}}
+function v159QTyped(i){const t=document.getElementById('v159Qt'+i),c=document.getElementById('v159Qc'+i);if(t&&c&&t.value.trim())c.checked=true;v159Gate();}
+async function v159QFile(i,inp){
+  const f=inp.files&&inp.files[0];if(!f)return;
+  const m=document.getElementById('v159Qm'+i);if(m){m.textContent='Reading '+f.name+'…';m.className='v159-st';}
+  try{
+    const r=await v159ReadFile(f),t=String(r.text||'').trim();
+    if(t.replace(/\s+/g,'').length<10)throw new Error('No text could be read from it.');
+    const ta=document.getElementById('v159Qt'+i);if(ta)ta.value=(ta.value.trim()?ta.value.trim()+'\n\n':'')+t.slice(0,20000);
+    if(m){m.textContent='Added the text of '+f.name+'.';m.className='v159-st ok';}
+    v159QTyped(i);
+  }catch(e){if(m){m.textContent=(e&&e.message)||String(e);m.className='v159-st err';}}
+  inp.value='';
+}
+function v159Missing(){
+  const q=V159.q;if(!q)return [];
+  return q.L.filter(function(x,i){return x.req&&!(document.getElementById('v159Qc'+i)||{}).checked;});
+}
+function v159Gate(){
+  const miss=v159Missing(),go=document.getElementById(V159.q&&V159.q.form?'rGo':'v120Go');
+  if(go){go.disabled=!!miss.length;go.title=miss.length?'Tick or add: '+miss.map(function(x){return x.name;}).join(', '):'';}
+  v159Say('v159QMsg',miss.length?'Needed before it runs: '+miss.map(function(x){return x.name;}).join(', ')+'.':'');
+}
+function v159QText(){
+  const q=V159.q;if(!q)return '';
+  const out=[];
+  q.L.forEach(function(x,i){
+    const t=((document.getElementById('v159Qt'+i)||{}).value||'').trim(),c=(document.getElementById('v159Qc'+i)||{}).checked;
+    if(t)out.push('['+x.name+']\n'+t.slice(0,20000));else if(c)out.push('['+x.name+'] The team has it ready.');
+  });
+  return out.join('\n\n');
+}
+(function(){
+  const _a=v136Ask;
+  v136Ask=async function(email,s,move){
+    V159.q=null;V159.research='';
+    try{await v145Load();}catch(e){}
+    const l=v120Lead(email);
+    if(move&&l&&v136StageOf(l)!==s&&v159Trigger(s)==='hand'){
+      const st=v136St(s);
+      try{await v136SetStage(l,s);}catch(e){nwToast('Could not move the lead: '+(e.message||e));return;}
+      nwToast('Moved to '+(st?st.name:'the stage')+'. It runs when someone presses Run.');v120Paint();try{paintE1Rows();}catch(e){}return;
+    }
+    const r=await _a.apply(this,arguments);
+    try{
+      const L=v159Ins(s),body=document.querySelector('#v120M .v120-m');
+      if(L.length&&body&&document.getElementById('v120Go')){
+        const old=body.querySelector('.v145-ask p');if(old&&/^Have these ready/.test(old.textContent))old.remove();
+        const box=document.createElement('div');box.innerHTML=v159QHtml(L,s==='research');
+        const steps=body.querySelector('.v120-steps');(steps||body.firstChild).after(box.firstElementChild);
+        V159.q={L:L,s:s};v159Gate();
+      }
+    }catch(e){console.warn('v159 ask',e);}
+    return r;
+  };
+  const _g=v136Go;
+  v136Go=async function(run){
+    if(run&&V159.q&&!V159.q.form){
+      const miss=v159Missing();if(miss.length){v159Gate();return;}
+      const t=v159QText();
+      if(t){
+        const n=document.getElementById('v120Note');
+        if(n)n.value='INPUTS FOR THIS RUN\n'+t+(n.value.trim()?'\n\n'+n.value:'');
+        else V159.research='What the AI Paragon team added for this run (their notes, not the prospect’s own words):\n'+t;
+      }
+    }
+    try{return await _g.apply(this,arguments);}finally{V159.research='';}
+  };
+  const _b=v120Body;
+  v120Body=function(l,k,note){
+    const out=_b.apply(this,arguments);
+    if(k===0&&V159.research)out.teamInputs=V159.research.slice(0,24000);
+    return out;
+  };
+})();
+
+/* ---------- New run: the stage's inputs, and material for the prospect brief too ---------- */
+function v159FormStage(){const e=(document.querySelector('input[name="e1entry"]:checked')||{}).value||'full';return e==='full'?'research':e==='interview_script'?'consultation':'assessment';}
+function v159FormPaint(){
+  const host=document.getElementById('v159NR');if(!host)return;
+  const s=v159FormStage(),L=v159Ins(s);
+  V159.q=L.length?{L:L,s:s,form:true}:null;
+  host.innerHTML=L.length?v159QHtml(L,s==='research'):'';
+  if(V159.q)v159Gate();else{const go=document.getElementById('rGo');if(go){go.disabled=false;go.title='';}}
+}
+function v159FormCollect(){
+  if(!V159.q||!V159.q.form)return {ok:true,text:''};
+  const miss=v159Missing();
+  if(miss.length)return {ok:false,msg:'Needed before it runs: '+miss.map(function(x){return x.name;}).join(', ')+'.'};
+  return {ok:true,text:v159QText()};
+}
+(function(){
+  const _o=openE1RunModal;
+  openE1RunModal=function(){
+    const r=_o.apply(this,arguments);
+    try{
+      v145Load().catch(function(){}).then(function(){
+        const m=document.getElementById('e1Run');if(!m||document.getElementById('v159NR'))return;
+        const secs=[...m.querySelectorAll('.e1p-sec')],src=secs.find(function(x){return /Source material/.test(x.textContent);});
+        const host=document.createElement('div');host.id='v159NR';
+        if(src)src.before(host);else m.appendChild(host);
+        if(src){const sm=src.querySelector('small,span');if(sm)sm.textContent='an email, a transcript or notes: the run reads it';}
+        /* the prospect brief reads material now too, so the box shows for every stage */
+        const w=document.getElementById('rSrcWrap');if(w)w.hidden=false;
+        m.querySelectorAll('input[name="e1entry"]').forEach(function(x){x.addEventListener('change',function(){v159FormPaint();const ww=document.getElementById('rSrcWrap');if(ww)ww.hidden=false;});});
+        v159FormPaint();
+      });
+    }catch(e){console.warn('v159 new run',e);}
+    return r;
+  };
+})();
+/*@@v159end*/
+</script>
+
+
+
+
+
+
 <script>
 /* ===================================================================
    PAGE ADDRESSES

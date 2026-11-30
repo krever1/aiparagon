@@ -85,9 +85,9 @@ const KEYS = ['research', 'consultation', 'assessment', 'proposal', 'onboarding'
     check('no card offers the next stage\'s document', !(await txt(page, '#v120Board')).match(/Run (consultation|assessment|interview|follow)/i), await txt(page, '#v120Board'));
     check('the help line says what moving a lead does', /Move a lead to the stage it is in\. Catalyst writes that stage’s prep, and asks before it runs anything\./.test(await txt(page, '#v120Board .v120-help')), await txt(page, '#v120Board .v120-help'));
     const tb = await tabs(page);
-    check('the list\'s tabs are the stages, with counts', JSON.stringify(tb) === JSON.stringify(['Client Stages', 'All 3', 'Prospect research 2', 'Discovery consultation 0', 'Assessment 0', 'Proposal 1', 'Onboarding 0', 'Client review 0']), JSON.stringify(tb));
-    const st = await txt(page, '#apStrip');
-    check('the strip counts leads, the sales stages and clients', /3\s*Leads/.test(st) && /3\s*In the sales stages/.test(st) && /0\s*Clients/.test(st), st);
+    /* v156: two tabs (the board has the stages), and no counts above them */
+    check('the list\'s tabs are Client Stages and All clients', JSON.stringify(tb) === JSON.stringify(['Client Stages', 'All clients 3']), JSON.stringify(tb));
+    check('no counts above the tabs (the board counts each stage)', (await txt(page, '#apStrip')).trim() === '', await txt(page, '#apStrip'));
     await page.click(card(L2) + ' .v136-ok'); await wait(page, 2200);
     const v = await page.evaluate(() => ({ view: state.view, lead: state.e1Lead, tab: (document.querySelector('#apChrome .rd-tab.on') || {}).dataset ? document.querySelector('#apChrome .rd-tab.on').dataset.tab : '' }));
     check('a ready line opens the lead on that document', v.view === 'e1lead' && v.lead === L2 && v.tab === 's0', JSON.stringify(v));
@@ -115,7 +115,7 @@ const KEYS = ['research', 'consultation', 'assessment', 'proposal', 'onboarding'
     let b = await board(page);
     check('the card is in Discovery consultation, writing the guide, and cannot be dragged meanwhile', where(b, 'Robin Test') === 'consultation' && docOf(b, 'Robin Test') === 'Writing the consultation guide' &&
       b.find((c) => c.s === 'consultation').cards[0].drag === null, JSON.stringify(b.map((c) => [c.s, c.cards])));
-    check('the tab counts follow', JSON.stringify(await tabs(page)) === JSON.stringify(['Client Stages', 'All 3', 'Prospect research 1', 'Discovery consultation 1', 'Assessment 0', 'Proposal 1', 'Onboarding 0', 'Client review 0']), JSON.stringify(await tabs(page)));
+    check('the column counts follow (v156: no stage tabs)', JSON.stringify(b.map((c) => c.n)) === JSON.stringify([1, 1, 0, 1, 0, 0]), JSON.stringify(b.map((c) => c.n)));
     check('the run is kept with the workspace, by stage', await page.evaluate((e) => !!(RD.e1run && RD.e1run[e] && RD.e1run[e].s === 'consultation'), L2));
     store.db.agent_outputs.push(out(L2, 'interview_script'));
     await page.evaluate(async () => { await v120Reload(); v120Paint(); }); await wait(page, 400);
@@ -213,8 +213,7 @@ const KEYS = ['research', 'consultation', 'assessment', 'proposal', 'onboarding'
     const b = await board(page);
     check('a lead moved to a stage stays there, whatever documents it has', where(b, 'Pat QA') === 'review' && where(b, 'Robin Test') === 'review', JSON.stringify(b.map((c) => [c.s, c.cards.map((x) => x.who)])));
     check('Client review offers the review brief, or says it is ready', docOf(b, 'Pat QA') === 'Run review brief' && docOf(b, 'Robin Test') === '✓ Review brief ready', JSON.stringify(b.map((c) => c.cards)));
-    const st = await txt(page, '#apStrip');
-    check('the strip counts them as clients', /2\s*Clients/.test(st) && /1\s*In the sales stages/.test(st), st);
+    check('Client review holds them (v156: the board counts them, not a strip)', b.find((c) => c.s === 'review').n === 2, JSON.stringify(b.map((c) => [c.s, c.n])));
     await page.evaluate((e) => openE1Lead(e), L2); await wait(page, 2400);
     let tb = await tabs(page);
     check('the lead\'s page has the review brief\'s tab and no follow-up guide tab (it has none)', tb.includes('✓ Client review brief') && !tb.some((t) => /Follow-up/.test(t)), JSON.stringify(tb));
@@ -251,7 +250,7 @@ const KEYS = ['research', 'consultation', 'assessment', 'proposal', 'onboarding'
     const v = w.length ? (typeof w[w.length - 1].value === 'string' ? JSON.parse(w[w.length - 1].value) : w[w.length - 1].value) : {};
     check('saving stores the team\'s names, tidied, and nothing for the ones unchanged', v.research && v.research.name === 'First look' && v.review && v.review.name === 'Quarterly review' && v.consultation && v.consultation.name === '', JSON.stringify(v));
     const b = await board(page);
-    check('the board and the tabs use them', b[0].name === 'First look' && b[5].name === 'Quarterly review' && (await tabs(page)).includes('First look 2') && (await tabs(page)).includes('Quarterly review 0'), JSON.stringify([b.map((c) => c.name), await tabs(page)]));
+    check('the board and the tabs use them', b[0].name === 'First look' && b[5].name === 'Quarterly review' && b[0].n === 2 && b[5].n === 0, JSON.stringify([b.map((c) => c.name), await tabs(page)]));
     await page.dragAndDrop(card(L3), col('review')); await wait(page, 800);
     check('and the question too', ((await ask(page)) || {}).h === 'Move Sam Sample to Quarterly review?', JSON.stringify(await ask(page)));
     await page.evaluate(() => nwModalClose());
@@ -270,9 +269,9 @@ const KEYS = ['research', 'consultation', 'assessment', 'proposal', 'onboarding'
     const rows = await page.$$eval('#e1Body tbody tr', (r) => r.map((x) => [x.children[0].innerText.split('\n')[0], x.children[2].innerText.replace(/\s+/g, ' ').trim()]));
     check('the list\'s Stage column says each lead\'s stage and how many documents it has', JSON.stringify(rows.map((r) => r[1]).sort()) === JSON.stringify(['Proposal 5 documents', 'Prospect research 0 documents', 'Prospect research 1 document'].sort()) &&
       (await page.$eval('#e1Body thead th:nth-child(3)', (e) => e.textContent)) === 'Stage', JSON.stringify(rows));
-    await page.click('#apChrome .rd-tab[data-tab="st_proposal"]'); await wait(page, 800);
-    const pr = await page.$$eval('#e1Body tbody tr', (r) => r.map((x) => x.innerText.split('\n')[0]).filter((t) => !/No leads/.test(t)));
-    check('a stage tab lists the leads in that stage', JSON.stringify(pr) === '["Pat QA"]', JSON.stringify(pr));
+    await page.click('#apChrome .rd-tab[data-tab="board"]'); await wait(page, 800);
+    const pr = (await board(page)).find((c) => c.s === 'proposal').cards.map((x) => x.who);
+    check('the board\'s Proposal column holds the leads in that stage (v156: no stage tabs)', JSON.stringify(pr) === '["Pat QA"]', JSON.stringify(pr));
     await page.evaluate(() => apGo('e1overview')); await wait(page, 2200);
     const ov = await page.evaluate(() => ({ h: (document.querySelector('#main section[data-tp="agents"] h2') || {}).textContent || '',
       cards: [...document.querySelectorAll('#main .ap-a5s .ap-a3:not(.v145-new)')].map((c) => c.querySelector('.kind').textContent + ' / ' + c.querySelector('.nm').textContent + ' / ' + c.querySelector('.ft').textContent.trim()) }));

@@ -90,15 +90,14 @@ function tables(withLive) {
     check('only the product you are in is open, and there is no engine switcher', s.open.join() === 'touch' && !(await page.$('#nwEng')) && !(await page.$('#nwMenu')), JSON.stringify(s));
     const widths = await page.evaluate(() => [...document.querySelectorAll('#nwNav .nw-prod-btn small')].map((e) => e.scrollWidth <= e.clientWidth + 1));
     check('no product description is cut off', widths.every(Boolean), JSON.stringify(widths));
-    const cards = await page.evaluate(() => [...document.querySelectorAll('#main .nw-widgets > section .nw-kicker:first-child')].map((k) => k.textContent));
-    check('Today has Needs you, Quick start, Your workspace, Recent runs and Latest sign-ups', ['Needs you', 'Quick start', 'Your workspace', 'Recent runs', 'Latest sign-ups'].every((k) => cards.includes(k)), JSON.stringify(cards));
-    const quick = await page.evaluate(() => [...document.querySelectorAll('#main .nw-quick button b')].map((b) => b.textContent));
-    check('quick starts reach both engines and the landing pages', JSON.stringify(quick) === JSON.stringify(['Run Catalyst for a lead', 'Make an ad campaign', 'Turn content into a post', 'Put a landing page live']), JSON.stringify(quick));
-    const chips = await page.evaluate(() => [...document.querySelectorAll('#main .v115-prod')].map((p) => p.querySelector('b').textContent + ':' + p.querySelectorAll('.v115-prod-l button').length));
-    check('Your workspace lists each product with its pages', JSON.stringify(chips) === JSON.stringify(['Touchpoint:3', 'Catalyst:4', 'Canvas:1', 'Pipeline:9', 'Atlas:4']), JSON.stringify(chips));
-    await page.click('#main .v115-prod:nth-child(4) .v115-prod-l button:has-text("Landing pages")'); await wait(page, 700);
+    // v154: Today is Erica's homepage: needs your attention, the latest updates, quick start, pipeline changes and the agents' runs
+    const cards = await page.evaluate(() => [...document.querySelectorAll('#main .v154-card')].map((k) => (k.querySelector('h2') || k.querySelector('.nw-kicker') || {}).textContent || ''));
+    check('Today has Needs your attention, Latest updates, Quick start, Pipeline changes and Recent agent runs', ['Needs your attention', 'Latest updates', 'Quick start', 'Pipeline changes', 'Recent agent runs'].every((k) => cards.some((c) => c.indexOf(k) === 0)), JSON.stringify(cards));
+    const quick = await page.evaluate(() => [...document.querySelectorAll('#main .v154-quick button b')].map((b) => b.textContent));
+    check('quick starts reach a new lead, a deliverable, a campaign and a client document', JSON.stringify(quick) === JSON.stringify(['Run a new lead', 'Run a deliverable', 'Make an ad campaign', 'Add a client document']), JSON.stringify(quick));
+    await page.evaluate(() => apGo('e3landing')); await wait(page, 700);
     s = await st(page);
-    check('a page chip on Today opens it, with its product open', s.cur === 'e3landing' && s.path === '/dashboard/landing-pages' && s.open.join() === 'pipe' && s.crumb === 'Pipeline Landing pages', JSON.stringify(s));
+    check('Landing pages opens with its product open', s.cur === 'e3landing' && s.path === '/dashboard/landing-pages' && s.open.join() === 'pipe' && s.crumb === 'Pipeline Landing pages', JSON.stringify(s));
     // G then a letter
     await page.click('#main h1'); await page.keyboard.press('g'); await page.keyboard.press('o'); await wait(page, 600);
     s = await st(page);
@@ -130,28 +129,25 @@ function tables(withLive) {
     await ctx.close();
   }
 
-  // 2. Deliverables: Engine 1 documents and call write-ups
+  // 2. Deliverables: the reports (v157: Catalyst's documents; call write-ups stay on Calls)
   {
     const { ctx, page } = await open('/dashboard/deliverables');
-    const rows = () => page.evaluate(() => [...document.querySelectorAll('#v115DlList .v115-dl-row')].map((r) => r.querySelector('.nw-row-title').textContent + ' | ' + r.querySelector('.nw-row-prev').textContent));
+    const rows = () => page.evaluate(() => [...document.querySelectorAll('#v115DlList .v115-dl-row')].map((r) => r.querySelector('.nw-row-title').textContent + ' | ' + r.querySelector('.v157-client').textContent));
     let r = await rows();
     const pdfs = await page.evaluate(() => [...document.querySelectorAll('#v115DlList a')].map((a) => a.getAttribute('href')));
     check('PDF links are only ever web addresses', pdfs.length > 0 && pdfs.every((h) => /^https?:\/\//.test(h)), JSON.stringify(pdfs));
-    check('every document made for a client: 6 from Engine 1 and 1 call write-up', r.length === 7 && r.filter((x) => /Pat QA|Robin Test/.test(x)).length === 6 && r.some((x) => /QA weekly sync/.test(x)), JSON.stringify(r));
-    check('the header counts them', /7\s*documents/.test(await txt(page, '#main .nw-stats')) && /6\s*from Catalyst/.test(await txt(page, '#main .nw-stats')), await txt(page, '#main .nw-stats'));
-    await page.click('#main .nw-seg button:has-text("Calls")'); await wait(page);
-    r = await rows();
-    check('the Calls filter shows the call write-up only', r.length === 1 && /QA weekly sync/.test(r[0]), JSON.stringify(r));
-    await page.click('#main .nw-seg button:has-text("All")'); await wait(page);
+    check('every report made for a client: 6 from Catalyst, no call write-up', r.length === 6 && r.filter((x) => /Pat QA|Robin Test/.test(x)).length === 6 && !r.some((x) => /QA weekly sync/.test(x)), JSON.stringify(r));
+    check('the header counts them', /6\s*reports/.test(await txt(page, '#main .nw-stats')) && /6\s*from Catalyst/.test(await txt(page, '#main .nw-stats')), await txt(page, '#main .nw-stats'));
+    check('there is no Calls filter', !(await page.$('#main .nw-seg button:has-text("Calls")')));
     await page.fill('#main .v115-q', 'robin'); await wait(page);
     r = await rows();
     check('search finds a lead by name and keeps the search box', r.length === 1 && /Robin Test/.test(r[0]) && (await page.evaluate(() => document.activeElement && document.activeElement.classList.contains('v115-q'))), JSON.stringify(r));
     await page.fill('#main .v115-q', ''); await wait(page);
-    await page.click('#v115DlList .v115-dl-row:has-text("QA weekly sync") button:has-text("Open")'); await wait(page, 900);
-    let s = await page.evaluate(() => ({ cur: apCurrentView(), sel: AP_FT.sel }));
-    check('a call write-up opens on Calls with that call picked', s.cur === 'calls' && s.sel === 'fathom-qa-1', JSON.stringify(s));
+    await page.click('#main .v157-note button:has-text("Calls")'); await wait(page, 900);
+    let s = await page.evaluate(() => ({ cur: apCurrentView() }));
+    check('the note sends call write-ups to Calls', s.cur === 'calls', JSON.stringify(s));
     await page.evaluate(() => apGo('deliverables')); await wait(page, 900);
-    await page.click('#v115DlList .v115-dl-row:has-text("Robin Test") button:has-text("Open")'); await wait(page, 1200);
+    await page.click('#v115DlList .v115-dl-row:has-text("Robin Test") button:has-text("Open file")'); await wait(page, 1200);
     s = await page.evaluate(() => ({ cur: apCurrentView(), view: state.view, lead: state.e1Lead }));
     check('an Engine 1 document opens the lead', s.cur === 'e1pipeline' && s.view === 'e1lead' && s.lead === FX.L2, JSON.stringify(s));
     await ctx.close();
@@ -262,9 +258,9 @@ function tables(withLive) {
     await page.keyboard.press('Escape');
     // Today's latest sign-ups
     await page.evaluate(() => apGo('today')); await wait(page, 1500);
-    // only the Latest sign-ups card: Needs you can list the new lead too, once older items age out of it
-    const ls = await page.evaluate(() => { const k = [...document.querySelectorAll('#main .nw-widgets > section')].find((s) => /Latest sign-ups/i.test(s.innerText));
-      return k ? [...k.querySelectorAll('.nw-mini-row')].map((r) => r.innerText.replace(/\s+/g, ' ')).filter((x) => /Jamie|Alex|Robin Direct/.test(x)) : []; });
+    // v154: sign-ups are in the latest updates
+    await page.evaluate(() => { V154.feedCat = 'signups'; V154.feedAll = true; v154Paint(); }); await wait(page, 300);
+    const ls = await page.evaluate(() => [...document.querySelectorAll('#v154Feed .v154-fr')].map((r) => r.innerText.replace(/\s+/g, ' ')).filter((x) => /Jamie|Alex|Robin Direct/.test(x)));
     check('Today shows the latest sign-ups', ls.length === 3 && /Jamie Sample/.test(ls[0]), JSON.stringify(ls));
     await ctx.close();
   }

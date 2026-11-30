@@ -211,8 +211,8 @@ function people(t) {
     check('a contact seen 20 days ago, the team\'s own, one set aside and one that is a lead are not asked about', !T.some((x) => /Olive|Ally|Sid|Pat/.test(x.t)), JSON.stringify(T));
     check('calls with only the team, with someone who is not a lead, or from 20 days ago are not asked about', T.length === 2, JSON.stringify(T));
     const hello = await txt(page, '.nw-hello p');
-    const approvals = await page.evaluate(() => nwApprovalItems().length);
-    check('the hello line counts them with the approvals', hello === (approvals + 2) + ' things need you.', hello + ' / ' + approvals);
+    const approvals = await page.evaluate(() => v154Queue().all.length);
+    check('the hello line counts them with what needs attention (v154)', hello === (approvals + 2) + ' things need your attention. Your latest updates are below.', hello + ' / ' + approvals);
     check('Today\'s card comes first and runs the full width', await page.evaluate(() => { const w = document.querySelector('.nw-widgets'), c = w && w.firstElementChild; return !!c && c.classList.contains('v137-today') && c.classList.contains('nw-w-3'); }), '');
     const B = await bell(page);
     check('the bell has one notification for each, with what it asks', B.length === 2 && B.some((x) => x[0] === 'v137:crm:' + TOM && x[1] === 'New client from HubSpot: Tom Becker, Halvern Foods' && x[2] === 'Catalyst · Run the pre-meeting prospect brief?') &&
@@ -505,8 +505,8 @@ function people(t) {
   {
     // nothing new: no card on Today, no notifications, the hello line as before
     const { ctx, page } = await open({ calls: [], more: (t) => { t.hubspot_contacts.forEach((c) => { c.first_seen = null; }); } });
-    const n = await page.evaluate(() => ({ card: !!document.querySelector('.v137-today'), bell: NOTIFS.filter((x) => /^v137:/.test(x.key)).length, hello: document.querySelector('.nw-hello p').textContent, ap: nwApprovalItems().length }));
-    check('with nothing new, Today has no Catalyst card and the bell nothing from it', !n.card && n.bell === 0 && n.hello === (n.ap ? (n.ap === 1 ? '1 thing needs you.' : n.ap + ' things need you.') : 'Nothing needs you right now.'), JSON.stringify(n));
+    const n = await page.evaluate(() => ({ card: !!document.querySelector('.v137-today'), bell: NOTIFS.filter((x) => /^v137:/.test(x.key)).length, hello: document.querySelector('.nw-hello p').textContent, ap: v154Queue().all.length }));
+    check('with nothing new, Today has no Catalyst card and the bell nothing from it', !n.card && n.bell === 0 && n.hello === (n.ap ? (n.ap === 1 ? '1 thing needs your attention.' : n.ap + ' things need your attention.') : 'Nothing needs your attention right now.') + ' Your latest updates are below.', JSON.stringify(n));
     await ctx.close();
   }
 

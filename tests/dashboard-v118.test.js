@@ -97,7 +97,7 @@ function tables() {
   //    its cell, clear of the next column, with and without the Fit column; a phone keeps its wider table that scrolls
   for (const width of [390, 900, 1024, 1280, 1440]) {
     const { ctx, page } = await open('/dashboard/lead-pipeline', { width });
-    for (const name of ['All', 'Prospect research', 'Proposal']) {
+    for (const name of ['All clients']) {   /* v156: the stage tabs are gone (the board has the stages) */
       await tab(page, name); await wait(page, 800);
       const r = await page.evaluate(() => [...document.querySelectorAll('#e1Body tbody tr')].map((tr) => {
         const td = tr.children[2], st = td && td.querySelector('.v136-st');
@@ -119,7 +119,7 @@ function tables() {
   {
     const { ctx, page } = await open('/dashboard/today');
     const t = await txt(page, '#main');
-    check('Today offers Run Catalyst for a lead', /Run Catalyst for a lead/.test(t) && !ENGINE.test(t), (t.match(/.{0,60}engine [123].{0,40}/i) || [t.slice(0, 200)])[0]);
+    check('Today offers Run a new lead (v154)', /Run a new lead/.test(t) && !ENGINE.test(t), (t.match(/.{0,60}engine [123].{0,40}/i) || [t.slice(0, 200)])[0]);
     await ctx.close();
   }
   {
@@ -142,7 +142,7 @@ function tables() {
   {
     const { ctx, page } = await open('/dashboard/deliverables');
     const t = await txt(page, '#main');
-    check('Deliverables counts and tags lead documents under Catalyst', /from Catalyst/.test(t) && /Catalyst documents for each lead/.test(t) && /Catalyst · Prospect research/.test(t) && !ENGINE.test(t), (t.match(/.{0,60}engine [123].{0,40}/i) || [t.slice(0, 300)])[0]);
+    check('Deliverables counts and tags lead documents under Catalyst', /from Catalyst/.test(t) && /Catalyst documents for each client/.test(t) && /Catalyst · Prospect research/.test(t) && !ENGINE.test(t), (t.match(/.{0,60}engine [123].{0,40}/i) || [t.slice(0, 300)])[0]);
     await ctx.close();
   }
   for (const [slug, want] of [['ai-settings', /Catalyst agents \(prospect brief, consultation guide, assessment, proposal, onboarding and client review prep, post-call actions\)/], ['templates', /The Catalyst documents .*Pipeline briefs/],

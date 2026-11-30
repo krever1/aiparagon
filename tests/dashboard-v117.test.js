@@ -87,26 +87,21 @@ function tables() {
     check('the Replies list shows the newest reply, with the three older ones in their box', (t.match(/Reply to /g) || []).length === 1 && /Older than a week\s*3/.test(t), t.slice(0, 400));
     await ctx.close();
     const o = await open('/dashboard/today');
-    const tt = await txt(o.page, '#main');
-    check('Today counts the same one reply', /\b1 reply\b/.test(tt), tt.slice(0, 300));
+    /* v154: Today's list holds what Approvals lists, so the same one reply (the three older ones left out) */
+    const n = await o.page.evaluate(() => v154Queue().approvals.filter((a) => /^reply/.test(a.key)).length);
+    check('Today counts the same one reply', n === 1, String(n));
     await o.ctx.close();
   }
 
-  // 3. Lead pipeline: a tab per meeting stage (v136; they were New, At Research ... Completed), headings to match
+  // 3. Lead pipeline: v156 keeps two tabs (Client Stages, All clients); the board's columns are the stages
   {
     const { ctx, page } = await open('/dashboard/lead-pipeline');
     const tb = await tabs(page);
-    check('the stage tabs put every lead in one of them (Prospect research for nothing run yet)',
-      /* v120: the board comes first, with no count */
-      JSON.stringify(tb) === JSON.stringify(['Client Stages', 'All 3', 'Prospect research 2', 'Discovery consultation 0', 'Assessment 0', 'Proposal 1', 'Onboarding 0', 'Client review 0']), JSON.stringify(tb));
-    const rowsOf = () => txt(page, '#apE1List tbody');
-    await tab(page, 'Prospect research'); await wait(page, 700);
-    let t = await txt(page, '#apE1List'), rows = await rowsOf();
-    check('Prospect research lists the lead with nothing run yet and the researched one', /Sam Sample/.test(rows) && /Robin Test/.test(rows) && !/Pat QA/.test(rows), rows.slice(0, 300));
-    check('and says what its prep is', /In prospect research, prep: pre-meeting prospect brief/.test(t), t.slice(0, 300));
-    await tab(page, 'Proposal'); await wait(page, 700);
-    t = await txt(page, '#apE1List'); rows = await rowsOf();
-    check('Proposal lists the lead with the proposal and says what its prep is', /Pat QA/.test(rows) && !/Sam Sample/.test(rows) && /In proposal, prep: proposal presentation/.test(t), rows.slice(0, 200) + ' / ' + t.slice(0, 200));
+    check('the tabs are Client Stages and All clients', JSON.stringify(tb) === JSON.stringify(['Client Stages', 'All clients 3']), JSON.stringify(tb));
+    const col = (k) => page.$$eval('.v120-col[data-s="' + k + '"] .v120-card', (c) => c.map((x) => x.innerText.split('\n')[0]));
+    const r = await col('research'), pr = await col('proposal');
+    check('Prospect research holds the lead with nothing run yet and the researched one', r.some((x) => /Sam Sample/.test(x)) && r.some((x) => /Robin Test/.test(x)) && !r.some((x) => /Pat QA/.test(x)), JSON.stringify(r));
+    check('Proposal holds the lead with the proposal', JSON.stringify(pr.map((x) => x.trim())) === '["Pat QA"]', JSON.stringify(pr));
     await ctx.close();
   }
 
