@@ -120,7 +120,7 @@ const RESULTS = [
     }, UP);
     check('an upload opens on its key takeaways, first', /^Key takeaways\|/.test(a.secs) && /Open with the hidden cost of growth/.test(a.key) && /The image: An embedded post card/.test(a.key), a.secs);
     check('an upload says how it fits the strategy, scored against the Following tab', /How it fits your strategy/.test(a.key) && /Fit with what you follow: \d+ out of 100/.test(a.fit) && /“AI notes”/.test(a.fit), a.fit.slice(0, 160));
-    check('an upload with no Ad Library days says Uploaded, not 0 days', /Uploaded 23 Sept/.test(a.head) && !/0 days/.test(a.head), a.head);
+    check('an upload with no Ad Library days says Uploaded, not 0 days', /Uploaded Sep 23/.test(a.head) && !/0 days/.test(a.head), a.head);
     check('the main button reads Utilize this ad copy', a.btn === 'Utilize this ad copy', a.btn);
     check('an upload goes into the next ads brief unless switched off', a.sw === true);
     await page.click('#v113InBrief'); await wait(page, 600);
@@ -264,7 +264,8 @@ const RESULTS = [
     const orr = store.db.content_requests[store.db.content_requests.length - 1] || {};
     check('Something else is saved under a format the table takes, as its own content type', orr.format === 'thought_leadership' && orr.content_type === 'other', JSON.stringify({ f: orr.format, t: orr.content_type }));
     const note = await ev(page, () => { nwMgKindGo('thought_leadership'); return (document.querySelector('#v111InsB_mg .nw-faint.nw-small') || {}).textContent || ''; });
-    check('one brief waiting: Its findings', note === 'The brief of 14 Oct isn’t approved yet. Its findings can still be used.', note);
+    /* v155: dates the US way */
+    check('one brief waiting: Its findings', note === 'The brief of Oct 14 isn’t approved yet. Its findings can still be used.', note);
     const notes = await ev(page, () => {
       // three briefs from one day, then two days, as v111InsAll would give them
       const keep = v111InsAll, at = (run, d) => ({ id: 'i' + run, src: 'Post', text: 'Finding from ' + run, why: '', url: '', who: '', c: 'opinion', w: 0, ord: 0, brief: { kind: 'org', run: run, date: d, ok: false } });
@@ -272,8 +273,8 @@ const RESULTS = [
       return [say([at('a', '2026-07-30T13:00:00Z'), at('b', '2026-07-30T13:05:00Z'), at('c', '2026-07-30T13:09:00Z')]),
         say([at('a', '2026-07-30T13:00:00Z'), at('b', '2026-07-30T13:05:00Z'), at('d', '2026-08-02T13:00:00Z')])];
     });
-    check('same-day briefs are counted, not listed three times', notes[0] === '3 briefs from 30 Jul aren’t approved yet. Their findings can still be used.', notes[0]);
-    check('briefs from two days name each day once', notes[1] === '3 briefs from 30 Jul and 2 Aug aren’t approved yet. Their findings can still be used.', notes[1]);
+    check('same-day briefs are counted, not listed three times', notes[0] === '3 briefs from Jul 30 aren’t approved yet. Their findings can still be used.', notes[0]);
+    check('briefs from two days name each day once', notes[1] === '3 briefs from Jul 30 and Aug 2 aren’t approved yet. Their findings can still be used.', notes[1]);
     await ctx.close();
   }
 

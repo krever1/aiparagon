@@ -11692,7 +11692,7 @@ function rdBadges(){
 }
 function rdNotify(t,sub,k,go){
   if(typeof NOTIFS==='undefined')return;
-  NOTIFS.unshift({t,s:sub,when:'Today \u00b7 '+new Date().toTimeString().slice(0,5),k:k||'blue',go:go||"nav('home')",rd:true});
+  NOTIFS.unshift({t,s:sub,when:'Today \u00b7 '+new Date().toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'}),k:k||'blue',go:go||"nav('home')",rd:true});
   if(typeof renderNotifPane==='function')renderNotifPane();
   rdBadges();rdSave();
 }
@@ -13707,7 +13707,7 @@ function apAgo(iso){
 function apDate(iso){
   if(!iso)return '\u2014';
   const d=new Date(iso);
-  return d.toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'});
+  return d.toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric'});   /* v155 */
 }
 function apRunsFor(engine){return AP_RUNS.filter(function(r){return (AP_AGENTS[r.agent]||{}).engine===engine;});}
 function apLastRun(agent){return AP_RUNS.filter(function(r){return r.agent===agent;})[0]||null;}
@@ -13806,7 +13806,7 @@ rdHome=function(){
   var done=AP_RUNS.filter(function(r){return r.status==='success';}).length;
   var hour=new Date().getHours(),greet=hour<12?'Good morning':hour<18?'Good afternoon':'Good evening';
   el.innerHTML=
-    '<div class="rd-head"><div><div class="rd-eyebrow">'+esc(new Date().toLocaleDateString('en-GB',{weekday:'long',day:'numeric',month:'long',year:'numeric'}).toUpperCase())+'</div>'+
+    '<div class="rd-head"><div><div class="rd-eyebrow">'+esc(new Date().toLocaleDateString('en-US',{weekday:'long',month:'long',day:'numeric',year:'numeric'}).toUpperCase())+'</div>'+
       '<h1>'+greet+', '+esc(AP_PROFILE.contact_name)+'.</h1>'+
       '<p>'+q.length+' item'+(q.length===1?'':'s')+' need your attention, and '+active+' lead'+(active===1?'':'s')+' are mid-delivery.</p></div>'+
       '<button class="rd-cta" onclick="rdCatchUp()">'+RD_ICON.spark+'Catch me up with AI'+AIM+'</button></div>'+
@@ -14057,9 +14057,11 @@ function apRefresh(){
 function apSetStatus(cls,label){
   const el=document.getElementById('apLive');if(!el)return;
   el.className='ap-live '+cls;
-  el.innerHTML='<i></i>'+esc(label)+(AP.status==='live'&&AP.loadedAt?' \u00b7 '+AP.loadedAt.toTimeString().slice(0,5):'');
+  /* v155: when the data was last read, in 12-hour form (it is not a clock) */
+  const at=AP.status==='live'&&AP.loadedAt?AP.loadedAt.toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'}):'';
+  el.innerHTML='<i></i>'+esc(label)+(at?' \u00b7 <span class="v155-upd">updated </span>'+at:'');
   el.title=AP.status==='error'?('Supabase unreachable: '+(AP.lastError||'')+'. Showing the built-in snapshot.')
-    :(AP.status==='live'?'Reading live from Supabase. Click to reload.':'Click to connect');
+    :(AP.status==='live'?'Reading live from Supabase. The data was last read at '+at+', your time. Click to read it again.':'Click to connect');
 }
 /* the pill goes in the topbar next to the refresh control */
 (function(){
@@ -15082,9 +15084,9 @@ async function sb(path){
 }
 /* esc: using the shell's */
 function fmtDate(d){ if(!d) return "—"; const dt = new Date(d); if(isNaN(dt)) return esc(d);
-  return dt.toLocaleDateString("en-GB",{day:"numeric",month:"short",year:"numeric"}); }
+  return dt.toLocaleDateString("en-US",{month:"short",day:"numeric",year:"numeric"}); }   /* v155 */
 function fmtDateTime(d){ if(!d) return "—"; const dt = new Date(d); if(isNaN(dt)) return esc(d);
-  return dt.toLocaleDateString("en-GB",{day:"numeric",month:"short"}) + " · " + dt.toLocaleTimeString("en-GB",{hour:"2-digit",minute:"2-digit"}); }
+  return dt.toLocaleDateString("en-US",{month:"short",day:"numeric"}) + " · " + dt.toLocaleTimeString("en-US",{hour:"numeric",minute:"2-digit"}); }   /* v155 */
 function freshness(d){ if(!d) return "none"; const days = (Date.now()-new Date(d))/864e5;
   return days<=1.5?"fresh":days<=4?"stale":"old"; }
 function errNotice(e, what){
@@ -15302,10 +15304,10 @@ function friendlyRunLabel(when){
   const now = new Date();
   const startOfDay = d => new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime();
   const diffDays = Math.round((startOfDay(now) - startOfDay(dt)) / 864e5);
-  const time = dt.toLocaleTimeString("en-GB",{hour:"2-digit",minute:"2-digit"});
+  const time = dt.toLocaleTimeString("en-US",{hour:"numeric",minute:"2-digit"});   /* v155 */
   if(diffDays === 0) return `Today · ${time}`;
   if(diffDays === 1) return `Yesterday · ${time}`;
-  const date = dt.toLocaleDateString("en-GB",{weekday:"short",day:"numeric",month:"short"});
+  const date = dt.toLocaleDateString("en-US",{weekday:"short",month:"short",day:"numeric"});
   return `${date} · ${time}`;
 }
 function runPicker(runs, current, cb){
@@ -24095,7 +24097,7 @@ rdQueueCount=function(){return apQueue().length;};
 const AP_NOTIF_LS='ap.notifDismiss.v1';
 function apNotifGone(){try{return JSON.parse(localStorage.getItem(AP_NOTIF_LS)||'[]');}catch(e){return [];}}
 function apNotifForget(keys){try{const s=new Set(apNotifGone());keys.forEach(function(k){s.add(k);});localStorage.setItem(AP_NOTIF_LS,JSON.stringify([...s].slice(-300)));}catch(e){}}
-function apWhen(iso){try{return iso?fmtDate(iso)+' \u00b7 '+new Date(iso).toTimeString().slice(0,5):'';}catch(e){return '';}}
+function apWhen(iso){try{return iso?fmtDate(iso)+' \u00b7 '+new Date(iso).toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'}):'';}catch(e){return '';}}   /* v155 */
 function apBuildNotifs(){
   const items=[];
   const pend=apPendingDrafts();
@@ -24151,7 +24153,7 @@ apBuildNotifs();
 rdCatchUp=function(){
   try{apBuildNotifs();}catch(e){}
   const q=apQueue(),runs=AP_RUNS.slice(0,4),notifs=NOTIFS.slice(0,6);
-  const d=new Date(),day=d.toLocaleDateString('en-GB',{weekday:'long',day:'numeric',month:'long'});
+  const d=new Date(),day=d.toLocaleDateString('en-US',{weekday:'long',month:'long',day:'numeric'});
   const box=document.getElementById('rdStagePrompt')||(function(){const n=document.createElement('div');n.id='rdStagePrompt';document.body.appendChild(n);return n;})();
   const cls=function(dot){return dot==='red'?'blocked':dot==='blue'?'ai':'gather';};
   box.className='rd-prompt';
@@ -41748,11 +41750,11 @@ function nwIc(n,s,sw,cls){
 
 /* ---------- dates and small parts the new pages share ---------- */
 function nwDate(v){const d=v?new Date(v):null;return d&&!isNaN(d)?d:null;}
-function nwDay(v){const d=nwDate(v);if(!d)return '';const o={day:'numeric',month:'short'};if(d.getFullYear()!==new Date().getFullYear())o.year='numeric';return d.toLocaleDateString('en-GB',o);}
+function nwDay(v){const d=nwDate(v);if(!d)return '';const o={month:'short',day:'numeric'};if(d.getFullYear()!==new Date().getFullYear())o.year='numeric';return d.toLocaleDateString('en-US',o);}   /* v155: Nov 23 */
 function nwTime(v){const d=nwDate(v);return d?d.toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'}):'';}
-function nwWhen(v){const d=nwDate(v);if(!d)return '';return d.toLocaleDateString('en-GB',{weekday:'short'})+' '+nwDay(v)+', '+nwTime(v);}
+function nwWhen(v){const d=nwDate(v);if(!d)return '';return d.toLocaleDateString('en-US',{weekday:'short'})+', '+nwDay(v)+', '+nwTime(v);}   /* v155: Mon, Nov 23, 4:07 PM */
 function nwDaysAgo(v){const d=nwDate(v);return d?Math.floor((Date.now()-d.getTime())/864e5):null;}
-function nwToday(){return new Date().toLocaleDateString('en-GB',{weekday:'long',day:'numeric',month:'long'});}
+function nwToday(){return new Date().toLocaleDateString('en-US',{weekday:'long',month:'long',day:'numeric'});}   /* v155: Monday, November 23 */
 function nwPill(kind,txt){return '<span class="nw-pill'+(kind?' nw-pill-'+kind:'')+'">'+esc(txt)+'</span>';}
 function nwTag(txt,gold){return '<span class="nw-tag'+(gold?' nw-tag-gold':'')+'">'+esc(txt)+'</span>';}
 function nwEmpty(icon,title,text,btn){return '<div class="nw-empty"><span class="nw-ci">'+nwIc(icon,22)+'</span><b>'+esc(title)+'</b><span>'+esc(text)+'</span>'+(btn||'')+'</div>';}
@@ -44080,7 +44082,7 @@ function nwBrOrgHtml(){
   const custom=/custom/i.test(String(d.run_source||d.run_type||''));
   const bar=nwBrBar({icon:'radar',title:'Organic brief · '+nwDay(o.created_at),id:run,agent:'intel_tracker',pick:'RD.cfSel.organic',cur:run,
     rows:L.map(function(r){const dd=apCfIntelData(r);return {v:r.run_id,l:nwDay(r.created_at)+(/custom/i.test(String(dd.run_source||dd.run_type||''))?' · custom run':'')};}),
-    meta:[['Published',o.created_at?new Date(o.created_at).toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'}):''],['Period',wa?nwSpan(wa,wz):''],
+    meta:[['Published',o.created_at?new Date(o.created_at).toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric'}):''],['Period',wa?nwSpan(wa,wz):''],
       ['Agent','Intel Tracker'+(custom?', custom run':'')],['For','Thought leadership, newsletters, email'],['Industry',e9Clean(d.industry||((nwCF()||{}).prof||{}).industry||'')]],
     metaLink:['Industry','Change','e9IndEdit()']});
   if(V110.view==='structure')return bar+nwBrStructure('<b>How every organic brief is built.</b> Each Intel Tracker run fills these sections. What it saw is kept apart from what it infers.',[
@@ -44193,7 +44195,7 @@ function nwBrAdHtml(){
   const run=b.run_id,custom=/custom/.test(run),age=nwDaysAgo(b.created_at);
   const bar=nwBrBar({icon:'megaphone',title:'Ads brief · '+nwDay(b.created_at),id:run,agent:'ad_strategist',pick:'RD.cfSel.paid',cur:run,
     rows:L.map(function(r){return {v:r.run_id,l:nwAdRunLabel(r.run_id)};}),
-    meta:[['Published',b.created_at?new Date(b.created_at).toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'}):''],['Period',custom?'Ads your team picked':'Ads running when it pulled them'],
+    meta:[['Published',b.created_at?new Date(b.created_at).toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric'}):''],['Period',custom?'Ads your team picked':'Ads running when it pulled them'],
       ['Agent','Ad Strategist'+(custom?', from your uploads':'')],['For','Paid social ads'],['On file',L.length>1?String(L.length):'']]});
   if(V110.view==='structure')return bar+nwBrStructure('<b>How every ads brief is built.</b> Each Ad Strategist run fills these sections. Run time is observed; what works is the agent’s reading until your own results say otherwise.',[
     ['Record and scope','When it was published, the ads it read, the agent and whether it is approved.'],
@@ -59331,6 +59333,165 @@ function v154AddDocGo(){
 }
 /*@@v154end*/
 </script>
+<style id="v155css">
+/* v155: the date as a chip, the kind in its colour, a status on what waits for a review, a clearer Back */
+.v155-date{display:inline-flex;align-items:center;font-size:12px;font-weight:600;line-height:1.3;padding:3px 9px;border-radius:7px;background:var(--nw-info-soft);color:var(--nw-info);white-space:nowrap}
+.nw-pill.v155-st{white-space:nowrap}
+.nw-pill.v155-new{background:var(--nw-info-soft);color:var(--nw-info)}
+.nw-pill.v155-under{background:#EFE7F7;color:#5B3B87}
+.nw-tag.v155-k{font-weight:650}
+.v155-k-brief{background:var(--nw-info-soft)!important;color:var(--nw-info)!important}
+.v155-k-ad{background:var(--nw-accent-soft)!important;color:var(--nw-accent-text)!important}
+.v155-k-draft{background:var(--nw-good-soft)!important;color:var(--nw-good)!important}
+.v155-k-reply{background:#EFE7F7!important;color:#5B3B87!important}
+.v155-k-lead{background:var(--nw-warn-soft)!important;color:var(--nw-warn)!important}
+.v155-k-comment{background:var(--nw-sunk)!important;color:var(--nw-ink-2)!important}
+.nw-row-side .v155-date,.nw-row-side .v155-st{align-self:center}
+.v154-qm .nw-pill.v155-st{font-size:11px;padding:2px 8px}
+.nw-back.on{background:var(--nw-accent-soft,#f6efdc);border-color:var(--nw-accent,#b38b2e);color:var(--nw-accent-text,#6b5216);font-weight:650;padding:6px 13px 6px 9px}
+.nw-back.on:hover{background:var(--nw-accent,#b38b2e);border-color:var(--nw-accent,#b38b2e);color:#fff}
+.nw-back span{max-width:200px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.nw-back span.v155-to{display:none}
+.nw-ask{flex:none;white-space:nowrap}
+#apLive{white-space:nowrap}
+@media (max-width:1439px){#apLive .v155-upd{display:none}}
+@media (min-width:1640px){.nw-back span.v155-to{display:inline}.nw-back span.v155-b{display:none}}
+@media (max-width:640px){.nw-row-side{flex-wrap:wrap}.nw-back.on{padding:6px 9px}}
+</style>
+<script id="v155js">
+/* ===================================================================
+   v155: dates the US way, said as a chip on the right of a row, the kind
+   of each thing in its own colour, and a status on what waits for a
+   person: New (its first day, nobody has opened it), Needs review,
+   Under review (someone on the team has opened it: who and when on
+   hover), Approved (briefs: who and when on hover). The top bar says
+   when the data was last read, in 12-hour form (in place, apSetStatus),
+   and Back names the page it goes back to.
+   =================================================================== */
+const V155={seen:null,at:0,p:null};
+const V155_KIND={brief:'brief',ad:'ad',draft:'draft',reply:'reply',lead:'lead',comment:'comment'};
+const V155_TONE={brief:'info',ad:'gold',draft:'good',reply:'soft',lead:'warn',comment:'soft',failed:'bad'};
+function v155T(v){const d=nwDate(v);return d?d.toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'}):'';}
+function v155Long(v){const d=nwDate(v);if(!d)return '';const o={weekday:'long',month:'long',day:'numeric'};if(d.getFullYear()!==new Date().getFullYear())o.year='numeric';return d.toLocaleDateString('en-US',o);}
+function v155DateChip(v){return v&&nwDate(v)?'<span class="v155-date" title="'+esc(v155Long(v)+', '+v155T(v))+'">'+esc(v155Long(v))+'</span>':'';}
+function v155Me(){let n='';try{n=whoAmI();}catch(e){}if(!n||n==='Team'){try{n=apCfMe();}catch(e){}}return String(n||'Someone').split('@')[0];}
+
+/* who has opened what, for the team (ai_settings review_seen {key:{by,at}}, the last 60 days) */
+function v155SeenLoad(force){
+  if(V155.p)return V155.p;
+  if(V155.seen&&!force&&Date.now()-V155.at<60e3)return Promise.resolve(V155.seen);
+  V155.p=apSb('ai_settings?select=value&key=eq.review_seen').then(function(r){V155.seen=v96Json(((r||[])[0]||{}).value,{})||{};V155.at=Date.now();return V155.seen;})
+    .catch(function(){V155.seen=V155.seen||{};return V155.seen;}).finally(function(){V155.p=null;});
+  return V155.p;
+}
+function v155Seen(key){
+  if(!key)return;
+  const S=V155.seen||{},me=v155Me(),was=S[key];
+  if(was&&was.by===me&&Date.now()-Date.parse(was.at)<6*36e5)return;   /* once in six hours is enough */
+  const v={by:me,at:new Date().toISOString()};
+  V155.seen=Object.assign({},S);V155.seen[key]=v;
+  return v104SetPatch('review_seen',function(cur){
+    const cut=Date.now()-60*864e5;Object.keys(cur).forEach(function(k){if(!(Date.parse((cur[k]||{}).at)>cut))delete cur[k];});
+    const add={};add[key]=v;return add;
+  }).then(function(next){V155.seen=next;V155.at=Date.now();return next;}).catch(function(e){console.warn('v155 seen',e);});
+}
+/* an item's status: Under review once someone has opened it, New on its first day, else Needs review */
+function v155Status(key,when){
+  const s=(V155.seen||{})[key];
+  if(s)return {k:'under',t:'Under review',title:'Opened by '+s.by+' on '+v155Long(s.at)+' at '+v155T(s.at)};
+  const t=Date.parse(when);
+  if(isFinite(t)&&Date.now()-t<864e5)return {k:'new',t:'New',title:'Came in '+v155Long(when)+'. Nobody has opened it yet.'};
+  return {k:'need',t:'Needs review',title:'Nobody has opened it yet.'};
+}
+function v155Pill(s){
+  const c=s.k==='new'?'v155-new':s.k==='under'?'v155-under':s.k==='ok'?'nw-pill-good':s.k==='bad'?'nw-pill-bad':'nw-pill-warn';
+  return '<span class="nw-pill v155-st '+c+'" title="'+esc(s.title||'')+'">'+esc(s.t)+'</span>';
+}
+/* what gets a status: everything waiting for a person, not a request that failed or a lead waiting on its next run */
+function v155Wants(x){return !!x&&x.kind!=='failed'&&!(x.kind==='lead'&&!x.approve);}
+/* the title and tags without the date (it goes on the right), the kind first and in its colour */
+function v155Tidy(x){
+  const y=Object.assign({},x),day=x.when?nwDay(x.when):'';
+  if(day){const suf=' · '+day;if(String(y.title||'').slice(-suf.length)===suf)y.title=y.title.slice(0,-suf.length);}
+  let tags=(x.tags||[]).filter(function(t){return t&&t[0]&&t[0]!==day;});
+  if(x.kind==='lead'&&x.approve&&tags[0]&&tags[0][0]==='Ready for review')tags=[['Lead']].concat(tags.slice(1));   /* the status says it */
+  if(tags[0]&&!tags[0][1]&&V155_KIND[x.kind])tags=[[tags[0][0],'v155K'+x.kind]].concat(tags.slice(1));
+  y.tags=tags;return y;
+}
+
+/* Approvals rows */
+(function(){
+  const _r=nwRowHtml;
+  nwRowHtml=function(x,selectable){
+    let h;
+    try{h=_r.call(this,v155Tidy(x),selectable);}catch(e){return _r.apply(this,arguments);}
+    try{
+      h=h.replace(/nw-tag nw-tag-v155K([a-z]+)"/,'nw-tag v155-k v155-k-$1"');
+      const add=v155DateChip(x.when)+(v155Wants(x)?v155Pill(v155Status(x.key,x.when)):'');
+      h=h.replace('<div class="nw-row-side">','<div class="nw-row-side">'+add);
+      if(!x.skipped&&x.review){const on='onclick="'+esc(x.review)+'"';if(h.indexOf(on)>=0)h=h.replace(on,'onclick="v155Seen('+esc(nwJs(x.key))+');'+esc(x.review)+'"');}
+    }catch(e){}
+    return h;
+  };
+})();
+/* Approvals and Today read who has opened what as they open */
+(function(){
+  ['home.approvals','home.today'].forEach(function(key){
+    const _p=NW_PAGES[key];if(!_p)return;
+    NW_PAGES[key]=function(m,again){
+      const r=_p.apply(this,arguments);
+      if(!again)v155SeenLoad(true).then(function(){try{if(nwOn(key))nwRepaint();}catch(e){}}).catch(function(){});
+      return r;
+    };
+  });
+})();
+/* Today's list: the kind in its colour and the status next to it */
+(function(){
+  if(typeof v154Approvals!=='function')return;
+  const _a=v154Approvals;
+  v154Approvals=function(){
+    const A=_a.apply(this,arguments),I=nwApprovalItems(),by={};I.forEach(function(x){by[x.key]=x;});
+    return A.map(function(a){
+      const x=by[a.key];if(!x)return a;
+      const y=v155Tidy(x),first=(y.tags[0]||[])[0]||'Approval',tone=V155_TONE[x.kind]||'gold';
+      const meta=a.meta.replace(/^<span class="v154-chip[^"]*">[^<]*<\/span>/,v154Chip(tone,first)+(v155Wants(x)?v155Pill(v155Status(x.key,x.when)):''));
+      return Object.assign({},a,{title:y.title,meta:meta,go:'v155Seen('+nwJs(a.key)+');'+a.go});
+    });
+  };
+})();
+/* a brief's record bar */
+nwBrPill=function(id){
+  const d=nwBrDec(id);
+  const who=function(d){return (d.author?' by '+String(d.author).split('@')[0]:'')+(d.created_at?' on '+v155Long(d.created_at):'');};
+  if(d&&d.action==='approved')return v155Pill({k:'ok',t:'Approved',title:'Approved'+who(d)});
+  if(d)return v155Pill({k:'bad',t:'Changes requested',title:'Changes requested'+who(d)});
+  const S=V155.seen||{},k=['brief:intel_tracker:'+id,'brief:ad_strategist:'+id].find(function(x){return S[x];});
+  return v155Pill(k?v155Status(k):{k:'need',t:'Needs review',title:'Nobody has opened it yet.'});
+};
+(function(){
+  const _b=nwBrBar;
+  nwBrBar=function(o){
+    try{
+      const key='brief:'+(o.agent||'intel_tracker')+':'+o.id;
+      if(!nwBrDec(o.id))setTimeout(function(){(V155.seen?Promise.resolve():v155SeenLoad()).then(function(){v155Seen(key);});},0);
+    }catch(e){}
+    return _b.apply(this,arguments);
+  };
+})();
+/* Back names where it goes */
+(function(){
+  if(typeof v143BackPaint!=='function')return;
+  const _p=v143BackPaint;
+  v143BackPaint=function(){
+    const r=_p.apply(this,arguments);
+    try{const b=document.getElementById('nwBack'),s=b&&b.querySelector('span');if(s){s.className='v155-b';s.textContent='Back';let t=b.querySelector('span.v155-to');if(!t){t=document.createElement('span');t.className='v155-to';t.setAttribute('aria-hidden','true');s.after(t);}t.textContent=b.classList.contains('on')?b.title:'Back';}}catch(e){}
+    return r;
+  };
+  try{v143BackPaint();}catch(e){}
+})();
+/*@@v155end*/
+</script>
+
 
 <script>
 /* ===================================================================
