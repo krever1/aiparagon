@@ -129,28 +129,25 @@ function tables(withLive) {
     await ctx.close();
   }
 
-  // 2. Deliverables: Engine 1 documents and call write-ups
+  // 2. Deliverables: the reports (v157: Catalyst's documents; call write-ups stay on Calls)
   {
     const { ctx, page } = await open('/dashboard/deliverables');
-    const rows = () => page.evaluate(() => [...document.querySelectorAll('#v115DlList .v115-dl-row')].map((r) => r.querySelector('.nw-row-title').textContent + ' | ' + r.querySelector('.nw-row-prev').textContent));
+    const rows = () => page.evaluate(() => [...document.querySelectorAll('#v115DlList .v115-dl-row')].map((r) => r.querySelector('.nw-row-title').textContent + ' | ' + r.querySelector('.v157-client').textContent));
     let r = await rows();
     const pdfs = await page.evaluate(() => [...document.querySelectorAll('#v115DlList a')].map((a) => a.getAttribute('href')));
     check('PDF links are only ever web addresses', pdfs.length > 0 && pdfs.every((h) => /^https?:\/\//.test(h)), JSON.stringify(pdfs));
-    check('every document made for a client: 6 from Engine 1 and 1 call write-up', r.length === 7 && r.filter((x) => /Pat QA|Robin Test/.test(x)).length === 6 && r.some((x) => /QA weekly sync/.test(x)), JSON.stringify(r));
-    check('the header counts them', /7\s*documents/.test(await txt(page, '#main .nw-stats')) && /6\s*from Catalyst/.test(await txt(page, '#main .nw-stats')), await txt(page, '#main .nw-stats'));
-    await page.click('#main .nw-seg button:has-text("Calls")'); await wait(page);
-    r = await rows();
-    check('the Calls filter shows the call write-up only', r.length === 1 && /QA weekly sync/.test(r[0]), JSON.stringify(r));
-    await page.click('#main .nw-seg button:has-text("All")'); await wait(page);
+    check('every report made for a client: 6 from Catalyst, no call write-up', r.length === 6 && r.filter((x) => /Pat QA|Robin Test/.test(x)).length === 6 && !r.some((x) => /QA weekly sync/.test(x)), JSON.stringify(r));
+    check('the header counts them', /6\s*reports/.test(await txt(page, '#main .nw-stats')) && /6\s*from Catalyst/.test(await txt(page, '#main .nw-stats')), await txt(page, '#main .nw-stats'));
+    check('there is no Calls filter', !(await page.$('#main .nw-seg button:has-text("Calls")')));
     await page.fill('#main .v115-q', 'robin'); await wait(page);
     r = await rows();
     check('search finds a lead by name and keeps the search box', r.length === 1 && /Robin Test/.test(r[0]) && (await page.evaluate(() => document.activeElement && document.activeElement.classList.contains('v115-q'))), JSON.stringify(r));
     await page.fill('#main .v115-q', ''); await wait(page);
-    await page.click('#v115DlList .v115-dl-row:has-text("QA weekly sync") button:has-text("Open")'); await wait(page, 900);
-    let s = await page.evaluate(() => ({ cur: apCurrentView(), sel: AP_FT.sel }));
-    check('a call write-up opens on Calls with that call picked', s.cur === 'calls' && s.sel === 'fathom-qa-1', JSON.stringify(s));
+    await page.click('#main .v157-note button:has-text("Calls")'); await wait(page, 900);
+    let s = await page.evaluate(() => ({ cur: apCurrentView() }));
+    check('the note sends call write-ups to Calls', s.cur === 'calls', JSON.stringify(s));
     await page.evaluate(() => apGo('deliverables')); await wait(page, 900);
-    await page.click('#v115DlList .v115-dl-row:has-text("Robin Test") button:has-text("Open")'); await wait(page, 1200);
+    await page.click('#v115DlList .v115-dl-row:has-text("Robin Test") button:has-text("Open file")'); await wait(page, 1200);
     s = await page.evaluate(() => ({ cur: apCurrentView(), view: state.view, lead: state.e1Lead }));
     check('an Engine 1 document opens the lead', s.cur === 'e1pipeline' && s.view === 'e1lead' && s.lead === FX.L2, JSON.stringify(s));
     await ctx.close();

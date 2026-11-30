@@ -57625,7 +57625,7 @@ async function v148Poll(){
     const leads=(v120Data().leads||[]);
     const rows=o.map(function(x){
       const d=apJson(x.data),l=leads.find(function(y){return v136Emails(y).map(v137Low).indexOf(v137Low(x.run_id))>=0;})||null;
-      return {key:'dl:'+x.id,src:'canvas',title:x.title||V148_DOC,kind:'Canvas · Meeting recap',status:d.status==='ready'?'ready':'draft',
+      return {key:'dl:'+x.id,src:'canvas',email:(l&&l.email)||x.run_id,title:x.title||V148_DOC,kind:'Canvas · Meeting recap',status:d.status==='ready'?'ready':'draft',   /* v157: email, for Open client folder */
         who:(l&&v148LeadName(l))||d.prospectName||x.run_id,org:(l&&l.company_name)||d.companyName||'',when:x.created_at,open:'v148Open('+nwJs(String(x.id))+')'};
     });
     D.rows=D.rows.filter(function(r){return r.src!=='canvas';}).concat(rows)
@@ -59698,6 +59698,177 @@ function v156Grips(){
 })();
 /*@@v156end*/
 </script>
+<style id="v157css">
+/* v157: Deliverables are the reports, each with its client up front; a call can be renamed in place and opens its client's folder */
+.v157-row .nw-row-title{font-size:15px}
+.v157-client{display:block;font-size:13.5px;font-weight:650;color:var(--nw-accent-text,#6b5216);margin-top:2px;overflow-wrap:anywhere}
+.v157-cat{display:inline-flex;align-items:center;font-size:12px;font-weight:650;padding:3px 9px;border-radius:7px;white-space:nowrap}
+.v157-cat.e1{background:var(--nw-info-soft);color:var(--nw-info)}
+.v157-cat.canvas{background:var(--nw-good-soft);color:var(--nw-good)}
+.v157-row .nw-row-meta{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:6px}
+.v157-note{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.v157-note button{all:unset;cursor:pointer;color:var(--nw-ink);font-weight:650;text-decoration:underline;text-underline-offset:3px}
+@media (max-width:640px){.v157-row .nw-row-side{flex-wrap:wrap}}
+.v157-ren{all:unset;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;width:26px;height:26px;border-radius:7px;color:var(--muted);vertical-align:middle;margin-left:6px}
+.v157-ren:hover,.v157-ren:focus-visible{background:var(--cream);color:var(--navy)}
+.v157-ren:focus-visible{outline:2px solid var(--gold);outline-offset:1px}
+.v157-rbox{display:grid;gap:8px;margin:2px 0 6px}
+.v157-rbox input{font:inherit;font-size:1.05rem;font-weight:700;padding:8px 10px;border:1px solid var(--gold);border-radius:9px;background:#fff;color:var(--ink);width:100%;box-sizing:border-box}
+.v157-rrow{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.v157-sug{all:unset;cursor:pointer;font-size:.8rem;color:var(--navy);background:var(--cream);border-radius:99px;padding:4px 11px;overflow-wrap:anywhere}
+.v157-sug:hover{background:var(--gold-soft)}
+.v157-rmsg{font-size:.78rem;color:var(--bad)}
+</style>
+<script id="v157js">
+/* ===================================================================
+   v157 (Erica's notes of Nov 29, Canvas and Calls):
+   - Deliverables lists the reports only: Catalyst's documents and the
+     recaps for clients. Call write-ups stay on Calls, in each client's
+     folder. Each row: the deliverable, then the client in bold, then its
+     category and date as coloured chips; Open file, and Open client folder
+     (the client's Files tab).
+   - Calls: ✎ next to a call's title renames it in place, with a suggested
+     name (the meeting, the client, the date). Open client folder opens the
+     client's folder: its lead's Files tab (Calls view), else the Calls
+     list filtered to its folder.
+   =================================================================== */
+const V157={};
+function v157Email(r){if(r.email)return r.email;const m=/^e1:(.+):[a-z_]+$/.exec(r.key||'');return m?m[1]:'';}
+function v157Folder(email){
+  if(!email)return;
+  RD.aptab=RD.aptab||{};RD.aptab['e1lead:'+email]='files';
+  try{if(typeof nwModalClose==='function')nwModalClose();}catch(e){}
+  apOpenLead60(email);
+}
+(function(){
+  const _l=v115DlLoad;
+  v115DlLoad=async function(force){
+    const D=await _l.apply(this,arguments);
+    if(D&&D.rows)D.rows=D.rows.filter(function(r){return r.src!=='call';});
+    return D;
+  };
+  const _r=v115DlRows;
+  v115DlRows=function(){if(V115.dl.f==='call')V115.dl.f='all';return _r.apply(this,arguments).filter(function(r){return r.src!=='call';});};
+})();
+v115DlRow=function(r){
+  const email=v157Email(r),cat=r.src==='canvas'?'canvas':'e1';
+  const status=r.src!=='canvas'?'':r.running?'<span class="v148-pill is-run">Writing…</span>':'<span class="v148-pill'+(r.status==='ready'?' is-ok':'')+'">'+(r.status==='ready'?'Ready for the client':'Draft · check before sending')+'</span>';
+  const client=[r.who,r.org].filter(Boolean).join(' · ');
+  return '<div class="nw-row v115-dl-row v157-row'+(r.src==='canvas'?' v148-row':'')+'"><span class="nw-row-ic">'+nwIc(r.src==='canvas'?'file':'users',19)+'</span>'+
+    '<div class="nw-row-main"><b class="nw-row-title">'+esc(r.title)+'</b>'+(client?'<span class="v157-client">'+esc(client)+'</span>':'')+
+      '<span class="nw-row-meta"><span class="v157-cat '+cat+'">'+esc(r.kind)+'</span>'+status+(r.when&&!r.running?v155DateChip(r.when):'')+'</span></div>'+
+    '<div class="nw-row-side">'+(r.running?'':
+      (r.url?'<a class="nw-btn nw-btn-ghost nw-btn-sm" href="'+esc(r.url)+'" target="_blank" rel="noopener" title="The PDF or Google Doc">'+nwIc('file',15)+'PDF</a>':'')+
+      '<button type="button" class="nw-btn nw-btn-sm" onclick="'+esc(r.open)+'">'+nwIc('arrowR',15)+'Open file</button>'+
+      (email?'<button type="button" class="nw-btn nw-btn-ghost nw-btn-sm" onclick="v157Folder('+esc(nwJs(email))+')" title="'+esc('Everything for '+(r.who||'this client'))+'">'+nwIc('folder',15)+'Open client folder</button>':''))+
+    '</div></div>';
+};
+v115DlHtml=function(){
+  const D=V115.dl,R=D.rows||[],run=v148Running();
+  if(D.f==='call')D.f='all';
+  const n1=R.filter(function(r){return r.src==='e1';}).length,n3=R.filter(function(r){return r.src==='canvas';}).length+run.length;
+  const head=nwHead({eyebrow:'Canvas · Client deliverables',title:'Deliverables',
+    status:D.rows?[[D.err?'bad':'good',D.err?(R.length?'Some could not load: ':'Could not load: ')+D.err:nwPlural(R.length,'report')]].concat(run.length?[['info',nwPlural(run.length,'recap')+' being written']]:[]):[['info','Loading']],
+    actions:'<button type="button" class="nw-btn nw-btn-primary" onclick="v148Make()">'+nwIc('plus',15)+'Make a deliverable</button>',
+    caps:[['file','Meeting recaps for your clients'],['users','Catalyst documents for each client']],
+    stats:D.rows?[nwStat(R.length+run.length,'reports',"v115DlF('all')"),nwStat(n3,'for clients',"v115DlF('canvas')"),nwStat(n1,'from Catalyst',"v115DlF('e1')")]:[]});
+  const tabs=[['all','All',R.length+run.length],['canvas','For clients',n3],['e1','Catalyst',n1]];
+  return '<div class="nw-content v115-dl">'+head+
+    '<div class="nw-toolbar"><div class="nw-seg" role="tablist" aria-label="Show">'+tabs.map(function(t){
+      return '<button type="button" role="tab" aria-selected="'+(D.f===t[0])+'" onclick="v115DlF(\''+t[0]+'\')">'+esc(t[1])+' <span class="nw-faint">'+t[2]+'</span></button>';}).join('')+'</div>'+
+      '<input type="search" class="nw-input v115-q" placeholder="Search reports or clients" aria-label="Search reports" value="'+esc(D.q)+'" oninput="v115DlQ(this.value)"></div>'+
+    '<div id="v115DlList">'+(D.rows?v115DlListHtml():'<div class="nw-card"><p class="nw-faint">Loading reports…</p></div>')+'</div>'+
+    '<p class="nw-faint nw-small v115-note v157-note">'+nwIc('info',14)+'Reports only. Call write-ups are on <button type="button" onclick="apGo(\'calls\')">Calls</button>, filed in each client’s folder.</p>'+
+  '</div>';
+};
+
+/* ---------- Calls: rename in place, and the client's folder ---------- */
+function v157CallName(c){
+  const id=String(c.id),t=apCmType(c),type=t?v121MtL(t):'Meeting';
+  let who='';try{who=v121Folder(id);}catch(e){}
+  if(!who||who===V121_IN||who===V121_NONE){
+    const g=(typeof v121People==='function'?v121People(id):[]).map(function(p){return String(p.name||'').split(' ')[0];}).filter(Boolean);
+    who=g.length>2?g.slice(0,2).join(', ')+' and others':g.join(' and ');
+  }
+  const d=nwDate(c.start||c.created_at||c.recording_start_time);
+  return [type,who,d?d.toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric'}):''].filter(Boolean).join(' · ');
+}
+function v157LeadOf(id){
+  const m=apCm(id)||{};
+  if(m.lead_email)return m.lead_email;
+  try{const x=v144Match(id);if(x&&x.lead)return x.lead.email;}catch(e){}
+  return '';
+}
+function v157CallFolder(id){
+  id=String(id);const em=v157LeadOf(id);
+  if(em){
+    RD.aptab=RD.aptab||{};RD.aptab['e1lead:'+em]='files';apOpenLead60(em);
+    v96Wait(function(){return document.querySelector('#main .v145-wsn');},60,150).then(function(ok){if(ok)try{v145WsSet('view','calls');}catch(e){}});
+    return;
+  }
+  let f='';try{f=v121Folder(id);}catch(e){}
+  if(!f)return nwToast('This call is not in a client’s folder yet. Set one in its details.');
+  AP_FT.cx=Object.assign({folder:'',type:'',tag:''},AP_FT.cx||{},{folder:f});
+  apCxFiltersRefresh();
+  const cl=document.querySelector('.ap-calls'),h=cl&&(cl.closest('.ap-tphost')||cl.parentElement);if(h)apCallsRows(h);
+  nwToast('Showing the calls in '+f+'.');
+}
+function v157CallDecorate(d,c){
+  if(!d||!c)return;
+  const h2=d.querySelector('.ap-call-d h2');
+  if(h2&&!h2.querySelector('.v157-ren')){
+    h2.insertAdjacentHTML('beforeend','<button type="button" class="v157-ren" onclick="v157RenOn('+esc(nwJs(String(c.id)))+')" title="Rename this call" aria-label="Rename this call">'+nwIc('pen',15)+'</button>');
+  }
+  const acts=d.querySelector('.ap-call-acts');
+  if(acts&&!acts.querySelector('.v157-fold')){
+    const em=v157LeadOf(c.id);
+    acts.insertAdjacentHTML('beforeend','<button class="rd-btn sm v157-fold" onclick="v157CallFolder('+esc(nwJs(String(c.id)))+')" title="'+esc(em?'The client’s folder, with all their calls and files':'The other calls in its folder')+'">'+nwIc('folder',14)+' Open client folder</button>');
+  }
+}
+(function(){
+  const _cd=apCallDetail;
+  apCallDetail=function(d,c){const r=_cd.apply(this,arguments);try{v157CallDecorate(d,c);}catch(e){}return r;};
+  const _rp=apCxRepaint;
+  apCxRepaint=function(id){
+    const r=_rp.apply(this,arguments);
+    try{const c=apFtCall(String(id));document.querySelectorAll('.ap-calls .detail').forEach(function(d){if(d.dataset.id===String(id))v157CallDecorate(d,c);});}catch(e){}
+    return r;
+  };
+})();
+function v157RenOn(id){
+  id=String(id);const c=apFtCall(id);if(!c)return;
+  const d=[...document.querySelectorAll('.ap-calls .detail')].find(function(x){return x.dataset.id===id;});
+  const h2=d&&d.querySelector('.ap-call-d h2');if(!h2)return;
+  const sug=v157CallName(c),m=apCm(id)||{};
+  const box=document.createElement('div');box.className='v157-rbox';
+  box.innerHTML='<input id="v157Rin" maxlength="200" aria-label="Call name" value="'+esc(m.title||c.title||'')+'" placeholder="'+esc(c._ftTitle||'')+'">'+
+    '<div class="v157-rrow">'+(sug&&sug!==c.title?'<button type="button" class="v157-sug" onclick="document.getElementById(\'v157Rin\').value=this.dataset.v;document.getElementById(\'v157Rin\').focus()" data-v="'+esc(sug)+'">Use: '+esc(sug)+'</button>':'')+
+      '<span class="nw-grow"></span><button type="button" class="rd-btn sm" onclick="apCxRepaint('+esc(nwJs(id))+')">Cancel</button>'+
+      '<button type="button" class="rd-btn sm pri" id="v157Rsave" onclick="v157RenSave('+esc(nwJs(id))+')">Save name</button></div>'+
+    '<div class="v157-rmsg" id="v157Rmsg" role="status" aria-live="polite"></div>'+
+    '<p class="ap-cx-hint" style="margin:0">For the whole team, here only. Fathom keeps its own title. Leave it empty to go back to Fathom’s.</p>';
+  h2.replaceWith(box);
+  const inp=box.querySelector('input');inp.focus();inp.select();
+  inp.addEventListener('keydown',function(e){if(e.key==='Enter'){e.preventDefault();v157RenSave(id);}else if(e.key==='Escape'){e.preventDefault();e.stopPropagation();v157RenBack(id);}});
+}
+function v157RenBack(id){
+  const c=apFtCall(String(id));
+  const d=[...document.querySelectorAll('.ap-calls .detail')].find(function(x){return x.dataset.id===String(id);});
+  const box=d&&d.querySelector('.v157-rbox');
+  if(box&&c){const h=document.createElement('h2');h.innerHTML=esc(c.title)+(c.external?'<span class="ap-call-chip ext">Client</span>':'');box.replaceWith(h);v157CallDecorate(d,c);}
+}
+async function v157RenSave(id){
+  id=String(id);const inp=document.getElementById('v157Rin'),btn=document.getElementById('v157Rsave'),msg=document.getElementById('v157Rmsg');if(!inp)return;
+  const t=inp.value.replace(/\s+/g,' ').trim().slice(0,200);
+  btn.disabled=true;inp.disabled=true;
+  try{await apCxSaveMeta(id,{title:t||null});}
+  catch(e){btn.disabled=false;inp.disabled=false;if(msg)msg.textContent='Could not save: '+((e&&e.message)||e);return;}
+  v157RenBack(id);apCxRepaint(id);try{apCxFiltersRefresh();}catch(e){}
+  nwToast(t?'Renamed to '+t+'.':'Back to Fathom’s title.');
+}
+/*@@v157end*/
+</script>
+
 
 
 
