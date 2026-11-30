@@ -87,8 +87,9 @@ function tables() {
     check('the Replies list shows the newest reply, with the three older ones in their box', (t.match(/Reply to /g) || []).length === 1 && /Older than a week\s*3/.test(t), t.slice(0, 400));
     await ctx.close();
     const o = await open('/dashboard/today');
-    const tt = await txt(o.page, '#main');
-    check('Today counts the same one reply', /\b1 reply\b/.test(tt), tt.slice(0, 300));
+    /* v154: Today's list holds what Approvals lists, so the same one reply (the three older ones left out) */
+    const n = await o.page.evaluate(() => v154Queue().approvals.filter((a) => /^reply/.test(a.key)).length);
+    check('Today counts the same one reply', n === 1, String(n));
     await o.ctx.close();
   }
 

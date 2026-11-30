@@ -119,7 +119,7 @@ function tables() {
   {
     const { ctx, page } = await open('/dashboard/today');
     const t = await txt(page, '#main');
-    check('Today offers Run Catalyst for a lead', /Run Catalyst for a lead/.test(t) && !ENGINE.test(t), (t.match(/.{0,60}engine [123].{0,40}/i) || [t.slice(0, 200)])[0]);
+    check('Today offers Run a new lead (v154)', /Run a new lead/.test(t) && !ENGINE.test(t), (t.match(/.{0,60}engine [123].{0,40}/i) || [t.slice(0, 200)])[0]);
     await ctx.close();
   }
   {

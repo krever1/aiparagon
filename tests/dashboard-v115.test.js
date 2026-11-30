@@ -90,15 +90,14 @@ function tables(withLive) {
     check('only the product you are in is open, and there is no engine switcher', s.open.join() === 'touch' && !(await page.$('#nwEng')) && !(await page.$('#nwMenu')), JSON.stringify(s));
     const widths = await page.evaluate(() => [...document.querySelectorAll('#nwNav .nw-prod-btn small')].map((e) => e.scrollWidth <= e.clientWidth + 1));
     check('no product description is cut off', widths.every(Boolean), JSON.stringify(widths));
-    const cards = await page.evaluate(() => [...document.querySelectorAll('#main .nw-widgets > section .nw-kicker:first-child')].map((k) => k.textContent));
-    check('Today has Needs you, Quick start, Your workspace, Recent runs and Latest sign-ups', ['Needs you', 'Quick start', 'Your workspace', 'Recent runs', 'Latest sign-ups'].every((k) => cards.includes(k)), JSON.stringify(cards));
-    const quick = await page.evaluate(() => [...document.querySelectorAll('#main .nw-quick button b')].map((b) => b.textContent));
-    check('quick starts reach both engines and the landing pages', JSON.stringify(quick) === JSON.stringify(['Run Catalyst for a lead', 'Make an ad campaign', 'Turn content into a post', 'Put a landing page live']), JSON.stringify(quick));
-    const chips = await page.evaluate(() => [...document.querySelectorAll('#main .v115-prod')].map((p) => p.querySelector('b').textContent + ':' + p.querySelectorAll('.v115-prod-l button').length));
-    check('Your workspace lists each product with its pages', JSON.stringify(chips) === JSON.stringify(['Touchpoint:3', 'Catalyst:4', 'Canvas:1', 'Pipeline:9', 'Atlas:4']), JSON.stringify(chips));
-    await page.click('#main .v115-prod:nth-child(4) .v115-prod-l button:has-text("Landing pages")'); await wait(page, 700);
+    // v154: Today is Erica's homepage: needs your attention, the latest updates, quick start, pipeline changes and the agents' runs
+    const cards = await page.evaluate(() => [...document.querySelectorAll('#main .v154-card')].map((k) => (k.querySelector('h2') || k.querySelector('.nw-kicker') || {}).textContent || ''));
+    check('Today has Needs your attention, Latest updates, Quick start, Pipeline changes and Recent agent runs', ['Needs your attention', 'Latest updates', 'Quick start', 'Pipeline changes', 'Recent agent runs'].every((k) => cards.some((c) => c.indexOf(k) === 0)), JSON.stringify(cards));
+    const quick = await page.evaluate(() => [...document.querySelectorAll('#main .v154-quick button b')].map((b) => b.textContent));
+    check('quick starts reach a new lead, a deliverable, a campaign and a client document', JSON.stringify(quick) === JSON.stringify(['Run a new lead', 'Run a deliverable', 'Make an ad campaign', 'Add a client document']), JSON.stringify(quick));
+    await page.evaluate(() => apGo('e3landing')); await wait(page, 700);
     s = await st(page);
-    check('a page chip on Today opens it, with its product open', s.cur === 'e3landing' && s.path === '/dashboard/landing-pages' && s.open.join() === 'pipe' && s.crumb === 'Pipeline Landing pages', JSON.stringify(s));
+    check('Landing pages opens with its product open', s.cur === 'e3landing' && s.path === '/dashboard/landing-pages' && s.open.join() === 'pipe' && s.crumb === 'Pipeline Landing pages', JSON.stringify(s));
     // G then a letter
     await page.click('#main h1'); await page.keyboard.press('g'); await page.keyboard.press('o'); await wait(page, 600);
     s = await st(page);
@@ -262,9 +261,9 @@ function tables(withLive) {
     await page.keyboard.press('Escape');
     // Today's latest sign-ups
     await page.evaluate(() => apGo('today')); await wait(page, 1500);
-    // only the Latest sign-ups card: Needs you can list the new lead too, once older items age out of it
-    const ls = await page.evaluate(() => { const k = [...document.querySelectorAll('#main .nw-widgets > section')].find((s) => /Latest sign-ups/i.test(s.innerText));
-      return k ? [...k.querySelectorAll('.nw-mini-row')].map((r) => r.innerText.replace(/\s+/g, ' ')).filter((x) => /Jamie|Alex|Robin Direct/.test(x)) : []; });
+    // v154: sign-ups are in the latest updates
+    await page.evaluate(() => { V154.feedCat = 'signups'; V154.feedAll = true; v154Paint(); }); await wait(page, 300);
+    const ls = await page.evaluate(() => [...document.querySelectorAll('#v154Feed .v154-fr')].map((r) => r.innerText.replace(/\s+/g, ' ')).filter((x) => /Jamie|Alex|Robin Direct/.test(x)));
     check('Today shows the latest sign-ups', ls.length === 3 && /Jamie Sample/.test(ls[0]), JSON.stringify(ls));
     await ctx.close();
   }
