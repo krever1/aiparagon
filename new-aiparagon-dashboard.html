@@ -15901,10 +15901,10 @@ async function submitE1Run(){
   const btn = document.getElementById("rGo"), msg = document.getElementById("rMsg");
   const email = v("rEmail");
   if(!email){ msg.textContent = "Email is required — it's the run ID across the pipeline."; return; }
-  if(entry==="full" && (v("rTranscript") || _e1RunFileText)){
-    if(!confirm("You added a transcript/document, but 'Prospect research' is selected \u2014 the prospect brief works from the lead's details only. Write it anyway and leave the material out?\n\nTip: pick 'Discovery consultation' or 'Assessment' at the top of this form to use your material.")) { msg.textContent="Pick a start option at the top of the form."; return; }
-  }
-  if(entry!=="full" && !v("rTranscript") && !_e1RunFileText){
+  /* v159: the prospect brief takes material too (its agent reads the whole request), and the stage's inputs are asked for */
+  const v159x = (typeof v159FormCollect==="function") ? v159FormCollect() : {ok:true,text:""};
+  if(!v159x.ok){ msg.textContent = v159x.msg; return; }
+  if(entry!=="full" && !v("rTranscript") && !_e1RunFileText && !v159x.text){
     msg.textContent = "Add a transcript or document — Catalyst works from it for this stage."; return;
   }
   const base = { firstName:v("rFirst"), lastName:v("rLast"), prospectName:(v("rFirst")+" "+v("rLast")).trim(),
@@ -15914,7 +15914,9 @@ async function submitE1Run(){
   const url  = entry==="full" ? E1_FULL_RUN_WEBHOOK : E1_CUSTOM_RUN_WEBHOOK;
   /* v136: only the stage the client is at runs */
   const stage = entry==="full" ? "research" : entry==="interview_script" ? "consultation" : "assessment";
-  const body = entry==="full" ? { ...base, only:true, stage } : { ...base, entry, transcript:v("rTranscript"), extraDoc:_e1RunFileText, only:true, stage };
+  const v159mat = [v159x.text, v("rTranscript"), _e1RunFileText].filter(Boolean).join("\n\n");
+  const body = entry==="full" ? { ...base, only:true, stage, ...(v159mat ? { teamInputs: ("What the AI Paragon team added for this run (their notes, not the prospect\u2019s own words):\n" + v159mat).slice(0,24000) } : {}) }
+    : { ...base, entry, transcript:[v159x.text ? "INPUTS FOR THIS RUN\n"+v159x.text : "", v("rTranscript")].filter(Boolean).join("\n\n"), extraDoc:_e1RunFileText, only:true, stage };
   btn.disabled = true; msg.textContent = "Starting run…";
   try{
     const res = await fetch(url, { method:"POST", headers:{"Content-Type":"application/json"}, body: JSON.stringify(body) });
@@ -60057,6 +60059,376 @@ function v158PostTrail(i){
 })();
 /*@@v158end*/
 </script>
+<style id="v159css">
+/* v159: inputs, the output template and the trigger in a stage's and a meeting type's setup; the run asks for the inputs */
+.v159-box{border:1px solid var(--nw-line,#e3e1da);border-radius:12px;padding:12px 14px;margin:4px 0 12px;background:var(--nw-panel,#fff)}
+.v159-box>b{display:block;font-size:13px;color:var(--nw-ink,#1d2433)}
+.v159-box>small{display:block;font-size:12px;color:var(--nw-ink-3,#6b7280);margin:2px 0 8px;line-height:1.45}
+.v159-ir{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:6px 0;border-top:1px solid var(--nw-line,#eee)}
+.v159-ir:first-child{border-top:0}
+.v159-ir .nw-input{flex:1 1 200px;min-width:0}
+.v159-ir label{display:inline-flex;align-items:center;gap:5px;font-size:12.5px;white-space:nowrap}
+.v159-att{font-size:12.5px;display:inline-flex;align-items:center;gap:6px;min-width:0}
+.v159-att a{color:var(--nw-ink,#1d2433);font-weight:600;max-width:180px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.v159-att input[type=file]{display:none}
+.v159-att .nw-link{cursor:pointer}
+.v159-add{margin-top:6px}
+.v159-st{font-size:12.5px;color:var(--nw-ink-3,#6b7280);margin:6px 0 0}
+.v159-st.err{color:var(--nw-bad,#b42318)}
+.v159-st.ok{color:var(--nw-good,#1f7a4d)}
+.v159-tplrow{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.v159-tplrow .v145-fix{margin:0}
+.v159-q{border:1px solid var(--nw-line,#e3e1da);border-radius:12px;padding:10px 12px;margin:0 0 12px;background:var(--nw-sunk,#f6f5f1)}
+.v159-q>b{display:block;font-size:13.5px;margin-bottom:2px}
+.v159-q>small{display:block;font-size:12px;color:var(--nw-ink-3,#6b7280);margin-bottom:6px}
+.v159-qr{padding:6px 0;border-top:1px solid var(--nw-line,#e8e6df)}
+.v159-qr:first-of-type{border-top:0}
+.v159-qh{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.v159-qh label{display:inline-flex;align-items:center;gap:7px;font-size:13.5px;font-weight:600;cursor:pointer}
+.v159-qh label input{width:16px;height:16px}
+.v159-req{font-size:11px;font-weight:700;color:var(--nw-warn,#9a5b00);background:var(--nw-warn-soft,#fdf1dc);border-radius:6px;padding:1px 7px}
+.v159-qh .nw-grow{flex:1}
+.v159-qb{margin:6px 0 2px 23px;display:grid;gap:6px}
+.v159-qb textarea{min-height:64px}
+.v159-qb[hidden]{display:none}
+</style>
+<script id="v159js">
+/* ===================================================================
+   v159 (Erica's notes of Nov 29, Catalyst): what goes into a run, and
+   what comes out, set up per stage and per meeting type.
+   - Inputs: each one named, Required or not, with an example file to
+     attach (Storage guide-files catalyst/inputs/). Kept on the stage
+     (catalyst_client_stages items[k].inputx) and on the meeting type
+     (catalyst_meeting_types items[k].inputx) as [{id,name,req,file}];
+     the stage's inputs text stays in step (names), as v145 reads it.
+   - Output template: a built-in stage's or meeting type's template
+     document is uploaded here (it goes on Atlas › Templates under the
+     stage, which is what Catalyst reads); a stage or meeting type of the
+     team's own fills its sections from a document's headings.
+   - Trigger (items[k].trigger): ask (when a client moves here, ask to run
+     it; the usual) or hand (moving a client here only moves it; it runs
+     when someone presses Run).
+   - The run question and New run ask for the inputs: a checklist, each
+     with a box to paste it or add a file; Required ones hold the run back.
+     What is added goes in the run's notes ("INPUTS FOR THIS RUN"); for the
+     prospect brief, whose agent reads the whole request, as teamInputs.
+   =================================================================== */
+const V159={ed:null,edKind:'',edKey:'',extra:null,research:'',q:null};
+const V159_TRIG={ask:'Ask to run it when a client moves into this stage (the usual)',hand:'Only when someone presses Run (moving a client here only moves it)'};
+function v159Id(){return 'in'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);}
+function v159Parse(t){return String(t||'').split(/[\n,;]+/).map(function(x){return x.trim();}).filter(Boolean).slice(0,14).map(function(n){return {id:v159Id(),name:n.slice(0,80),req:false,file:null};});}
+function v159Clean(list){
+  const seen={};
+  return (Array.isArray(list)?list:[]).map(function(x){return {id:String(x&&x.id||v159Id()),name:String(x&&x.name||'').replace(/\s+/g,' ').trim().slice(0,80),req:!!(x&&x.req),
+    file:x&&x.file&&/^https?:\/\//.test(String(x.file.url||''))?{name:String(x.file.name||'Example').slice(0,120),url:String(x.file.url),path:String(x.file.path||'')}:null};})
+    .filter(function(x){const k=x.name.toLowerCase();if(!x.name||seen[k])return false;seen[k]=1;return true;}).slice(0,14);
+}
+function v159StageRaw(k){return (((V145.cs||{}).items||{})[k])||{};}
+function v159TypeRaw(k){return (((V145.mt||{}).items||{})[k])||{};}
+function v159TypeOf(k){const b=v145Base(k);return b?k:(v159StageRaw(k).type||'');}
+/* the inputs a stage's run asks for: its own, then its meeting type's */
+function v159Ins(k){
+  const s=v159StageRaw(k),own=Array.isArray(s.inputx)?v159Clean(s.inputx):v159Parse(s.inputs);
+  const tk=v159TypeOf(k),t=tk?v159TypeRaw(tk):{},ty=tk&&tk!==k?v159Clean(t.inputx):(tk===k&&Array.isArray(t.inputx)?v159Clean(t.inputx):[]);
+  return v159Clean(own.concat(ty));
+}
+function v159Trigger(k){return v159StageRaw(k).trigger==='hand'?'hand':'ask';}
+
+/* ---------- the inputs editor (a stage's or a meeting type's setup) ---------- */
+function v159EdHtml(){
+  const L=V159.ed||[];
+  return '<div id="v159InsL">'+(L.length?L.map(function(x,i){
+    return '<div class="v159-ir" data-i="'+i+'"><input class="nw-input" maxlength="80" aria-label="Input name" placeholder="e.g. Their last email" value="'+esc(x.name)+'" oninput="V159.ed['+i+'].name=this.value">'+
+      '<label><input type="checkbox"'+(x.req?' checked':'')+' onchange="V159.ed['+i+'].req=this.checked"> Required</label>'+
+      '<span class="v159-att">'+(x.file?nwIc('file',14)+'<a href="'+esc(x.file.url)+'" target="_blank" rel="noopener" title="'+esc(x.file.name)+'">'+esc(x.file.name)+'</a><button type="button" class="nw-link" onclick="V159.ed['+i+'].file=null;v159EdPaint()">Remove</button>'
+        :'<label class="nw-link">'+nwIc('upload',14)+'Attach an example<input type="file" onchange="v159Attach('+i+',this)"></label>')+'</span>'+
+      '<button type="button" class="nw-icon-btn" aria-label="'+esc('Remove '+(x.name||'this input'))+'" onclick="V159.ed.splice('+i+',1);v159EdPaint()">✕</button></div>';}).join('')
+    :'<p class="v159-st">No inputs yet.</p>')+'</div>'+
+    '<button type="button" class="nw-btn nw-btn-ghost nw-btn-sm v159-add" onclick="(V159.ed=V159.ed||[]).push({id:v159Id(),name:\'\',req:false,file:null});v159EdPaint(true)">'+nwIc('plus',14)+'Add an input</button>'+
+    '<p class="v159-st" id="v159EdMsg" role="status" aria-live="polite"></p>';
+}
+function v159EdPaint(focusLast){
+  const b=document.getElementById('v159InsBox');if(!b)return;
+  b.querySelector('.v159-ed').innerHTML=v159EdHtml();
+  if(focusLast){const i=b.querySelectorAll('.v159-ir input.nw-input');if(i.length)i[i.length-1].focus();}
+}
+function v159Say(id,t,cls){const m=document.getElementById(id);if(m){m.textContent=t;m.className='v159-st'+(cls?' '+cls:'');}}
+async function v159Attach(i,inp){
+  const f=inp.files&&inp.files[0];if(!f||!V159.ed||!V159.ed[i])return;
+  if(f.size>25*1024*1024)return v159Say('v159EdMsg','Keep the example under 25 MB.','err');
+  v159Say('v159EdMsg','Uploading '+f.name+'…');
+  try{
+    const path='catalyst/inputs/'+Date.now()+'-'+String(f.name).replace(/[^\w.\-]+/g,'_');
+    const url=await v132Store(path,f,f.type);
+    V159.ed[i].file={name:f.name,url:url,path:path};v159EdPaint();v159Say('v159EdMsg','Attached. Save to keep it.','ok');
+  }catch(e){v159Say('v159EdMsg','Could not upload it: '+((e&&e.message)||e),'err');}
+}
+function v159EdBox(help){
+  return '<div class="v159-box" id="v159InsBox"><b>Inputs</b><small>'+esc(help)+'</small><div class="v159-ed">'+v159EdHtml()+'</div></div>';
+}
+
+/* ---------- the output template ---------- */
+function v159TplKind(k){const t=typeof V137_TPL!=='undefined'&&V137_TPL[k];return t&&t.kind||'';}
+function v159TplBox(k,custom,secsId){
+  const kind=custom?'':v159TplKind(k),use=kind&&typeof v132InUse==='function'?v132InUse(kind):null;
+  if(kind)return '<div class="v159-box" id="v159TplBox"><b>Output template document</b><small>What it writes follows this document’s sections and tone. Catalyst reads it from Atlas › Templates, where it is filed under this stage.</small>'+
+    '<div class="v159-tplrow"><span class="v145-fix">'+(use?nwIc('file',14)+' '+esc(use.file_name):'None yet')+'</span>'+
+    '<label class="nw-btn nw-btn-ghost nw-btn-sm">'+nwIc('upload',14)+(use?'Upload a new one':'Upload one')+'<input type="file" hidden accept=".docx,.pdf,.txt,.md" onchange="v159TplUp(\''+esc(kind)+'\',this)"></label></div>'+
+    '<p class="v159-st" id="v159TplMsg" role="status" aria-live="polite"></p></div>';
+  return '<div class="v159-tplrow" id="v159TplBox"><label class="nw-btn nw-btn-ghost nw-btn-sm">'+nwIc('upload',14)+'Fill it from a document<input type="file" hidden accept=".docx,.pdf,.txt,.md" onchange="v159TplFill(\''+esc(secsId)+'\',this)"></label>'+
+    '<span class="v159-st" id="v159TplMsg" role="status" aria-live="polite">Its headings become the sections.</span></div>';
+}
+async function v159ReadFile(f){
+  const ext=String((String(f.name).match(/\.([a-z0-9]+)$/i)||[])[1]||'').toLowerCase();
+  if(ext==='docx')return v132ReadDocx(f);
+  if(ext==='pdf')return v132ReadPdf(f);
+  if(/^(txt|md|markdown|csv)$/.test(ext))return v132ReadText(await f.text());
+  throw new Error('Use a Word file (.docx), a PDF or a text file.');
+}
+async function v159TplFill(secsId,inp){
+  const f=inp.files&&inp.files[0];if(!f)return;
+  v159Say('v159TplMsg','Reading '+f.name+'…');
+  try{
+    const r=await v159ReadFile(f),secs=(r.sections||[]).map(function(s){return String(s.title||'').trim();}).filter(Boolean).slice(0,14);
+    if(!secs.length)throw new Error('No headings were found in it. Type the sections, one per line.');
+    const box=document.getElementById(secsId);if(box)box.value=secs.join('\n');
+    v159Say('v159TplMsg',nwPlural(secs.length,'section')+' from '+f.name+'. Save to keep them.','ok');
+  }catch(e){v159Say('v159TplMsg',(e&&e.message)||String(e),'err');}
+  inp.value='';
+}
+async function v159TplUp(kind,inp){
+  const f=inp.files&&inp.files[0];if(!f)return;
+  v159Say('v159TplMsg','Reading and saving '+f.name+'…');
+  const before=(V132.src||[]).map(function(x){return x.id;});
+  try{
+    await v132AddOne(f,kind);
+    const p=(V132.pend||[]).find(function(x){return x.file_name===f.name&&x.state==='err';});
+    if(p){V132.pend=V132.pend.filter(function(x){return x!==p;});throw new Error(p.msg);}
+    const row=(V132.src||[]).find(function(x){return before.indexOf(x.id)<0&&x.kind===kind;});
+    if(!row)throw new Error('It was not saved. Try again on Atlas › Templates.');
+    const b=document.querySelector('#v159TplBox .v145-fix');if(b)b.innerHTML=nwIc('file',14)+' '+esc(row.file_name);
+    v159Say('v159TplMsg','Saved. Catalyst follows it from the next run ('+nwPlural((row.sections||[]).length,'section')+' found).','ok');
+  }catch(e){v159Say('v159TplMsg','Could not use it: '+((e&&e.message)||e),'err');}
+  inp.value='';
+}
+
+/* ---------- a stage's setup ---------- */
+(function(){
+  const _o=v145StageOpen;
+  v145StageOpen=function(k){
+    const r=_o.apply(this,arguments);
+    Promise.resolve().then(function(){return v96Wait(function(){return document.querySelector('#v145P #v145PIn');},40,80);}).then(async function(ta){
+      if(!ta)return;
+      try{await v132Load();}catch(e){}
+      const s=v159StageRaw(k),b=v145Base(k),rec=v145Rec(k)||{};
+      V159.ed=Array.isArray(s.inputx)?v159Clean(s.inputx):v159Parse(s.inputs);V159.edKind='stage';V159.edKey=k;
+      const lab=ta.closest('.v145-f');if(lab)lab.style.display='none';
+      const box=document.createElement('div');
+      box.innerHTML=v159EdBox('Name each thing a run of this stage needs, like an email, a transcript or a signed form. Tick Required for the ones it cannot run without. The run asks for them.');
+      (lab||ta).after(box.firstElementChild);
+      const tplTa=document.getElementById('v145PTpl');
+      const tb=document.createElement('div');tb.innerHTML=v159TplBox(k,!b,'v145PTpl');
+      if(b&&v159TplKind(k)){const ins=document.getElementById('v159InsBox');ins.after(tb.firstElementChild);}
+      else if(tplTa){tplTa.closest('.v145-f').after(tb.firstElementChild);}
+      if(!rec.custom||rec.type){
+        const t=document.createElement('label');t.className='v145-f';
+        t.innerHTML='<span>When it runs</span><select class="nw-input" id="v159Trig" data-nofill="1">'+Object.keys(V159_TRIG).map(function(x){return '<option value="'+x+'"'+(v159Trigger(k)===x?' selected':'')+'>'+esc(V159_TRIG[x])+'</option>';}).join('')+'</select>';
+        const fs=document.querySelector('#v145P fieldset.v145-f');if(fs)fs.before(t);
+      }
+      const at=document.querySelector('#v145P .nw-muted.nw-small');if(at&&/Atlas › Templates/.test(at.textContent))at.textContent='What it reads is set on its meeting type, and on Atlas › Templates under this stage.';
+    }).catch(function(e){console.warn('v159 stage',e);});
+    return r;
+  };
+  const _s=v145StageSave;
+  v145StageSave=async function(k){
+    const mine=V159.edKind==='stage'&&V159.edKey===k&&!!document.getElementById('v159InsBox'),L=mine?v159Clean(V159.ed):null,ta=document.getElementById('v145PIn');
+    if(mine&&ta)ta.value=L.map(function(x){return x.name;}).join(', ');
+    const trig=(document.getElementById('v159Trig')||{}).value,rec={};
+    if(mine)rec.inputx=L;if(trig)rec.trigger=trig;
+    V159.extra=Object.keys(rec).length?{table:'catalyst_client_stages',k:k,rec:rec}:null;
+    try{return await _s.apply(this,arguments);}finally{V159.extra=null;}
+  };
+})();
+
+/* ---------- a meeting type's setup ---------- */
+(function(){
+  const _o=v145TypeOpen;
+  v145TypeOpen=async function(k){
+    const r=await _o.apply(this,arguments);
+    try{
+      try{await v132Load();}catch(e){}
+      const custom=!k||/^mt-/.test(k),t=k?v159TypeRaw(k):{};
+      V159.ed=v159Clean(t.inputx);V159.edKind='type';V159.edKey=k||'';
+      const desc=document.getElementById('v145TDesc'),anchor=desc&&desc.closest('.v145-f');
+      const box=document.createElement('div');
+      box.innerHTML=v159EdBox('What a run of this meeting needs. Every stage that runs it asks for these too, after its own.');
+      if(anchor)anchor.after(box.firstElementChild);
+      const tb=document.createElement('div');tb.innerHTML=v159TplBox(k,custom,'v145TSecs');
+      const secs=document.getElementById('v145TSecs');
+      const fix=[...document.querySelectorAll('#v145T .v145-f')].find(function(x){return /Output template/.test((x.querySelector('span')||{}).textContent||'');});
+      if(custom&&secs)secs.closest('.v145-f').after(tb.firstElementChild);
+      else if(fix&&v159TplKind(k))fix.after(tb.firstElementChild);
+      const runs=k?v145StageRecs(false).filter(function(s){return s.type===k||(s.also||[]).indexOf(k)>=0;}):[];
+      if(runs.length&&anchor){const p=document.createElement('p');p.className='nw-muted nw-small';
+        p.textContent='Runs in '+runs.map(function(s){return s.name+(v159Trigger(s.key)==='hand'?' (when someone presses Run)':' (asks when a client moves there)');}).join(', ')+'.';
+        document.getElementById('v159InsBox').after(p);}
+    }catch(e){console.warn('v159 type',e);}
+    return r;
+  };
+  const _s=v145TypeSave;
+  v145TypeSave=async function(k){
+    const mine=V159.edKind==='type'&&V159.edKey===(k||'')&&!!document.getElementById('v159InsBox');
+    const name=v145Name(((document.getElementById('v145TName')||{}).value)||'');
+    V159.extra=mine?{table:'catalyst_meeting_types',k:k||'',name:name,known:Object.keys(((V145.mt||{}).items)||{}),rec:{inputx:v159Clean(V159.ed)}}:null;
+    try{return await _s.apply(this,arguments);}finally{V159.extra=null;}
+  };
+  /* the extra fields ride in the same write as the setup */
+  const _p=v145Put;
+  v145Put=function(key,fn){
+    const ex=V159.extra;
+    if(ex&&ex.table===key){
+      const f0=fn;
+      fn=function(cur){
+        const out=f0(cur);
+        try{
+          const items=(out&&out.items)||cur.items||{};
+          let ik=ex.k;
+          if(!ik)ik=Object.keys(items).find(function(x){return /^mt-/.test(x)&&ex.known.indexOf(x)<0&&items[x]&&items[x].name===ex.name;})||'';
+          if(ik&&items[ik])Object.assign(items[ik],ex.rec);
+        }catch(e){}
+        return out;
+      };
+    }
+    return _p.call(this,key,fn);
+  };
+})();
+
+/* ---------- the run question asks for the inputs ---------- */
+function v159QHtml(L,research){
+  return '<div class="v159-q" id="v159Q"><b>What do you want to add?</b><small>'+esc(research?'Tick what you have and add it here. The prospect brief reads it with the lead’s details.':'Tick what you have and add it here. It goes with the run, before the notes.')+'</small>'+
+    L.map(function(x,i){
+      return '<div class="v159-qr" data-i="'+i+'"><div class="v159-qh"><label><input type="checkbox" id="v159Qc'+i+'" onchange="v159Gate()"> '+esc(x.name)+'</label>'+
+        (x.req?'<span class="v159-req">Required</span>':'')+(x.file?'<a class="nw-link" href="'+esc(x.file.url)+'" target="_blank" rel="noopener">See the example</a>':'')+
+        '<span class="nw-grow"></span><button type="button" class="nw-link" onclick="v159QOpen('+i+')">Add it</button></div>'+
+        '<div class="v159-qb" id="v159Qb'+i+'" hidden><textarea class="nw-input nw-textarea" id="v159Qt'+i+'" rows="3" placeholder="'+esc('Paste '+x.name.toLowerCase()+' here')+'" oninput="v159QTyped('+i+')"></textarea>'+
+          '<label class="nw-link" style="cursor:pointer">'+nwIc('upload',14)+'Or add a file (Word, PDF or text)<input type="file" hidden accept=".docx,.pdf,.txt,.md,.csv" onchange="v159QFile('+i+',this)"></label>'+
+          '<span class="v159-st" id="v159Qm'+i+'"></span></div></div>';}).join('')+
+    '<p class="v159-st" id="v159QMsg" role="status" aria-live="polite"></p></div>';
+}
+function v159QOpen(i){const b=document.getElementById('v159Qb'+i);if(!b)return;b.hidden=!b.hidden;if(!b.hidden){const t=document.getElementById('v159Qt'+i);if(t)t.focus();}}
+function v159QTyped(i){const t=document.getElementById('v159Qt'+i),c=document.getElementById('v159Qc'+i);if(t&&c&&t.value.trim())c.checked=true;v159Gate();}
+async function v159QFile(i,inp){
+  const f=inp.files&&inp.files[0];if(!f)return;
+  const m=document.getElementById('v159Qm'+i);if(m){m.textContent='Reading '+f.name+'…';m.className='v159-st';}
+  try{
+    const r=await v159ReadFile(f),t=String(r.text||'').trim();
+    if(t.replace(/\s+/g,'').length<10)throw new Error('No text could be read from it.');
+    const ta=document.getElementById('v159Qt'+i);if(ta)ta.value=(ta.value.trim()?ta.value.trim()+'\n\n':'')+t.slice(0,20000);
+    if(m){m.textContent='Added the text of '+f.name+'.';m.className='v159-st ok';}
+    v159QTyped(i);
+  }catch(e){if(m){m.textContent=(e&&e.message)||String(e);m.className='v159-st err';}}
+  inp.value='';
+}
+function v159Missing(){
+  const q=V159.q;if(!q)return [];
+  return q.L.filter(function(x,i){return x.req&&!(document.getElementById('v159Qc'+i)||{}).checked;});
+}
+function v159Gate(){
+  const miss=v159Missing(),go=document.getElementById(V159.q&&V159.q.form?'rGo':'v120Go');
+  if(go){go.disabled=!!miss.length;go.title=miss.length?'Tick or add: '+miss.map(function(x){return x.name;}).join(', '):'';}
+  v159Say('v159QMsg',miss.length?'Needed before it runs: '+miss.map(function(x){return x.name;}).join(', ')+'.':'');
+}
+function v159QText(){
+  const q=V159.q;if(!q)return '';
+  const out=[];
+  q.L.forEach(function(x,i){
+    const t=((document.getElementById('v159Qt'+i)||{}).value||'').trim(),c=(document.getElementById('v159Qc'+i)||{}).checked;
+    if(t)out.push('['+x.name+']\n'+t.slice(0,20000));else if(c)out.push('['+x.name+'] The team has it ready.');
+  });
+  return out.join('\n\n');
+}
+(function(){
+  const _a=v136Ask;
+  v136Ask=async function(email,s,move){
+    V159.q=null;V159.research='';
+    try{await v145Load();}catch(e){}
+    const l=v120Lead(email);
+    if(move&&l&&v136StageOf(l)!==s&&v159Trigger(s)==='hand'){
+      const st=v136St(s);
+      try{await v136SetStage(l,s);}catch(e){nwToast('Could not move the lead: '+(e.message||e));return;}
+      nwToast('Moved to '+(st?st.name:'the stage')+'. It runs when someone presses Run.');v120Paint();try{paintE1Rows();}catch(e){}return;
+    }
+    const r=await _a.apply(this,arguments);
+    try{
+      const L=v159Ins(s),body=document.querySelector('#v120M .v120-m');
+      if(L.length&&body&&document.getElementById('v120Go')){
+        const old=body.querySelector('.v145-ask p');if(old&&/^Have these ready/.test(old.textContent))old.remove();
+        const box=document.createElement('div');box.innerHTML=v159QHtml(L,s==='research');
+        const steps=body.querySelector('.v120-steps');(steps||body.firstChild).after(box.firstElementChild);
+        V159.q={L:L,s:s};v159Gate();
+      }
+    }catch(e){console.warn('v159 ask',e);}
+    return r;
+  };
+  const _g=v136Go;
+  v136Go=async function(run){
+    if(run&&V159.q&&!V159.q.form){
+      const miss=v159Missing();if(miss.length){v159Gate();return;}
+      const t=v159QText();
+      if(t){
+        const n=document.getElementById('v120Note');
+        if(n)n.value='INPUTS FOR THIS RUN\n'+t+(n.value.trim()?'\n\n'+n.value:'');
+        else V159.research='What the AI Paragon team added for this run (their notes, not the prospect’s own words):\n'+t;
+      }
+    }
+    try{return await _g.apply(this,arguments);}finally{V159.research='';}
+  };
+  const _b=v120Body;
+  v120Body=function(l,k,note){
+    const out=_b.apply(this,arguments);
+    if(k===0&&V159.research)out.teamInputs=V159.research.slice(0,24000);
+    return out;
+  };
+})();
+
+/* ---------- New run: the stage's inputs, and material for the prospect brief too ---------- */
+function v159FormStage(){const e=(document.querySelector('input[name="e1entry"]:checked')||{}).value||'full';return e==='full'?'research':e==='interview_script'?'consultation':'assessment';}
+function v159FormPaint(){
+  const host=document.getElementById('v159NR');if(!host)return;
+  const s=v159FormStage(),L=v159Ins(s);
+  V159.q=L.length?{L:L,s:s,form:true}:null;
+  host.innerHTML=L.length?v159QHtml(L,s==='research'):'';
+  if(V159.q)v159Gate();else{const go=document.getElementById('rGo');if(go){go.disabled=false;go.title='';}}
+}
+function v159FormCollect(){
+  if(!V159.q||!V159.q.form)return {ok:true,text:''};
+  const miss=v159Missing();
+  if(miss.length)return {ok:false,msg:'Needed before it runs: '+miss.map(function(x){return x.name;}).join(', ')+'.'};
+  return {ok:true,text:v159QText()};
+}
+(function(){
+  const _o=openE1RunModal;
+  openE1RunModal=function(){
+    const r=_o.apply(this,arguments);
+    try{
+      v145Load().catch(function(){}).then(function(){
+        const m=document.getElementById('e1Run');if(!m||document.getElementById('v159NR'))return;
+        const secs=[...m.querySelectorAll('.e1p-sec')],src=secs.find(function(x){return /Source material/.test(x.textContent);});
+        const host=document.createElement('div');host.id='v159NR';
+        if(src)src.before(host);else m.appendChild(host);
+        if(src){const sm=src.querySelector('small,span');if(sm)sm.textContent='an email, a transcript or notes: the run reads it';}
+        /* the prospect brief reads material now too, so the box shows for every stage */
+        const w=document.getElementById('rSrcWrap');if(w)w.hidden=false;
+        m.querySelectorAll('input[name="e1entry"]').forEach(function(x){x.addEventListener('change',function(){v159FormPaint();const ww=document.getElementById('rSrcWrap');if(ww)ww.hidden=false;});});
+        v159FormPaint();
+      });
+    }catch(e){console.warn('v159 new run',e);}
+    return r;
+  };
+})();
+/*@@v159end*/
+</script>
+
 
 
 
