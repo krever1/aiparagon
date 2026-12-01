@@ -328,8 +328,9 @@ function tables(o) {
   {
     const { ctx, page } = await open('/dashboard/today');
     await page.click('#nwCollapseBtn'); await wait(page, 300);
-    await page.click('#nwNav .nw-parent[title="Settings"]'); await wait(page, 900);
-    check('Settings in the narrow sidebar opens Integrations', await page.evaluate(() => apCurrentView()) === 'integrations', await page.evaluate(() => apCurrentView()));
+    await page.click('#nwNav .v163-ri[data-prod="set"]'); await wait(page, 300);   // v163: the rail's Settings opens its flyout
+    await page.click('#v163Fly a[data-go="integrations"]'); await wait(page, 900);
+    check('Settings in the narrow sidebar opens Integrations (from its flyout)', await page.evaluate(() => apCurrentView()) === 'integrations', await page.evaluate(() => apCurrentView()));
     await page.click('#nwCollapseBtn'); await wait(page, 200);
     for (const [w, slug] of [[1024, 'briefs'], [1024, 'files'], [1280, 'briefs']]) {
       await page.setViewportSize({ width: w, height: 768 });
