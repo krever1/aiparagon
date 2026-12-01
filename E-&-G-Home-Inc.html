@@ -3898,8 +3898,7 @@ button.cx-ti:focus-visible{outline:2px solid #1F6B52;outline-offset:2px;border-r
     <span class="sp" style="width:8px;height:8px;border-radius:50%;background:var(--gold)"></span>
     <b>Ask Spectrum</b><span class="ai-pill"><svg class="ai-ic" viewBox="0 0 24 24" width="12" height="12" aria-hidden="true"><path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z"></path><path d="M19 15l.7 2.3L22 18l-2.3.7L19 21l-.7-2.3L16 18l2.3-.7z"></path></svg> AI</span>
     <div class="ask-acts">
-      <button class="xw" onclick="askNew()" title="Start a new chat">✎ <span class="lbl">New chat</span></button>
-      <button class="xw" onclick="askHistory()" title="Your past chats">🕘 <span class="lbl">Past chats</span></button>
+      <button class="x" id="askMenuBtn" onclick="event.stopPropagation();askMenu(this)" title="More options" aria-label="More options" aria-haspopup="menu">⋯</button>
       <button class="x" onclick="el('askPanel').classList.toggle('big')" title="Expand / shrink" aria-label="Expand or shrink the assistant">⤢</button>
       <button class="x" onclick="toggleAsk()" title="Close" aria-label="Close the assistant">✕</button>
     </div>
@@ -7113,7 +7112,7 @@ function sideProg(){
       </button>`;}).join('')}</div>`:'';
 }
 function go(v){
-  try{ if(window.matchMedia&&window.matchMedia('(max-width:900px)').matches&&el('sidebar')&&el('sidebar').classList.contains('open')) toggleNav(false); }catch(e){} if(typeof tourEnd==='function') tourEnd(); const _f=el('tlFull'); if(_f) _f.remove(); const _i=el('inspFull'); if(_i){ _i.remove(); inspRun=null; } const _b=el('formFull'); if(_b) _b.remove(); state.view=v; state.client=null; state.tab=''; el('sidebar').classList.remove('open'); renderNav(); render(); window.scrollTo(0,0); }
+  try{ if(window.matchMedia&&window.matchMedia('(max-width:900px)').matches&&el('sidebar')&&el('sidebar').classList.contains('open')) toggleNav(false); }catch(e){} if(typeof tourEnd==='function') tourEnd(); const _f=el('tlFull'); if(_f) _f.remove(); const _i=el('inspFull'); if(_i){ _i.remove(); inspRun=null; } const _b=el('formFull'); if(_b) _b.remove(); if((v==='calendar'||v==='home')&&state.view!==v) CAL_VIEW='all';   /* v12.53: Calendar and Home open on All */ state.view=v; state.client=null; state.tab=''; el('sidebar').classList.remove('open'); renderNav(); render(); window.scrollTo(0,0); }
 
 function myTasks(){ return myTasks_all().filter(t=>!hid('task',t.id)); }
 function myTasks_all(){
@@ -21377,7 +21376,7 @@ function saveTplAssign(tid){
    The director sets their own email + password — either on the welcome screen or later
    from Account settings. Real Supabase Auth when the project is configured;
    a clearly-labelled local credential otherwise so the pilot still works. */
-const APP_VERSION='v12.52.1 beta';                                     // v12.22: the one build label, on the sign-in screen and in the sidebar
+const APP_VERSION='v12.53 beta';                                     // v12.22: the one build label, on the sign-in screen and in the sidebar
 try{ const vs=document.getElementById('verStamp'); if(vs) vs.textContent=APP_VERSION; }catch(e){}
 let AUTH={ email:'', session:null, mode:'none' };   // mode: supabase | local | none
 /* ── v9.28: per-user layer ─────────────────────────────────────────────
@@ -23449,6 +23448,7 @@ function askContext(lbl){
   const ci=id=>{ const c=client(id); return c?`${c.init} (${c.uci})`:id; };
   L.push(`Spectrum Care Advisory OS — live data snapshot for the assistant. Today is ${fmtLong(T)}. Viewer: ${ME[role].name} (${ME[role].label}). ${lbl?'Clients are named Client 1, Client 2 and so on, and homes Home A, Home B and so on: use exactly those names.':'Clients are identified by initials + UCI only.'}`);
   L.push('When a document below carries a token like [open:ex-seizure], repeat that exact token in your answer and the portal turns it into a button that opens the document. Page tokens you may also use: [go:documents] [go:safety] [go:calendar] [go:tasks] [go:clients] [go:staff] [go:incidents] [go:messages].');
+  if(role!=='family') L.push('Forms and report templates carry tokens too, and their button already says where the form is, so do not repeat its location. To file an incident report, use [go:report]: the portal turns it into a File an Incident Report button that opens the report form.');   // v12.53
   L.push('');
 
   sec('Clients', cl.map(c=>{
@@ -23501,13 +23501,15 @@ function askContext(lbl){
   const binder=[];
   Object.keys(FOLDER_NAMES).forEach(k=>{
     const Lb=DOC_LIBRARY[k]||{};
-    (Lb.forms||[]).forEach(x=>binder.push(`- ${FOLDER_NAMES[k]} / Forms: ${x[0]}`));
     (Lb.res||[]).forEach(x=>binder.push(`- ${FOLDER_NAMES[k]} / Resources: ${x[0]}`));
-    ((USER_LIB[k]||{}).forms||[]).forEach(x=>binder.push(`- ${FOLDER_NAMES[k]} / Forms (uploaded): ${x.n}`));
     ((USER_LIB[k]||{}).res||[]).forEach(x=>binder.push(`- ${FOLDER_NAMES[k]} / Resources (uploaded): ${x.n}`));
     (COMPLETED[k]||[]).filter(x=>!hid('completed',k+'|'+x.n)).slice(0,10).forEach(x=>binder.push(`- ${FOLDER_NAMES[k]} / Completed: ${x.n}${x.sub?' · '+askTr(x.sub,70):''}`));
   });
-  if(role!=='family') sec('Binder folders (forms, resources, completed)', binder.slice(0,80));
+  if(role!=='family'){                                                // v12.53: each blank form where it really is (the old Health and safety binder is a Daily Logs tab now), with a token that opens it
+    const forms=askForms().map(x=>`- ${x.where} / Forms: ${x.fl.n} [open:${x.tok}]`);
+    binder.unshift(...forms.slice(0,60));
+  }
+  if(role!=='family') sec('Binder folders (forms, resources, completed)', binder.slice(0,110));
 
   if(role!=='family'){
     const filled=[];
@@ -23519,7 +23521,7 @@ function askContext(lbl){
       if(vals) askDocLines(d,vals).forEach(x=>filled.push(x));
     });
     sec('Editable documents & their filled content', filled.slice(0,120));
-    sec('Report templates', (typeof TEMPLATES5!=='undefined'?TEMPLATES5:[]).map(t=>`- ${t.name}${t.dest?' → '+t.dest:''}`));
+    sec('Report templates', (typeof TEMPLATES5!=='undefined'?TEMPLATES5:[]).map(t=>`- ${t.name}${t.dest?' → '+askWhere(normBinder(t.dest,t.sub||'').b,normBinder(t.dest,t.sub||'').sb):''}${/^[A-Za-z0-9_-]+$/.test(String(t.id))?` [open:tpl-${t.id}]`:''}`));   // v12.53: a template opens to be filled in
     sec('Policy & guideline library', GUIDES.filter(g=>!hid('guide',g.t)).map(g=>`- ${g.t||g.n||''}${g.d?' · '+askTr(g.d,80):''}`));
     sec('Message threads', visThreads().map(th=>`- ${askTr(th.sub||th.subject||'',70)}${th.msgs&&th.msgs.length?' · last: '+askTr((th.msgs[th.msgs.length-1]||{}).t||'',80):''}`));
   }
@@ -23547,16 +23549,47 @@ function askOpenDoc(id){
   go(state.role==='family'?'docs':'templates'); state.openBinder=normBinder(d.key||'').b; render();   // v12.8: 'documents' is not a page, so this landed on Home
   setTimeout(()=>openDocEditor(id),120);
 }
+/* v12.53: blank forms in Ask's answers. Each form gets a token from where it comes from (the same key Move to… uses),
+   and its button says where it is on the Documents page; staff have no Documents page, so theirs just opens it. */
+function askTok(s){ let h=5381; s=String(s); for(let i=0;i<s.length;i++) h=((h*33)^s.charCodeAt(i))>>>0; return h.toString(36); }
+function askWhere(b,sub){ return (FOLDER_NAMES[b]||b||'')+(sub?' · '+sub:''); }
+function askForms(){
+  if(typeof binderKeys!=='function') return [];
+  const out=[], seen=new Set();
+  binderKeys().forEach(k=>binderBlankFormsRaw(k).forEach(fl=>{
+    const p=tplPlaceOf(fl), tok=(fl.docId&&/^[A-Za-z0-9_-]+$/.test(String(fl.docId)))?String(fl.docId):'frm-x'+askTok(tplRowKey(fl));
+    if(seen.has(tok)) return; seen.add(tok);
+    out.push({fl,tok,where:askWhere(p.b,p.sub)});
+  }));
+  return out;
+}
+function askFormLabel(n,where){ return state.role==='director'&&where?`Open the ${n} directly from Documents: ${where}`:`Open the ${n}`; }
+function askOpenForm(tok){
+  const x=askForms().find(f=>f.tok===tok); if(!x) return toast('That form is no longer in the portal.');
+  if(x.fl.docId) return askOpenDoc(x.fl.docId);
+  if(x.fl.url) return openStored('',x.fl.url,x.fl.n);
+  toast('There is no file attached to '+x.fl.n+'.');
+}
+function askReportIncident(){
+  if(el('askPanel').classList.contains('on')&&window.matchMedia&&window.matchMedia('(max-width:900px)').matches) toggleAsk();   // on a phone the panel covers the form
+  openIncidentForm();
+}
 function askLink(html){
   let out=String(html);
   // [open:<docId>] → open-document button
   out=out.replace(/\[open:([A-Za-z0-9_-]+)\]/g,(m,id)=>{
+    if(id.startsWith('frm-')){ const x=askForms().find(f=>f.tok===id);   // v12.53: a blank form, opened straight from the button
+      return x?`<button class="btn gold sm" style="margin:4px 4px 0 0" onclick="askOpenForm('${id}')">${esc(askFormLabel(x.fl.n,x.where))}</button>`:''; }
+    if(id.startsWith('tpl-')&&tplById(id.slice(4))){ const t=tplById(id.slice(4)); if(!t||state.role==='family') return '';
+      const nb=normBinder(t.dest||'',t.sub||'');
+      return `<button class="btn gold sm" style="margin:4px 4px 0 0" onclick="askOpenDoc('${id}')">${esc(askFormLabel(t.name,askWhere(nb.b,nb.sb)))}</button>`; }
     const d=docById(id);
     if(!d){ const f=DOCS.find(x=>String(x.id)===id&&visibleClients().some(c=>c.id===x.cid));   // v12.39: a filed document in a client's file
       return f?`<button class="btn gold sm" style="margin:4px 4px 0 0" onclick="askOpenFiled('${id}')">Open ${esc(f.n)}</button>`:''; }
     return `<button class="btn gold sm" style="margin:4px 4px 0 0" onclick="askOpenDoc('${id}')">Open ${esc(d.name)}</button>`;
   });
   // [go:<page>] → navigation button
+  out=out.replace(/\[go:report\]/g,()=>state.role==='family'?'':`<button class="btn gold sm" style="margin:4px 4px 0 0" onclick="askReportIncident()">File an Incident Report</button>`);   // v12.53
   out=out.replace(/\[go:([a-z]+)\]/g,(m,v)=>ASK_PAGES[v]?`<button class="btn ghost sm" style="margin:4px 4px 0 0" onclick="go('${askPageView(v)}')">Go to ${esc(ASK_PAGES[v])}</button>`:'');
   // bare document names the model mentioned without a token
   if(!/askOpenDoc\(/.test(out)){
@@ -23730,10 +23763,45 @@ function askRecord(who,text){
   askChatsSave();
 }
 function askNew(){
+  const had=!!(ASK_CUR&&ASK_CUR.msgs&&ASK_CUR.msgs.length);           // every message is saved as it is sent, so the last chat is already in Past chats
   ASK_CUR=null;
   if(typeof askSeed==='function') askSeed();                          // greeting + the starter questions, as on first open
   else { const log=el('askLog'); if(log) log.innerHTML=''; }
-  toast('New chat started.');
+  toast(had?'New chat started. The last one is saved in Past chats.':'New chat started.');
+}
+/* v12.53: the ⋯ menu in Ask Spectrum's header (the portal's own row menu, rmOpen) */
+function askMenu(btn){
+  const cur=ASK_CUR&&ASK_CUR.msgs&&ASK_CUR.msgs.length?ASK_CUR:null, n=ASK_CHATS.filter(c=>c.msgs&&c.msgs.length).length;
+  RM_ITEMS.askm=[
+    {l:'Start a new chat',ic:'\u270e',fn:askNew},
+    {l:'View past chats'+(n?' ('+n+')':''),ic:'\u21ba',fn:askHistory},
+    cur&&'-',
+    cur&&{l:'Rename this chat',ic:'\u270e',fn:()=>askRename(cur.id)},
+    cur&&{l:'Delete this chat',ic:'\u2715',danger:true,fn:()=>askDelAsk(cur.id)}
+  ].filter(Boolean);
+  rmOpen('askm',btn);
+}
+function askRename(id){
+  const c=ASK_CHATS.find(x=>x.id===id); if(!c) return;
+  openModal('Rename this chat',`<div class="field"><label>Name</label><input class="inp" id="askRnIn" maxlength="80" value="${esc(c.title||'')}" onkeydown="if(event.key==='Enter')askRenameSave('${c.id}')"></div>`,
+    `<button class="btn ghost" onclick="closeAll()">Cancel</button><button class="btn navy" onclick="askRenameSave('${c.id}')">Save</button>`);
+  setTimeout(()=>{ const i=el('askRnIn'); if(i){ i.focus(); i.select(); } },60);
+}
+function askRenameSave(id){
+  const c=ASK_CHATS.find(x=>x.id===id), v=String((el('askRnIn')||{}).value||'').trim().slice(0,80);
+  if(!c) return closeAll();
+  if(!v) return toast('Give the chat a name, or press Cancel.');
+  c.title=v; askChatsSave(); closeAll(); toast('Chat renamed.');
+}
+function askDelAsk(id){
+  const c=ASK_CHATS.find(x=>x.id===id); if(!c) return;
+  askDelete('Delete this chat?',esc(c.title||'Untitled chat')+'. It comes off your past chats for good.',()=>{
+    const i=ASK_CHATS.findIndex(x=>x.id===id); if(i<0) return;
+    const wasCur=ASK_CUR&&ASK_CUR.id===id;
+    ASK_CHATS.splice(i,1); askChatsSave();
+    if(wasCur){ ASK_CUR=null; if(typeof askSeed==='function') askSeed(); else { const log=el('askLog'); if(log) log.innerHTML=''; } }
+    toast('Chat deleted.');
+  });
 }
 function askHistory(){
   const list=ASK_CHATS.filter(c=>c.msgs&&c.msgs.length);
@@ -25546,8 +25614,9 @@ async function gcalDisconnectOne(id){
 }
 /* views */
 function calIsGoogle(k){ return k==='google'||String(k).indexOf('gacct:')===0||String(k).indexOf('gcal:')===0; }
+var CAL_VIEW='all';                                                  // v12.53: the view is for this visit only, never saved; Calendar and Home open on All
 function calViewOf(){
-  const v=String(((USER_SET[userKey()]||{}).calView)||'all');
+  const v=String(CAL_VIEW||'all');
   if(v==='portal') return v;
   if(v.indexOf('g:')===0&&gcalAcctList().some(A=>A.id===v.slice(2))) return v;
   return 'all';                                                       // an account no longer connected: everything
@@ -25561,7 +25630,7 @@ function calViewHas(k){
 }
 function calInView(k){ return calVisible(k)&&calViewHas(k); }
 function calShowV(a){ return calMine(a)&&calInView(apptCalKey(a)); }
-function calSetView(v){ userSetSave({calView:v}); render(); }
+function calSetView(v){ CAL_VIEW=String(v||'all'); render(); }
 function calGroupToggle(g){                                           // a group's calendars all at once: any shown hides them all, else shows them all
   const keys=calDefs().filter(c=>g==='portal'?!calIsGoogle(c.key):c.acct===g.slice(2)).map(c=>c.key);
   const off=(((USER_SET[userKey()]||{}).calsOff)||[]).slice(), anyOn=keys.some(k=>!off.includes(k));
