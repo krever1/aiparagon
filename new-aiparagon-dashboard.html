@@ -14058,10 +14058,11 @@ function apSetStatus(cls,label){
   const el=document.getElementById('apLive');if(!el)return;
   el.className='ap-live '+cls;
   /* v155: when the data was last read, in 12-hour form (it is not a clock) */
-  const at=AP.status==='live'&&AP.loadedAt?AP.loadedAt.toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'}):'';
+  /* v160: with the zone's short name ("4:07 PM PST"), in the person's own zone */
+  const at=AP.status==='live'&&AP.loadedAt?AP.loadedAt.toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit',timeZoneName:'short'}):'';
   el.innerHTML='<i></i>'+esc(label)+(at?' \u00b7 <span class="v155-upd">updated </span>'+at:'');
   el.title=AP.status==='error'?('Supabase unreachable: '+(AP.lastError||'')+'. Showing the built-in snapshot.')
-    :(AP.status==='live'?'Reading live from Supabase. The data was last read at '+at+', your time. Click to read it again.':'Click to connect');
+    :(AP.status==='live'?'Reading live from Supabase. The data was last read at '+at+'. '+(typeof v160Where==='function'?v160Where()+' ':'')+'Click to read it again.':'Click to connect');   /* v160 */
 }
 /* the pill goes in the topbar next to the refresh control */
 (function(){
@@ -25521,7 +25522,7 @@ async function apRenderCalls(){
     strip:function(){
       if(!conn)return [];
       const it=I(),now=new Date();
-      const mo=it.filter(function(c){const d=new Date(c.start);return d.getMonth()===now.getMonth()&&d.getFullYear()===now.getFullYear();}).length;
+      const mo=it.filter(function(c){return v160Ymd(c.start).slice(0,7)===v160Ymd(now).slice(0,7);}).length;   /* v160 */
       const mins=it.reduce(function(a,c){return a+apFtMins(c);},0);
       return [{n:it.length,l:'Calls loaded',s:AP_FT.cursor?'older ones still in Fathom':'everything the key can see',tab:'all'},
         {n:it.filter(function(c){return c.external;}).length,l:'With clients',s:'outside guests on the invite',tab:'ext'},
@@ -30852,7 +30853,7 @@ function apIbCardHtml(){
   const C=typeof AP_CF!=='undefined'&&AP_CF;const rid=state.intelRun||'';
   const rows=(C&&C.intel)||[];const r=rows.find(function(x){return x.run_id===rid;})||(rid?null:rows[0]);
   const at=r?r.created_at:'';const day=at?e9Day(at):(rid?e9RunDay(rid):'');
-  const today=at&&new Date(at).toDateString()===new Date().toDateString();
+  const today=at&&v160Ymd(at)===v160Ymd(new Date());   /* v160 */
   const newest=rows[0]&&r&&rows[0].run_id===r.run_id;
   const head=today?'Today’s organic brief is ready':day?(newest?'The newest organic brief is from '+day:'The organic brief of '+day):'The organic brief';
   return '<div><span class="e9-k">Organic brief</span><b>'+esc(head)+'</b>'+
@@ -42578,7 +42579,7 @@ function nwOvRuns(){
 }
 const NW_W_FN={needs:nwOvNeeds,quick:nwOvQuick,agents:nwOvAgents,lead:nwOvLead,camp:nwOvCamp,voice:nwOvVoice,tl:nwOvTl,runs:nwOvRuns};
 function nwOverviewHtml(){
-  const h=new Date().getHours(),greet=h<12?'Good morning':h<18?'Good afternoon':'Good evening',name=nwFirstName();
+  const h=v160Hour()/* v160 */,greet=h<12?'Good morning':h<18?'Good afternoon':'Good evening',name=nwFirstName();
   const n=nwApprovalItems().length,ri=nwRun('intel_tracker');
   const sub=(n?(n===1?'1 thing needs you.':n+' things need you.'):'Nothing needs you right now.')+
     (ri?' The Intel Tracker last ran '+nwWhen(nwRunAt(ri))+'.':'');
@@ -42899,8 +42900,8 @@ function nwWinDate(v){if(!v)return null;const s=String(v).trim().replace(/\s*UTC
 /* "20 to 21 Jul", "4 to 8 Oct", "30 Sep to 2 Oct" */
 function nwSpan(a,z){
   if(!z||nwDay(a)===nwDay(z))return nwDay(a);
-  const sm=a.getMonth()===z.getMonth()&&a.getFullYear()===z.getFullYear();
-  return (sm?String(a.getDate()):nwDay(a))+' to '+nwDay(z);
+  const sm=v160Ymd(a).slice(0,7)===v160Ymd(z).slice(0,7);   /* v160: in the person's zone */
+  return (sm?String((v160Parts(a)||{}).d||''):nwDay(a))+' to '+nwDay(z);
 }
 /* ---------- header ---------- */
 function nwIntelHead(run,items){
@@ -49694,7 +49695,7 @@ function v115OvSignups(){
       '<span class="nw-faint nw-small">'+esc(v113Ago(s.created_at))+'</span></button>';}).join('')+'</div>'+all());
 }
 function v115TodayHtml(){
-  const h=new Date().getHours(),greet=h<12?'Good morning':h<18?'Good afternoon':'Good evening',name=nwFirstName();
+  const h=v160Hour()/* v160 */,greet=h<12?'Good morning':h<18?'Good afternoon':'Good evening',name=nwFirstName();
   const n=nwApprovalItems().length;
   const sub=n?(n===1?'1 thing needs you.':n+' things need you.'):'Nothing needs you right now.';
   return '<div class="nw-content v115-today">'+
@@ -54076,7 +54077,7 @@ function v137TodayCard(){
     (it.length>4?'<div class="nw-card-foot"><span class="nw-faint nw-small">'+esc(nwPlural(it.length-4,'more')+' in your notifications')+'</span></div>':''),'v137-today');
 }
 v115TodayHtml=function(){
-  const h=new Date().getHours(),greet=h<12?'Good morning':h<18?'Good afternoon':'Good evening',name=nwFirstName();
+  const h=v160Hour()/* v160 */,greet=h<12?'Good morning':h<18?'Good afternoon':'Good evening',name=nwFirstName();
   const n=nwApprovalItems().length+(V137.items||[]).length;
   const sub=n?(n===1?'1 thing needs you.':n+' things need you.'):'Nothing needs you right now.';
   return '<div class="nw-content v115-today">'+
@@ -56789,7 +56790,7 @@ function v145WsHtml(){
     const fm=(i.fm||[]).map(function(f){return f.u&&/^https?:\/\//i.test(f.u)?'<a class="v145-fmt" href="'+esc(f.u)+'" target="_blank" rel="noopener">'+esc(f.l)+'</a>':f.open?'<button type="button" class="v145-fmt" onclick="'+esc(f.open)+'">'+esc(f.l)+'</button>':'<span class="v145-fmt">'+esc(f.l)+'</span>';}).join('');
     const fold=i.folder?'<span class="v145-fchip">'+esc(v145WsFolderName(i.folder)||'Folder')+'</span>':(i.kind==='call'&&!i.filed||!i.folder?'<label class="v145-choose"><span class="nw-sr">Folder for '+esc(i.name)+'</span><select data-nofill="1" onchange="v145WsMove('+esc(JSON.stringify(i.key))+',this.value)">'+fopts('')+'</select></label>':'');
     return '<div class="v145-wr" data-k="'+esc(i.key)+'">'+
-      (i.kind==='call'?'<div class="v145-wdate"><small>'+esc((new Date(i.at)).toLocaleDateString(undefined,{month:'short'}))+'</small><b>'+esc(String(new Date(i.at).getDate()||''))+'</b></div>':'<div class="v145-wico" aria-hidden="true">'+(i.kind==='transcript'?'≋':'▤')+'</div>')+
+      (i.kind==='call'?'<div class="v145-wdate"><small>'+esc((new Date(i.at)).toLocaleDateString(undefined,{month:'short'}))+'</small><b>'+esc(String((v160Parts(i.at)||{}).d||''))/* v160 */+'</b></div>':'<div class="v145-wico" aria-hidden="true">'+(i.kind==='transcript'?'≋':'▤')+'</div>')+
       '<div class="v145-wm"><b>'+esc(i.name)+'</b><div class="v145-wsub">'+fm+
         (i.kind==='call'?'<span>'+esc([i.mins?i.mins+' min':'',i.who,i.src].filter(Boolean).join(' · '))+'</span>':'<span>'+esc((i.src==='Uploaded'?'Uploaded'+(i.by?' by ':''):'')+i.by)+(i.hs?' · from HubSpot':'')+'</span>')+
         (i.kind==='transcript'||i.kind==='upload'?(i.source?'<span class="v145-src" title="What this client’s stage runs read">Source</span>':''):'')+'</div>'+
@@ -59163,7 +59164,7 @@ function v154Tiles(){
 }
 function v154Scroll(id){setTimeout(function(){const e=document.getElementById(id);if(e)e.scrollIntoView({behavior:'smooth',block:'start'});},30);}
 function v154Hello(){
-  const h=new Date().getHours(),greet=h<12?'Good morning':h<18?'Good afternoon':'Good evening',name=nwFirstName();
+  const h=v160Hour()/* v160 */,greet=h<12?'Good morning':h<18?'Good afternoon':'Good evening',name=nwFirstName();
   const Q=v154Queue(),n=Q.all.length+((typeof V137!=='undefined'&&V137.items)||[]).length;
   const sub=(n?(n===1?'1 thing needs your attention.':n+' things need your attention.'):'Nothing needs your attention right now.')+' Your latest updates are below.';
   return '<section class="nw-hello"><div class="nw-hello-t"><div class="nw-ph-eyebrow">Touchpoint · '+esc(new Date().toLocaleDateString('en-US',{weekday:'long',month:'long',day:'numeric'}))+'</div>'+
@@ -60427,6 +60428,267 @@ function v159FormCollect(){
   };
 })();
 /*@@v159end*/
+</script>
+<style id="v160css">
+/* v160: each person's own time zone, set on Your account */
+.v160-tz{margin-top:14px;padding-top:14px;border-top:1px solid var(--rd-line,#E1E4EC)}
+.v160-tz .v160-h{display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 10px;margin-bottom:8px}
+.v160-tz .v160-h label{display:inline;font-size:12.5px;font-weight:600;color:var(--rd-muted)}
+.v160-tz .v160-h small{font-size:12.5px;color:var(--rd-muted)}
+.v160-row{display:grid;grid-template-columns:minmax(0,220px) minmax(0,1fr) auto;gap:10px;align-items:center}
+.v160-row .nw-input{height:42px;padding-top:0;padding-bottom:0;font-size:14px}
+.v160-row select.nw-input{padding-right:30px}
+.v160-row .rd-btn{white-space:nowrap}
+.v160-now{margin:8px 0 0!important;font-size:13px!important;color:var(--rd-muted)}
+.v160-msg{margin:6px 0 0!important;font-size:13px!important;font-weight:600;color:var(--rd-green,#1D7A4C)}
+.v160-msg:empty{display:none}
+.v160-msg.bad{color:var(--rd-red,#B33A3A)}
+.v160-warn{margin:8px 0 0!important;padding:8px 11px;border-radius:9px;background:var(--rd-amber-soft,#FBEED6);color:#7A4A06!important;font-size:13px!important}
+@media (max-width:640px){.v160-row{grid-template-columns:minmax(0,1fr)}.v160-row .rd-btn{justify-self:start}}
+</style>
+<script id="v160js">
+/* ===================================================================
+   v160: each person's own time zone (Erica, Nov 29: she would like to
+   set her own). Kept per person in ap_profiles.time_zone (an IANA name;
+   empty means Automatic, this computer's zone), set on Your account.
+   Every date and time shown on the dashboard, and every day boundary
+   (today, yesterday, overdue, due today, the calendar's days), follows
+   it. A date with no time (a due date kept as YYYY-MM-DD) is shown as
+   it is. A zone this browser does not know is treated as Automatic.
+   =================================================================== */
+const V160={tz:null,bad:'',uid:'',busy:false,q:'',read:null};
+const V160_LS='ap.tz.v1';
+const V160_US=[['America/Los_Angeles','Pacific Time','Los Angeles'],['America/Denver','Mountain Time','Denver'],['America/Phoenix','Arizona','Phoenix'],
+  ['America/Chicago','Central Time','Chicago'],['America/New_York','Eastern Time','New York'],['America/Anchorage','Alaska Time','Anchorage'],['Pacific/Honolulu','Hawaii Time','Honolulu']];
+const V160_RAW={d:Date.prototype.toLocaleDateString,t:Date.prototype.toLocaleTimeString,s:Date.prototype.toLocaleString};
+const V160_FMT={};
+function v160Ok(tz){if(!tz||typeof tz!=='string'||tz.length>64)return false;try{new Intl.DateTimeFormat('en-US',{timeZone:tz});return true;}catch(e){return false;}}
+function v160Auto(){try{return new Intl.DateTimeFormat().resolvedOptions().timeZone||'UTC';}catch(e){return 'UTC';}}
+function v160Zone(){return V160.tz||v160Auto();}
+/* the zone in force: a name the browser does not know is kept aside and Automatic is used */
+function v160Set(tz){
+  V160.bad='';
+  if(tz&&!v160Ok(tz)){V160.bad=String(tz).slice(0,64);tz=null;}
+  V160.tz=tz||null;
+}
+/* every Date shown as text goes through these three: the person's zone unless the caller names one */
+(function(){
+  function o(x){if(!V160.tz||(x&&x.timeZone))return x;return Object.assign({},x||{},{timeZone:V160.tz});}
+  Date.prototype.toLocaleDateString=function(l,x){return V160_RAW.d.call(this,l,o(x));};
+  Date.prototype.toLocaleTimeString=function(l,x){return V160_RAW.t.call(this,l,o(x));};
+  Date.prototype.toLocaleString=function(l,x){return V160_RAW.s.call(this,l,o(x));};
+})();
+/* a moment's day and hour in the zone in force */
+function v160Parts(v){
+  const d=v instanceof Date?v:new Date(v);if(!v||isNaN(d))return null;
+  const z=v160Zone();
+  const f=V160_FMT[z]||(V160_FMT[z]=new Intl.DateTimeFormat('en-US',{timeZone:z,hourCycle:'h23',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit'}));
+  const p={};f.formatToParts(d).forEach(function(q){p[q.type]=q.value;});
+  return {y:+p.year,m:+p.month,d:+p.day,h:(+p.hour)%24,mi:+p.minute};
+}
+function v160Ymd(v){const p=v160Parts(v);return p?p.y+'-'+String(p.m).padStart(2,'0')+'-'+String(p.d).padStart(2,'0'):'';}
+function v160Hour(){const p=v160Parts(new Date());return p?p.h:new Date().getHours();}
+/* a date with no time stays the day it says, whatever the zone */
+function v160DayOnly(ymd,o){const d=new Date(String(ymd).slice(0,10)+'T12:00:00Z');return isNaN(d)?'':d.toLocaleDateString('en-US',Object.assign({month:'short',day:'numeric'},o||{},{timeZone:'UTC'}));}
+function v160Name(tz,style){
+  try{const p=new Intl.DateTimeFormat('en-US',{timeZone:tz,timeZoneName:style}).formatToParts(new Date()).find(function(x){return x.type==='timeZoneName';});return p?p.value:'';}catch(e){return '';}
+}
+function v160Long(tz){return v160Name(tz,'longGeneric')||v160Name(tz,'long')||tz;}
+function v160Short(tz){return v160Name(tz,'short')||'';}
+function v160Label(tz){const s=v160Short(tz),l=v160Long(tz);return l+(s&&s!==l?' ('+s+')':'');}
+/* the top bar's hover */
+function v160Where(){
+  const z=v160Zone();
+  return 'Times are in '+v160Long(z)+' ('+z+')'+(V160.tz?'':', this computer’s zone')+'. Change it in Your account.';
+}
+
+/* ---------- the day boundaries the shared helpers use ---------- */
+v154Ymd=function(d){return v160Ymd(d);};
+v154Today=function(){return v160Ymd(new Date());};
+v154Plus=function(ymd,n){const d=new Date(String(ymd).slice(0,10)+'T12:00:00Z');d.setUTCDate(d.getUTCDate()+n);return d.toISOString().slice(0,10);};
+v154Md=function(ymd){return v160DayOnly(ymd);};
+nwDay=function(v){
+  const d=nwDate(v);if(!d)return '';
+  const o={month:'short',day:'numeric'},p=v160Parts(d),q=v160Parts(new Date());
+  if(p&&q&&p.y!==q.y)o.year='numeric';
+  return d.toLocaleDateString('en-US',o);
+};
+v155Long=function(v){
+  const d=nwDate(v);if(!d)return '';
+  const o={weekday:'long',month:'long',day:'numeric'},p=v160Parts(d),q=v160Parts(new Date());
+  if(p&&q&&p.y!==q.y)o.year='numeric';
+  return d.toLocaleDateString('en-US',o);
+};
+(function(){
+  /* due dates reach apCxDay as YYYY-MM-DD plus noon: they are shown as the day they say */
+  if(typeof apCxDay==='function'){const _c=apCxDay;apCxDay=function(v){const s=String(v||'');
+    if(/^\d{4}-\d{2}-\d{2}(T12:00:00)?$/.test(s))return v160DayOnly(s,{year:'numeric'});return _c.apply(this,arguments);};}
+  if(typeof v98D==='function'){const _d=v98D;v98D=function(v,y){const s=String(v||'');
+    if(!v||!V160.tz||/^\d{4}-\d{2}-\d{2}$/.test(s))return _d.apply(this,arguments);
+    const p=v160Parts(v);return p?p.d+' '+V98_MON[p.m-1]+(y?' '+p.y:''):'';};}
+})();
+
+/* ---------- Calls' calendar: its days in the person's zone ---------- */
+v144Ymd=function(d){return v160Ymd(d);};
+function v160Key(y,m,d){return y+'-'+String(m+1).padStart(2,'0')+'-'+String(d).padStart(2,'0');}
+v144Cal=function(h){
+  const C=V144.cal,now=new Date(),np=v160Parts(now),Z={timeZone:'UTC'};
+  /* it opens on the month of the newest call (Fathom lists them newest first; a list in another order opens on the newest too) */
+  if(C.y==null){let s=null;(AP_FT.items||[]).forEach(function(c){const t=Date.parse(c.start);if(isFinite(t)&&(!s||t>s))s=t;});const sp=v160Parts(s?new Date(s):now)||np;C.y=sp.y;C.m=sp.m-1;}
+  const U=function(d){return new Date(Date.UTC(C.y,C.m,d,12));};
+  const first=U(1),days=new Date(Date.UTC(C.y,C.m+1,0,12)).getUTCDate(),lead=(first.getUTCDay()+6)%7;   /* weeks start on Monday */
+  const B=v144ByDay(),today=v160Ymd(now),label=first.toLocaleDateString(undefined,Object.assign({month:'long',year:'numeric'},Z));
+  const monthStart=v160Key(C.y,C.m,1),oldest=v144Oldest();
+  const more=!!AP_FT.cursor&&(!oldest||oldest>monthStart);
+  let n=0;Object.keys(B).forEach(function(k){if(k.slice(0,7)===monthStart.slice(0,7))n+=B[k].length;});
+  if(!C.day||C.day.slice(0,7)!==monthStart.slice(0,7)){
+    const withCalls=Object.keys(B).filter(function(k){return k.slice(0,7)===monthStart.slice(0,7);}).sort();
+    C.day=withCalls.indexOf(today)>=0?today:(withCalls.pop()||'');
+  }
+  let cells='';
+  for(let i=0;i<lead;i++)cells+='<div class="v144-cd is-pad" aria-hidden="true"></div>';
+  for(let d=1;d<=days;d++){
+    const k=v160Key(C.y,C.m,d),L=B[k]||[];
+    const lab=U(d).toLocaleDateString(undefined,Object.assign({weekday:'long',month:'long',day:'numeric'},Z))+(L.length?', '+L.length+' call'+(L.length===1?'':'s'):', no calls');
+    cells+='<button type="button" class="v144-cd'+(L.length?' has':'')+(k===today?' is-today':'')+(k===C.day?' is-on':'')+'" data-d="'+k+'" aria-label="'+esc(lab)+'" aria-pressed="'+(k===C.day)+'" onclick="v144CalDay(this.dataset.d)"'+(L.length?'':' tabindex="-1"')+'>'+
+      '<span class="v144-dn">'+d+'</span>'+
+      L.slice(0,2).map(function(c){return '<span class="v144-cc'+(c.external?' ext':'')+'">'+esc(new Date(c.start).toLocaleTimeString(undefined,{hour:'numeric',minute:'2-digit'})+' '+(apCm(c.id)&&apCm(c.id).title||c.title))+'</span>';}).join('')+
+      (L.length>2?'<span class="v144-cm">+'+(L.length-2)+' more</span>':'')+'</button>';
+  }
+  const dayL=C.day?(B[C.day]||[]):[];
+  const dayH=C.day?new Date(C.day+'T12:00:00Z').toLocaleDateString(undefined,Object.assign({weekday:'long',month:'long',day:'numeric'},Z)):'';
+  h.innerHTML='<div class="v144-cal"><div class="v144-cm-w"><div class="v144-ch">'+
+      '<button type="button" class="rd-btn sm" aria-label="Previous month" onclick="v144CalGo(-1)">‹</button><h3>'+esc(label)+'</h3>'+
+      '<button type="button" class="rd-btn sm" aria-label="Next month" onclick="v144CalGo(1)"'+(C.y>np.y||(C.y===np.y&&C.m>=np.m-1)?' disabled':'')+'>›</button>'+
+      '<span class="v144-cn">'+n+' call'+(n===1?'':'s')+'</span>'+
+      '<button type="button" class="rd-btn sm" onclick="v144CalToday()">Today</button></div>'+
+      (more?'<p class="v144-more">Older calls are still in Fathom. <button type="button" class="nw-link" onclick="v144CalMore(this)">Load older calls</button></p>':'')+
+      '<div class="v144-wd" aria-hidden="true">'+['Mon','Tue','Wed','Thu','Fri','Sat','Sun'].map(function(w){return '<span>'+w+'</span>';}).join('')+'</div>'+
+      '<div class="v144-grid" role="group" aria-label="'+esc(label)+'">'+cells+'</div></div>'+
+    '<aside class="v144-day" aria-live="polite">'+(C.day?'<h4>'+esc(dayH)+'</h4>'+(dayL.length?'<ul>'+dayL.map(function(c){
+        const g=apFtGuests(c),m=apFtMins(c),f=v121Folder(c.id);
+        return '<li><button type="button" class="v144-dc" onclick="v144CalOpen(\''+esc(String(c.id))+'\')">'+
+          '<b>'+esc(apCm(c.id)&&apCm(c.id).title||c.title)+(c.external?' <span class="ap-call-chip ext">Client</span>':'')+'</b>'+
+          '<small>'+esc(new Date(c.start).toLocaleTimeString(undefined,{hour:'numeric',minute:'2-digit'})+(m?' · '+m+' min':'')+' · '+f)+'</small>'+
+          (g.length?'<small>'+esc(g.slice(0,3).map(function(i){return i.name||i.email;}).join(', ')+(g.length>3?' +'+(g.length-3):''))+'</small>':'')+'</button></li>';}).join('')+'</ul>'
+        :'<p class="nw-muted nw-small">No recordings that day.</p>')
+      :'<p class="nw-muted nw-small">Pick a day with calls to see its recordings.</p>')+'</aside></div>';
+};
+v144CalToday=function(){const n=new Date(),p=v160Parts(n);V144.cal={y:p.y,m:p.m-1,day:v160Ymd(n)};v144CalPaint();};
+v144CalMore=async function(btn){
+  if(btn){btn.disabled=true;btn.textContent='Loading…';}
+  const want=v160Key(V144.cal.y,V144.cal.m,1);
+  try{for(let i=0;i<6&&AP_FT.cursor;i++){await apFtMore();const o=v144Oldest();if(o&&o<=want)break;}}
+  catch(e){toast(e.message,false);}
+  try{apCallsCounts();apDemoRefreshStrip();}catch(e){}
+  v144CalPaint();
+};
+
+/* ---------- the person's zone: read at sign-in, kept on this computer for the next load ---------- */
+function v160Cache(){try{localStorage.setItem(V160_LS,JSON.stringify({uid:V160.uid,tz:V160.tz||V160.bad||null}));}catch(e){}}
+function v160FromCache(uid){try{const c=JSON.parse(localStorage.getItem(V160_LS)||'null');return c&&c.uid===uid?c.tz||null:null;}catch(e){return null;}}
+function v160Read(uid){
+  if(!uid)return Promise.resolve(null);
+  return apSb('ap_profiles?select=time_zone&id=eq.'+encodeURIComponent(uid)+'&limit=1').then(function(r){
+    const row=Array.isArray(r)?r[0]:null;return {tz:row&&row.time_zone?String(row.time_zone):null};
+  }).catch(function(e){
+    /* the column is not in the database yet: Automatic, quietly */
+    if(/42703|time_zone|does not exist|\b400\b/.test(String((e&&e.message)||e)))return {tz:null,missing:true};
+    return null;
+  });
+}
+function v160Redraw(){
+  try{if(typeof AP!=='undefined'&&AP.status==='live')apSetStatus('on','Live');}catch(e){}
+  try{if(typeof nwOn==='function'&&document.querySelector('#main.nw-page'))nwRepaint();}catch(e){}
+  try{v160Paint();}catch(e){}
+}
+(function(){
+  const _a=apAfterLogin;
+  apAfterLogin=async function(){
+    let uid='';try{const s=apSess();uid=(s&&s.user&&s.user.id)||'';}catch(e){}
+    V160.uid=uid;v160Set(v160FromCache(uid));
+    const before=V160.tz;
+    V160.read=v160Read(uid).then(function(r){
+      if(!r||V160.uid!==uid)return;
+      v160Set(r.tz);v160Cache();
+      if(V160.tz!==before){const app=document.getElementById('view-app');if(app&&!app.classList.contains('hidden'))v160Redraw();}
+    });
+    return _a.apply(this,arguments);
+  };
+  const _o=apSignOut;
+  apSignOut=function(){V160.uid='';v160Set(null);return _o.apply(this,arguments);};
+})();
+
+/* ---------- Your account: the Time zone field ---------- */
+function v160All(){
+  let z=[];try{z=Intl.supportedValuesOf?Intl.supportedValuesOf('timeZone'):[];}catch(e){z=[];}
+  if(z.indexOf('UTC')<0)z=z.concat(['UTC']);
+  return z;
+}
+function v160ZoneText(z){return String(z).replace(/_/g,' ');}
+/* the zone saved and the one picked stay in the list whatever the search says */
+function v160Opts(q,pick){
+  q=String(q||'').trim().toLowerCase();
+  const auto=v160Auto(),cur=pick==null?(V160.tz||''):pick,keep=[V160.tz||'',cur],hit=function(t){return !q||String(t).toLowerCase().indexOf(q)>=0;};
+  const us=V160_US.filter(function(u){return keep.indexOf(u[0])>=0||hit(u[1]+' '+u[2]+' '+u[0]);});
+  let all=v160All().filter(function(z){return keep.indexOf(z)>=0||hit(v160ZoneText(z));});
+  keep.forEach(function(k){if(k&&all.indexOf(k)<0&&V160_US.every(function(u){return u[0]!==k;}))all=[k].concat(all);});
+  const opt=function(v,t){return '<option value="'+esc(v)+'"'+(v===cur?' selected':'')+'>'+esc(t)+'</option>';};
+  return opt('','Automatic (this computer: '+v160Long(auto)+')')+
+    (us.length?'<optgroup label="United States">'+us.map(function(u){return opt(u[0],u[1]+' ('+u[2]+')');}).join('')+'</optgroup>':'')+
+    (all.length?'<optgroup label="All time zones">'+all.map(function(z){return opt(z,v160ZoneText(z));}).join('')+'</optgroup>':'');
+}
+function v160NowLine(){
+  const z=v160Zone(),t=new Date().toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit',timeZone:z});
+  return 'Times show in '+v160Label(z)+(V160.tz?'':', this computer’s zone')+'. It is '+t+' there now.';
+}
+function v160Html(){
+  return '<div class="v160-tz" id="v160Tz">'+
+    '<div class="v160-h"><label for="v160Sel">Time zone</label><small>Every date and time on the dashboard shows in it. Saved for you, on any computer.</small></div>'+
+    '<div class="v160-row"><input type="search" class="nw-input" id="v160Q" placeholder="Search time zones" aria-label="Search time zones" autocomplete="off" value="'+esc(V160.q)+'" oninput="v160Filter(this.value)">'+
+      '<select class="nw-input" id="v160Sel" data-nofill="1">'+v160Opts(V160.q)+'</select>'+
+      '<button type="button" class="rd-btn sm pri" id="v160Go" onclick="v160Save()">Save time zone</button></div>'+
+    (V160.bad?'<p class="v160-warn" id="v160Bad">Your saved time zone, “'+esc(V160.bad)+'”, is not one this browser knows, so times show in this computer’s zone. Pick another one.</p>':'')+
+    '<p class="v160-now" id="v160Now">'+esc(v160NowLine())+'</p>'+
+    '<p class="v160-msg" id="v160Msg" role="status" aria-live="polite"></p></div>';
+}
+function v160Filter(q){
+  V160.q=String(q||'');
+  const s=document.getElementById('v160Sel');if(!s)return;
+  const keep=s.value;s.innerHTML=v160Opts(V160.q,keep);s.value=keep;
+}
+function v160Mount(){
+  const card=document.querySelector('#main #apMeCard .ap-me-f');if(!card||document.getElementById('v160Tz'))return;
+  card.insertAdjacentHTML('beforeend',v160Html());
+}
+function v160Paint(){
+  const n=document.getElementById('v160Now');if(n)n.textContent=v160NowLine();
+  const w=document.getElementById('v160Bad');if(w&&!V160.bad)w.remove();
+}
+(function(){
+  if(typeof apProfileExtras!=='function')return;
+  const _p=apProfileExtras;
+  apProfileExtras=function(){const r=_p.apply(this,arguments);try{v160Mount();}catch(e){console.warn('v160',e);}return r;};
+})();
+async function v160Save(){
+  const s=document.getElementById('v160Sel'),m=document.getElementById('v160Msg'),b=document.getElementById('v160Go');
+  if(!s||V160.busy)return;
+  const tz=s.value||null,say=function(t,bad){if(m){m.textContent=t;m.classList.toggle('bad',!!bad);}};
+  if(tz&&!v160Ok(tz)){say('This browser does not know that time zone. Pick another one.',true);return;}
+  if(!V160.uid){say('Sign in again to save your time zone.',true);return;}
+  V160.busy=true;if(b)b.disabled=true;say('');
+  try{
+    const r=await apPatch('ap_profiles','id=eq.'+encodeURIComponent(V160.uid),{time_zone:tz});
+    if(!Array.isArray(r)||!r.length)throw new Error('your profile was not found');
+    v160Set(tz);v160Cache();
+    const z=v160Zone(),t='Times now show in '+v160Label(z)+(tz?'':', this computer’s zone')+'.';
+    v160Redraw();say(t);try{nwToast(t);}catch(e){}
+  }catch(e){
+    const why=String((e&&e.message)||e);
+    say(/42703|time_zone|does not exist/.test(why)?'Could not save your time zone yet: the database is missing its time zone column. Times stay as they are.':'Could not save your time zone: '+why.slice(0,120),true);
+  }finally{V160.busy=false;if(b)b.disabled=false;}
+}
+/*@@v160end*/
 </script>
 
 

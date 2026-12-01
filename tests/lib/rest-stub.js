@@ -58,6 +58,13 @@ function makeStore(tables) {
     const q = parse(path);
     let body = null;
     try { body = bodyText ? JSON.parse(bodyText) : null; } catch (e) { body = null; }
+    // db.__nocol {table: [columns]}: columns the database does not have yet; naming one answers 400 (42703), as PostgREST does
+    const miss = (db.__nocol && db.__nocol[q.table]) || [];
+    if (miss.length) {
+      const sel = (new URL('http://x' + path).searchParams.get('select') || '').split(',').map((c) => c.trim());
+      const named = sel.concat(Object.keys((body && !Array.isArray(body) && body) || {})).find((c) => miss.includes(c));
+      if (named) { writes.push({ method, table: q.table, body, filters: q.filters, refused: true }); return { status: 400, body: { code: '42703', details: null, hint: null, message: 'column ' + q.table + '.' + named + ' does not exist' } }; }
+    }
     if (method === 'GET') return { status: 200, body: select(q) };
     if (method === 'POST') {
       const list = Array.isArray(body) ? body : [body];

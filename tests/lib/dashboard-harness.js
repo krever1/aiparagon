@@ -44,10 +44,11 @@ function session() {
   return { access_token: 'qa-token', refresh_token: 'qa-refresh', expires_in: 3600, token_type: 'bearer', user: USER };
 }
 
-// opts: seed (start signed in), prefs (saved workspace; 'none' for a new account), fixed (fixed clock), bucket (array for page errors)
+// opts: seed (start signed in), prefs (saved workspace; 'none' for a new account), fixed (fixed clock), bucket (array for page errors),
+// tz (this computer's time zone), rest (an in-memory store; it answers ap_profiles too when it has that table)
 async function newPage(browser, BASE, opts) {
   opts = opts || {};
-  const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 } });
+  const ctx = await browser.newContext(Object.assign({ viewport: { width: 1440, height: 900 } }, opts.tz ? { timezoneId: opts.tz } : {}));   // tz: this computer's time zone (v160)
   const log = { prefsPosts: 0 };
   await ctx.route('**/*', async (route) => {
     const req = route.request();
@@ -70,7 +71,7 @@ async function newPage(browser, BASE, opts) {
         return json(200, [{ prefs: Object.assign({ v: 1, rd: null, seen_welcome: true }, opts.prefs || {}), updated_at: '2026-10-14T16:00:00Z', device: 'QA' }]);
       }
       if (p.startsWith('/rest/v1/ap_prefs')) { log.prefsPosts++; return route.fulfill({ status: 201, headers: { 'access-control-allow-origin': '*' } }); }
-      if (p.startsWith('/rest/v1/ap_profiles') && req.method() === 'GET') return json(200, [{ id: USER.id, display_name: 'QA Tester', email: USER.email }]);
+      if (p.startsWith('/rest/v1/ap_profiles') && req.method() === 'GET' && !(opts.rest && opts.rest.db && opts.rest.db.ap_profiles)) return json(200, [{ id: USER.id, display_name: 'QA Tester', email: USER.email }]);
       if (opts.rest && p.startsWith('/rest/v1/')) {                                         // the Engine 3 suites: an in-memory store (lib/rest-stub.js)
         const r = opts.rest.handle(req.method(), p, req.postData(), req.headers());
         if (r.status === 204 || r.body == null) return route.fulfill({ status: r.status, headers: { 'access-control-allow-origin': '*' } });
