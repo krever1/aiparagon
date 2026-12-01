@@ -90,7 +90,7 @@ const VAN = 'team-van@group.calendar.google.com', SHARED = 'erica-shared@group.c
     return { ctx, page };
   };
   const chips = (page, scope) => page.evaluate((s) => [...document.querySelectorAll(s + ' .v1243-c')].map((b) => ({ n: b.textContent.trim(), on: b.getAttribute('aria-pressed') === 'true' })), scope);
-  const chipBtns = (page, scope) => page.evaluate((s) => [...document.querySelectorAll(s + ' .v1243-x')].map((b) => b.textContent.trim()), scope);
+  const chipBtns = (page, scope) => page.evaluate((s) => [...document.querySelectorAll(s + ' .v1243-x, ' + s + ' .v1254-ib.v1245-add')].map((b) => b.textContent.trim()), scope);   // v12.54: Add calendar is an icon button named in a hidden span
   // v12.45: one ＋ Add calendar button; its menu's items
   const addMenu = async (page, scope) => { const b = await page.$(scope + ' .v1245-add'); if (!b) return []; await b.click(); await page.waitForTimeout(150);
     const it = await page.evaluate(() => [...document.querySelectorAll('#cxMenu .cx-mi b')].map((x) => x.textContent.trim())); await page.evaluate(() => cxMenuClose()); return it; };
@@ -115,7 +115,7 @@ const VAN = 'team-van@group.calendar.google.com', SHARED = 'erica-shared@group.c
   check('home: the kinds above the list count Google Calendar', kinds.includes('Google Calendar · 2'), JSON.stringify(kinds));
   let C = await chips(page, '#view .hm-sched');
   check('home: the calendar chips sit over the schedule: the team’s, the person’s and Google', C.map((c) => c.n).join('|') === 'Company calendar|Dana’s calendar|Google Calendar' && C.every((c) => c.on), JSON.stringify(C));
-  check('home: + Add calendar over the schedule offers Add a Google calendar (v12.45)', (await chipBtns(page, '#view .hm-sched')).includes('＋ Add calendar') && (await addMenu(page, '#view .hm-sched')).includes('Add a Google calendar'));
+  check('home: + Add calendar over the schedule offers Add a Google calendar (v12.45)', (await chipBtns(page, '#view .hm-sched')).includes('Add calendar') && (await addMenu(page, '#view .hm-sched')).includes('Add a Google calendar'));
   let nx = await page.evaluate(() => (document.querySelector('#view .hm-next') || {}).innerText || '');
   check('home: Next up is the next thing on the calendars shown (the 10:30 huddle)', /Team huddle/.test(nx), nx);
 
@@ -131,7 +131,7 @@ const VAN = 'team-van@group.calendar.google.com', SHARED = 'erica-shared@group.c
   check('Calendar page: the same choice holds there (Google off, no Google events in the day’s plan)', C.find((c) => c.n === 'Google Calendar').on === false && !P.some((r) => r.k === 'google'), JSON.stringify({ C, P }));
   const dirMenu = await addMenu(page, '#view .cx-card');
   check('Calendar page: the chips are labelled Calendars, with one + Add calendar: a Google calendar or a portal calendar for a director (v12.45)',
-    await page.evaluate(() => (document.querySelector('#view .cx-card .v1243-cl') || {}).textContent === 'Calendars') && (await chipBtns(page, '#view .cx-card')).join('|') === 'Show all|＋ Add calendar'
+    await page.evaluate(() => (document.querySelector('#view .cx-card .v1243-cl') || {}).textContent === 'Calendars') && (await chipBtns(page, '#view .cx-card')).join('|') === 'Show all|Add calendar'
       && dirMenu.join('|') === 'Add a Google calendar|Create a portal calendar',
     JSON.stringify({ btns: await chipBtns(page, '#view .cx-card'), dirMenu }));
   await clickChip(page, '#view .cx-card', 'Google Calendar');
@@ -307,7 +307,7 @@ const VAN = 'team-van@group.calendar.google.com', SHARED = 'erica-shared@group.c
   {
     const { ctx, page } = await demo('family');
     const btns = await chipBtns(page, '#view .hm-sched');
-    check('family: no add buttons over the schedule', !btns.some((b) => /＋/.test(b)), JSON.stringify(btns));
+    check('family: no add buttons over the schedule', !btns.some((b) => /＋|Add calendar/.test(b)), JSON.stringify(btns));
     await ctx.close();
   }
   for (const w of [390, 768]) {

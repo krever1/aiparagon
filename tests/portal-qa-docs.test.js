@@ -612,7 +612,7 @@ const SECRET = [/Maria/, /Gonzalez/, /\bMG\b/, /T\.K\./, /R\.P\./, /(?<!\d)\d{7}
     google.push(...gcal);
     await dp.evaluate(() => closeAll());
     await dp.locator('button[aria-label="Notifications"]').click(); await dp.waitForTimeout(400);
-    const up = dp.locator('#drawer .attn', { hasText: 'Dentist' }).first();
+    const up = dp.locator('#drawer section.card', { has: dp.locator('h2', { hasText: 'Upcoming appointments' }) }).locator('.attn', { hasText: 'Dentist' }).first();   // v12.54: Needs your attention is first now
     check('the bell lists it under Upcoming appointments', await up.count() === 1 && /Upcoming appointments/.test(await dp.evaluate(() => el('drawer').innerText)));
     await up.click(); await dp.waitForTimeout(400);
     check('...and a click opens the calendar', await dp.evaluate(() => state.view === 'calendar' && !el('drawer').classList.contains('on')));
