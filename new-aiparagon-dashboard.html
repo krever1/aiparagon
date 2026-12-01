@@ -31187,11 +31187,11 @@ function apIbCardHtml(){
    =================================================================== */
 const V96={prep:{},after:{},snap:{},cache:{}};
 function v96Day(v){return v?e9Day(v):'';}
-/* "1 Oct to 2 Oct 2026" from two dates; date-only values are read as UTC days */
+/* "Oct 1 to Oct 2, 2026" from two dates (v165: month first; it said "1 Oct to 2 Oct 2026"); date-only values are read as UTC days */
 function v96Span(a,b){
   const d=function(x){if(!x)return null;const s=String(x);const t=new Date(/^\d{4}-\d{2}-\d{2}$/.test(s)?s+'T12:00:00Z':s);return isNaN(t)?null:t;};
   const A=d(a),B=d(b);if(!A)return '';
-  const f=function(t,y){return t.getUTCDate()+' '+['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'][t.getUTCMonth()]+(y?' '+t.getUTCFullYear():'');};
+  const f=function(t,y){return ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'][t.getUTCMonth()]+' '+t.getUTCDate()+(y?', '+t.getUTCFullYear():'');};
   if(!B||A.toISOString().slice(0,10)===B.toISOString().slice(0,10))return f(A,true);
   return f(A,A.getUTCFullYear()!==B.getUTCFullYear())+' to '+f(B,true);
 }
@@ -35960,7 +35960,7 @@ const V98_IC={
 };
 function v98D(v,y){
   if(!v)return '';const s=String(v),d=/^\d{4}-\d{2}-\d{2}$/.test(s),t=new Date(d?s+'T12:00:00Z':s);if(isNaN(t))return '';
-  return (d?t.getUTCDate():t.getDate())+' '+V98_MON[d?t.getUTCMonth():t.getMonth()]+(y?' '+(d?t.getUTCFullYear():t.getFullYear()):'');
+  return V98_MON[d?t.getUTCMonth():t.getMonth()]+' '+(d?t.getUTCDate():t.getDate())+(y?', '+(d?t.getUTCFullYear():t.getFullYear()):'');   /* v165: Oct 10, 2026, the US way (it said 10 Oct 2026) */
 }
 function v98N(v){if(v===null||v===undefined||v==='')return null;const n=Number(String(v).replace(/[$,\s]/g,''));return isNaN(n)?null:n;}
 function v98Int(v){const n=v98N(v);return n==null?'–':Math.round(n).toLocaleString('en-US');}
@@ -42901,7 +42901,8 @@ function nwWinDate(v){if(!v)return null;const s=String(v).trim().replace(/\s*UTC
 function nwSpan(a,z){
   if(!z||nwDay(a)===nwDay(z))return nwDay(a);
   const sm=v160Ymd(a).slice(0,7)===v160Ymd(z).slice(0,7);   /* v160: in the person's zone */
-  return (sm?String((v160Parts(a)||{}).d||''):nwDay(a))+' to '+nwDay(z);
+  if(sm){const Z=nwDay(z),yr=(Z.match(/, \d{4}$/)||[''])[0];return nwDay(a).replace(/, \d{4}$/,'')+' to '+String((v160Parts(z)||{}).d||'')+yr;}   /* v165: Oct 13 to 14 (it said 13 to Oct 14) */
+  return nwDay(a)+' to '+nwDay(z);
 }
 /* ---------- header ---------- */
 function nwIntelHead(run,items){
@@ -47580,7 +47581,7 @@ async function v111IndSuggest(all){
     const miss=advs.filter(function(n){return !v96Ind(n);});
     if(V111.indBusy)return '<div class="nw-banner">'+nwIc('sparkle',18)+'<span><b>Working out industries</b> for '+esc(nwPlural(miss.length,'advertiser'))+'…</span></div>';
     if(!miss.length)return V111.indMsg&&/suggested/.test(V111.indMsg)?'<div class="nw-banner">'+nwIc('checkCircle',18)+'<span>'+esc(V111.indMsg)+'</span><button type="button" class="nw-btn nw-btn-sm" onclick="v96IndEditOpen()">Review them</button></div>':'';
-    return '<div class="nw-banner is-warn">'+nwIc('alert',18)+'<span><b>'+esc(miss.length===advs.length?(advs.length===1?'The advertiser has':'None of the '+advs.length+' advertisers has'):miss.length+' of '+advs.length+' advertisers '+(miss.length===1?'has':'have'))+' no industry yet.</b> '+
+    return '<div class="nw-banner is-warn">'+nwIc('alert',18)+'<span><b>'+/* v165: no double negative */esc(miss.length===advs.length?(advs.length===1?'The advertiser has no industry yet.':'None of the '+advs.length+' advertisers has an industry yet.'):miss.length+' of '+advs.length+' advertisers '+(miss.length===1?'has':'have')+' no industry yet.')+'</b> '+
       (V111.indMsg?esc(V111.indMsg):'The agent can work them out from the ads.')+'</span>'+
       '<button type="button" class="nw-btn nw-btn-sm" onclick="v111IndSuggest(true)">'+nwIc('sparkle',15)+'Suggest them</button>'+
       '<button type="button" class="nw-btn nw-btn-sm nw-btn-ghost" onclick="v96IndEditOpen()">Set by hand</button></div>';
@@ -60527,7 +60528,7 @@ v155Long=function(v){
     if(/^\d{4}-\d{2}-\d{2}(T12:00:00)?$/.test(s))return v160DayOnly(s,{year:'numeric'});return _c.apply(this,arguments);};}
   if(typeof v98D==='function'){const _d=v98D;v98D=function(v,y){const s=String(v||'');
     if(!v||!V160.tz||/^\d{4}-\d{2}-\d{2}$/.test(s))return _d.apply(this,arguments);
-    const p=v160Parts(v);return p?p.d+' '+V98_MON[p.m-1]+(y?' '+p.y:''):'';};}
+    const p=v160Parts(v);return p?V98_MON[p.m-1]+' '+p.d+(y?', '+p.y:''):'';};}   /* v165: month first */
 })();
 
 /* ---------- Calls' calendar: its days in the person's zone ---------- */
@@ -61520,6 +61521,27 @@ document.addEventListener('focusout',function(e){if(V163.tipFor&&e.target===V163
 })();
 try{if(document.getElementById('nwNav'))nwNavPaint();}catch(e){}
 /*@@v163end*/
+</script>
+<script id="v165js">
+/* ===================================================================
+   v165 (Dec 1): QA leftovers found while taking the screenshots for
+   Erica's notes of Nov 29. In place, marked "v165:": v98D and v96Span
+   write the month first ("Oct 10, 2026"), nwSpan says "Oct 13 to 14",
+   and the industries banner has no double negative.
+   Here: saving an ad or a post (v158Toggle) redraws the page behind
+   its panel, so the Saved count is right at once (it said 0 until the
+   next redraw). The panel sits outside #main, so it stays open.
+   =================================================================== */
+(function(){
+  if(typeof v158Toggle!=='function')return;
+  const _t=v158Toggle;
+  v158Toggle=async function(){
+    const r=await _t.apply(this,arguments);
+    try{const v=typeof apCurrentView==='function'?apCurrentView():'';if((v==='e3ads'||v==='e3intel')&&typeof nwRepaint==='function')nwRepaint();}catch(e){}
+    return r;
+  };
+})();
+/*@@v165end*/
 </script>
 
 
