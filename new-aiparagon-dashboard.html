@@ -14058,10 +14058,11 @@ function apSetStatus(cls,label){
   const el=document.getElementById('apLive');if(!el)return;
   el.className='ap-live '+cls;
   /* v155: when the data was last read, in 12-hour form (it is not a clock) */
-  const at=AP.status==='live'&&AP.loadedAt?AP.loadedAt.toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'}):'';
+  /* v160: with the zone's short name ("4:07 PM PST"), in the person's own zone */
+  const at=AP.status==='live'&&AP.loadedAt?AP.loadedAt.toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit',timeZoneName:'short'}):'';
   el.innerHTML='<i></i>'+esc(label)+(at?' \u00b7 <span class="v155-upd">updated </span>'+at:'');
   el.title=AP.status==='error'?('Supabase unreachable: '+(AP.lastError||'')+'. Showing the built-in snapshot.')
-    :(AP.status==='live'?'Reading live from Supabase. The data was last read at '+at+', your time. Click to read it again.':'Click to connect');
+    :(AP.status==='live'?'Reading live from Supabase. The data was last read at '+at+'. '+(typeof v160Where==='function'?v160Where()+' ':'')+'Click to read it again.':'Click to connect');   /* v160 */
 }
 /* the pill goes in the topbar next to the refresh control */
 (function(){
@@ -25521,7 +25522,7 @@ async function apRenderCalls(){
     strip:function(){
       if(!conn)return [];
       const it=I(),now=new Date();
-      const mo=it.filter(function(c){const d=new Date(c.start);return d.getMonth()===now.getMonth()&&d.getFullYear()===now.getFullYear();}).length;
+      const mo=it.filter(function(c){return v160Ymd(c.start).slice(0,7)===v160Ymd(now).slice(0,7);}).length;   /* v160 */
       const mins=it.reduce(function(a,c){return a+apFtMins(c);},0);
       return [{n:it.length,l:'Calls loaded',s:AP_FT.cursor?'older ones still in Fathom':'everything the key can see',tab:'all'},
         {n:it.filter(function(c){return c.external;}).length,l:'With clients',s:'outside guests on the invite',tab:'ext'},
@@ -30602,7 +30603,7 @@ function apTkHtml(){
         (as.at?' · <span class="ok">in Asana'+(as.project_name?' · '+esc(as.project_name):'')+'</span>':'')+'</p>'+
       '<ul class="ap-cx-tasks">'+tasks.map(function(x){
         return '<li class="'+(x.done?'done':'')+'"><label><input type="checkbox" '+(x.done?'checked':'')+' onchange="apCxTask(\''+id+'\',\''+esc(x.id)+'\',this.checked,this)"><span>'+esc(x.text)+'</span></label>'+
-          '<small>'+esc([x.owner,x.due?'due '+apCxDay(x.due+'T12:00:00'):'',x.why].filter(Boolean).join(' · '))+'</small></li>';}).join('')+'</ul></section>';
+          '<small>'+(typeof v162TaskMeta==='function'?v162TaskMeta(x):esc([x.owner,x.due?'due '+apCxDay(x.due+'T12:00:00'):'',x.why].filter(Boolean).join(' · ')))+'</small></li>';/* v162 */}).join('')+'</ul></section>';
   };
   return '<div class="ap-tk" id="apTk"><div class="ap-tk-h"><div><span class="e9-k">From your calls</span><h2>Post-call to-dos</h2>'+
       '<p>Next steps written after each recorded call. They live here in the dashboard: tick them off, open the call, or send them to Asana.</p></div>'+
@@ -30852,7 +30853,7 @@ function apIbCardHtml(){
   const C=typeof AP_CF!=='undefined'&&AP_CF;const rid=state.intelRun||'';
   const rows=(C&&C.intel)||[];const r=rows.find(function(x){return x.run_id===rid;})||(rid?null:rows[0]);
   const at=r?r.created_at:'';const day=at?e9Day(at):(rid?e9RunDay(rid):'');
-  const today=at&&new Date(at).toDateString()===new Date().toDateString();
+  const today=at&&v160Ymd(at)===v160Ymd(new Date());   /* v160 */
   const newest=rows[0]&&r&&rows[0].run_id===r.run_id;
   const head=today?'Today’s organic brief is ready':day?(newest?'The newest organic brief is from '+day:'The organic brief of '+day):'The organic brief';
   return '<div><span class="e9-k">Organic brief</span><b>'+esc(head)+'</b>'+
@@ -42578,7 +42579,7 @@ function nwOvRuns(){
 }
 const NW_W_FN={needs:nwOvNeeds,quick:nwOvQuick,agents:nwOvAgents,lead:nwOvLead,camp:nwOvCamp,voice:nwOvVoice,tl:nwOvTl,runs:nwOvRuns};
 function nwOverviewHtml(){
-  const h=new Date().getHours(),greet=h<12?'Good morning':h<18?'Good afternoon':'Good evening',name=nwFirstName();
+  const h=v160Hour()/* v160 */,greet=h<12?'Good morning':h<18?'Good afternoon':'Good evening',name=nwFirstName();
   const n=nwApprovalItems().length,ri=nwRun('intel_tracker');
   const sub=(n?(n===1?'1 thing needs you.':n+' things need you.'):'Nothing needs you right now.')+
     (ri?' The Intel Tracker last ran '+nwWhen(nwRunAt(ri))+'.':'');
@@ -42899,8 +42900,8 @@ function nwWinDate(v){if(!v)return null;const s=String(v).trim().replace(/\s*UTC
 /* "20 to 21 Jul", "4 to 8 Oct", "30 Sep to 2 Oct" */
 function nwSpan(a,z){
   if(!z||nwDay(a)===nwDay(z))return nwDay(a);
-  const sm=a.getMonth()===z.getMonth()&&a.getFullYear()===z.getFullYear();
-  return (sm?String(a.getDate()):nwDay(a))+' to '+nwDay(z);
+  const sm=v160Ymd(a).slice(0,7)===v160Ymd(z).slice(0,7);   /* v160: in the person's zone */
+  return (sm?String((v160Parts(a)||{}).d||''):nwDay(a))+' to '+nwDay(z);
 }
 /* ---------- header ---------- */
 function nwIntelHead(run,items){
@@ -49694,7 +49695,7 @@ function v115OvSignups(){
       '<span class="nw-faint nw-small">'+esc(v113Ago(s.created_at))+'</span></button>';}).join('')+'</div>'+all());
 }
 function v115TodayHtml(){
-  const h=new Date().getHours(),greet=h<12?'Good morning':h<18?'Good afternoon':'Good evening',name=nwFirstName();
+  const h=v160Hour()/* v160 */,greet=h<12?'Good morning':h<18?'Good afternoon':'Good evening',name=nwFirstName();
   const n=nwApprovalItems().length;
   const sub=n?(n===1?'1 thing needs you.':n+' things need you.'):'Nothing needs you right now.';
   return '<div class="nw-content v115-today">'+
@@ -51315,7 +51316,7 @@ apTkHtml=function(){
       v121CallBar(o.call_id)+
       '<ul class="ap-cx-tasks">'+tasks.map(function(x){
         return '<li class="'+(x.done?'done':'')+'"><label><input type="checkbox" '+(x.done?'checked':'')+' onchange="apCxTask(\''+id+'\',\''+esc(x.id)+'\',this.checked,this)"><span>'+esc(x.text)+'</span></label>'+
-          '<small>'+esc([x.owner,x.due?'due '+apCxDay(x.due+'T12:00:00'):'',x.why].filter(Boolean).join(' · '))+'</small></li>';}).join('')+'</ul></section>';
+          '<small>'+(typeof v162TaskMeta==='function'?v162TaskMeta(x):esc([x.owner,x.due?'due '+apCxDay(x.due+'T12:00:00'):'',x.why].filter(Boolean).join(' · ')))+'</small></li>';/* v162 */}).join('')+'</ul></section>';
   };
   let body='';
   if(!all.length)body='<p class="ap-tk-empty">No post-call to-dos yet. They show up here once a call has its post-call actions, which happens on its own within the hour of a new recording, or from <a href="#" onclick="apGo(\'calls\');return false">Calls</a>.</p>';
@@ -54076,7 +54077,7 @@ function v137TodayCard(){
     (it.length>4?'<div class="nw-card-foot"><span class="nw-faint nw-small">'+esc(nwPlural(it.length-4,'more')+' in your notifications')+'</span></div>':''),'v137-today');
 }
 v115TodayHtml=function(){
-  const h=new Date().getHours(),greet=h<12?'Good morning':h<18?'Good afternoon':'Good evening',name=nwFirstName();
+  const h=v160Hour()/* v160 */,greet=h<12?'Good morning':h<18?'Good afternoon':'Good evening',name=nwFirstName();
   const n=nwApprovalItems().length+(V137.items||[]).length;
   const sub=n?(n===1?'1 thing needs you.':n+' things need you.'):'Nothing needs you right now.';
   return '<div class="nw-content v115-today">'+
@@ -56789,7 +56790,7 @@ function v145WsHtml(){
     const fm=(i.fm||[]).map(function(f){return f.u&&/^https?:\/\//i.test(f.u)?'<a class="v145-fmt" href="'+esc(f.u)+'" target="_blank" rel="noopener">'+esc(f.l)+'</a>':f.open?'<button type="button" class="v145-fmt" onclick="'+esc(f.open)+'">'+esc(f.l)+'</button>':'<span class="v145-fmt">'+esc(f.l)+'</span>';}).join('');
     const fold=i.folder?'<span class="v145-fchip">'+esc(v145WsFolderName(i.folder)||'Folder')+'</span>':(i.kind==='call'&&!i.filed||!i.folder?'<label class="v145-choose"><span class="nw-sr">Folder for '+esc(i.name)+'</span><select data-nofill="1" onchange="v145WsMove('+esc(JSON.stringify(i.key))+',this.value)">'+fopts('')+'</select></label>':'');
     return '<div class="v145-wr" data-k="'+esc(i.key)+'">'+
-      (i.kind==='call'?'<div class="v145-wdate"><small>'+esc((new Date(i.at)).toLocaleDateString(undefined,{month:'short'}))+'</small><b>'+esc(String(new Date(i.at).getDate()||''))+'</b></div>':'<div class="v145-wico" aria-hidden="true">'+(i.kind==='transcript'?'≋':'▤')+'</div>')+
+      (i.kind==='call'?'<div class="v145-wdate"><small>'+esc((new Date(i.at)).toLocaleDateString(undefined,{month:'short'}))+'</small><b>'+esc(String((v160Parts(i.at)||{}).d||''))/* v160 */+'</b></div>':'<div class="v145-wico" aria-hidden="true">'+(i.kind==='transcript'?'≋':'▤')+'</div>')+
       '<div class="v145-wm"><b>'+esc(i.name)+'</b><div class="v145-wsub">'+fm+
         (i.kind==='call'?'<span>'+esc([i.mins?i.mins+' min':'',i.who,i.src].filter(Boolean).join(' · '))+'</span>':'<span>'+esc((i.src==='Uploaded'?'Uploaded'+(i.by?' by ':''):'')+i.by)+(i.hs?' · from HubSpot':'')+'</span>')+
         (i.kind==='transcript'||i.kind==='upload'?(i.source?'<span class="v145-src" title="What this client’s stage runs read">Source</span>':''):'')+'</div>'+
@@ -59163,7 +59164,7 @@ function v154Tiles(){
 }
 function v154Scroll(id){setTimeout(function(){const e=document.getElementById(id);if(e)e.scrollIntoView({behavior:'smooth',block:'start'});},30);}
 function v154Hello(){
-  const h=new Date().getHours(),greet=h<12?'Good morning':h<18?'Good afternoon':'Good evening',name=nwFirstName();
+  const h=v160Hour()/* v160 */,greet=h<12?'Good morning':h<18?'Good afternoon':'Good evening',name=nwFirstName();
   const Q=v154Queue(),n=Q.all.length+((typeof V137!=='undefined'&&V137.items)||[]).length;
   const sub=(n?(n===1?'1 thing needs your attention.':n+' things need your attention.'):'Nothing needs your attention right now.')+' Your latest updates are below.';
   return '<section class="nw-hello"><div class="nw-hello-t"><div class="nw-ph-eyebrow">Touchpoint · '+esc(new Date().toLocaleDateString('en-US',{weekday:'long',month:'long',day:'numeric'}))+'</div>'+
@@ -59273,7 +59274,7 @@ function v154Repaint(){try{if(typeof nwOn==='function'&&nwOn('home.today'))nwRep
 function v154TkHtml(){
   const T=(V154.tasks||[]),open=T.filter(function(t){return !t.done;}),done=T.filter(function(t){return t.done;}),d=v154Today();
   const row=function(t){return '<div class="row'+(t.done?' done':'')+'"><input type="checkbox" aria-label="Done: '+esc(t.title)+'"'+(t.done?' checked':'')+' onchange="v154TaskDone('+esc(nwJs(t.id))+',this.checked)">'+
-    '<span class="t"><b>'+esc(t.title)+'</b><small>'+esc([t.client,t.due?(t.due<d&&!t.done?'Overdue · ':'Due ')+v154Md(t.due):'',t.notes?nwClip(t.notes,90):''].filter(Boolean).join(' · '))+'</small></span>'+
+    '<span class="t"><b>'+esc(t.title)+'</b><small>'+v162TeamMeta(t,d)+'</small></span>'/* v162 */+
     '<button type="button" class="rd-btn sm" onclick="v154TaskOpen('+esc(nwJs(t.id))+')">Open</button></div>';};
   return '<section class="ap-cx-card v154-tk" id="v154Tk"><div class="ap-cx-ch"><h4>Team tasks <small>'+open.length+' open</small></h4><button class="rd-btn sm pri" onclick="v154TaskNew()">+ New task</button></div>'+
     (open.length?open.map(row).join(''):'<p class="ap-tk-meta">No team tasks open. New task adds one for the team; it shows here and on Today.</p>')+
@@ -60428,6 +60429,740 @@ function v159FormCollect(){
 })();
 /*@@v159end*/
 </script>
+<style id="v160css">
+/* v160: each person's own time zone, set on Your account */
+.v160-tz{margin-top:14px;padding-top:14px;border-top:1px solid var(--rd-line,#E1E4EC)}
+.v160-tz .v160-h{display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 10px;margin-bottom:8px}
+.v160-tz .v160-h label{display:inline;font-size:12.5px;font-weight:600;color:var(--rd-muted)}
+.v160-tz .v160-h small{font-size:12.5px;color:var(--rd-muted)}
+.v160-row{display:grid;grid-template-columns:minmax(0,220px) minmax(0,1fr) auto;gap:10px;align-items:center}
+.v160-row .nw-input{height:42px;padding-top:0;padding-bottom:0;font-size:14px;border:1px solid var(--nw-line-2)!important;background-color:#fff!important;box-shadow:none}
+.v160-row select.nw-input{padding-right:30px}
+.v160-row .rd-btn{white-space:nowrap}
+.v160-now{margin:8px 0 0!important;font-size:13px!important;color:var(--rd-muted)}
+.v160-msg{margin:6px 0 0!important;font-size:13px!important;font-weight:600;color:var(--rd-green,#1D7A4C)}
+.v160-msg:empty{display:none}
+.v160-msg.bad{color:var(--rd-red,#B33A3A)}
+.v160-warn{margin:8px 0 0!important;padding:8px 11px;border-radius:9px;background:var(--rd-amber-soft,#FBEED6);color:#7A4A06!important;font-size:13px!important}
+@media (max-width:640px){.v160-row{grid-template-columns:minmax(0,1fr)}.v160-row .rd-btn{justify-self:start}}
+</style>
+<script id="v160js">
+/* ===================================================================
+   v160: each person's own time zone (Erica, Nov 29: she would like to
+   set her own). Kept per person in ap_profiles.time_zone (an IANA name;
+   empty means Automatic, this computer's zone), set on Your account.
+   Every date and time shown on the dashboard, and every day boundary
+   (today, yesterday, overdue, due today, the calendar's days), follows
+   it. A date with no time (a due date kept as YYYY-MM-DD) is shown as
+   it is. A zone this browser does not know is treated as Automatic.
+   =================================================================== */
+const V160={tz:null,bad:'',uid:'',busy:false,q:'',read:null};
+const V160_LS='ap.tz.v1';
+const V160_US=[['America/Los_Angeles','Pacific Time','Los Angeles'],['America/Denver','Mountain Time','Denver'],['America/Phoenix','Arizona','Phoenix'],
+  ['America/Chicago','Central Time','Chicago'],['America/New_York','Eastern Time','New York'],['America/Anchorage','Alaska Time','Anchorage'],['Pacific/Honolulu','Hawaii Time','Honolulu']];
+const V160_RAW={d:Date.prototype.toLocaleDateString,t:Date.prototype.toLocaleTimeString,s:Date.prototype.toLocaleString};
+const V160_FMT={};
+function v160Ok(tz){if(!tz||typeof tz!=='string'||tz.length>64)return false;try{new Intl.DateTimeFormat('en-US',{timeZone:tz});return true;}catch(e){return false;}}
+function v160Auto(){try{return new Intl.DateTimeFormat().resolvedOptions().timeZone||'UTC';}catch(e){return 'UTC';}}
+function v160Zone(){return V160.tz||v160Auto();}
+/* the zone in force: a name the browser does not know is kept aside and Automatic is used */
+function v160Set(tz){
+  V160.bad='';
+  if(tz&&!v160Ok(tz)){V160.bad=String(tz).slice(0,64);tz=null;}
+  V160.tz=tz||null;
+}
+/* every Date shown as text goes through these three: the person's zone unless the caller names one */
+(function(){
+  function o(x){if(!V160.tz||(x&&x.timeZone))return x;return Object.assign({},x||{},{timeZone:V160.tz});}
+  Date.prototype.toLocaleDateString=function(l,x){return V160_RAW.d.call(this,l,o(x));};
+  Date.prototype.toLocaleTimeString=function(l,x){return V160_RAW.t.call(this,l,o(x));};
+  Date.prototype.toLocaleString=function(l,x){return V160_RAW.s.call(this,l,o(x));};
+})();
+/* a moment's day and hour in the zone in force */
+function v160Parts(v){
+  const d=v instanceof Date?v:new Date(v);if(!v||isNaN(d))return null;
+  const z=v160Zone();
+  const f=V160_FMT[z]||(V160_FMT[z]=new Intl.DateTimeFormat('en-US',{timeZone:z,hourCycle:'h23',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit'}));
+  const p={};f.formatToParts(d).forEach(function(q){p[q.type]=q.value;});
+  return {y:+p.year,m:+p.month,d:+p.day,h:(+p.hour)%24,mi:+p.minute};
+}
+function v160Ymd(v){const p=v160Parts(v);return p?p.y+'-'+String(p.m).padStart(2,'0')+'-'+String(p.d).padStart(2,'0'):'';}
+function v160Hour(){const p=v160Parts(new Date());return p?p.h:new Date().getHours();}
+/* a date with no time stays the day it says, whatever the zone */
+function v160DayOnly(ymd,o){const d=new Date(String(ymd).slice(0,10)+'T12:00:00Z');return isNaN(d)?'':d.toLocaleDateString('en-US',Object.assign({month:'short',day:'numeric'},o||{},{timeZone:'UTC'}));}
+function v160Name(tz,style){
+  try{const p=new Intl.DateTimeFormat('en-US',{timeZone:tz,timeZoneName:style}).formatToParts(new Date()).find(function(x){return x.type==='timeZoneName';});return p?p.value:'';}catch(e){return '';}
+}
+/* "Pacific Time"; a zone with no common name (UTC) by its long name */
+function v160Long(tz){const g=v160Name(tz,'longGeneric');if(g&&!/^GMT[+-]/.test(g))return g;const l=v160Name(tz,'long');return l&&!/^GMT[+-]/.test(l)?l:(g||l||tz);}
+function v160Short(tz){return v160Name(tz,'short')||'';}
+function v160Label(tz){const s=v160Short(tz),l=v160Long(tz);return l+(s&&s!==l?' ('+s+')':'');}
+/* the top bar's hover */
+function v160Where(){
+  const z=v160Zone();
+  return 'Times are in '+v160Long(z)+' ('+z+')'+(V160.tz?'':', this computer’s zone')+'. Change it in Your account.';
+}
+
+/* ---------- the day boundaries the shared helpers use ---------- */
+v154Ymd=function(d){return v160Ymd(d);};
+v154Today=function(){return v160Ymd(new Date());};
+v154Plus=function(ymd,n){const d=new Date(String(ymd).slice(0,10)+'T12:00:00Z');d.setUTCDate(d.getUTCDate()+n);return d.toISOString().slice(0,10);};
+v154Md=function(ymd){return v160DayOnly(ymd);};
+nwDay=function(v){
+  const d=nwDate(v);if(!d)return '';
+  const o={month:'short',day:'numeric'},p=v160Parts(d),q=v160Parts(new Date());
+  if(p&&q&&p.y!==q.y)o.year='numeric';
+  return d.toLocaleDateString('en-US',o);
+};
+v155Long=function(v){
+  const d=nwDate(v);if(!d)return '';
+  const o={weekday:'long',month:'long',day:'numeric'},p=v160Parts(d),q=v160Parts(new Date());
+  if(p&&q&&p.y!==q.y)o.year='numeric';
+  return d.toLocaleDateString('en-US',o);
+};
+(function(){
+  /* due dates reach apCxDay as YYYY-MM-DD plus noon: they are shown as the day they say */
+  if(typeof apCxDay==='function'){const _c=apCxDay;apCxDay=function(v){const s=String(v||'');
+    if(/^\d{4}-\d{2}-\d{2}(T12:00:00)?$/.test(s))return v160DayOnly(s,{year:'numeric'});return _c.apply(this,arguments);};}
+  if(typeof v98D==='function'){const _d=v98D;v98D=function(v,y){const s=String(v||'');
+    if(!v||!V160.tz||/^\d{4}-\d{2}-\d{2}$/.test(s))return _d.apply(this,arguments);
+    const p=v160Parts(v);return p?p.d+' '+V98_MON[p.m-1]+(y?' '+p.y:''):'';};}
+})();
+
+/* ---------- Calls' calendar: its days in the person's zone ---------- */
+v144Ymd=function(d){return v160Ymd(d);};
+function v160Key(y,m,d){return y+'-'+String(m+1).padStart(2,'0')+'-'+String(d).padStart(2,'0');}
+v144Cal=function(h){
+  const C=V144.cal,now=new Date(),np=v160Parts(now),Z={timeZone:'UTC'};
+  /* it opens on the month of the newest call (Fathom lists them newest first; a list in another order opens on the newest too) */
+  if(C.y==null){let s=null;(AP_FT.items||[]).forEach(function(c){const t=Date.parse(c.start);if(isFinite(t)&&(!s||t>s))s=t;});const sp=v160Parts(s?new Date(s):now)||np;C.y=sp.y;C.m=sp.m-1;}
+  const U=function(d){return new Date(Date.UTC(C.y,C.m,d,12));};
+  const first=U(1),days=new Date(Date.UTC(C.y,C.m+1,0,12)).getUTCDate(),lead=(first.getUTCDay()+6)%7;   /* weeks start on Monday */
+  const B=v144ByDay(),today=v160Ymd(now),label=first.toLocaleDateString(undefined,Object.assign({month:'long',year:'numeric'},Z));
+  const monthStart=v160Key(C.y,C.m,1),oldest=v144Oldest();
+  const more=!!AP_FT.cursor&&(!oldest||oldest>monthStart);
+  let n=0;Object.keys(B).forEach(function(k){if(k.slice(0,7)===monthStart.slice(0,7))n+=B[k].length;});
+  if(!C.day||C.day.slice(0,7)!==monthStart.slice(0,7)){
+    const withCalls=Object.keys(B).filter(function(k){return k.slice(0,7)===monthStart.slice(0,7);}).sort();
+    C.day=withCalls.indexOf(today)>=0?today:(withCalls.pop()||'');
+  }
+  let cells='';
+  for(let i=0;i<lead;i++)cells+='<div class="v144-cd is-pad" aria-hidden="true"></div>';
+  for(let d=1;d<=days;d++){
+    const k=v160Key(C.y,C.m,d),L=B[k]||[];
+    const lab=U(d).toLocaleDateString(undefined,Object.assign({weekday:'long',month:'long',day:'numeric'},Z))+(L.length?', '+L.length+' call'+(L.length===1?'':'s'):', no calls');
+    cells+='<button type="button" class="v144-cd'+(L.length?' has':'')+(k===today?' is-today':'')+(k===C.day?' is-on':'')+'" data-d="'+k+'" aria-label="'+esc(lab)+'" aria-pressed="'+(k===C.day)+'" onclick="v144CalDay(this.dataset.d)"'+(L.length?'':' tabindex="-1"')+'>'+
+      '<span class="v144-dn">'+d+'</span>'+
+      L.slice(0,2).map(function(c){return '<span class="v144-cc'+(c.external?' ext':'')+'">'+esc(new Date(c.start).toLocaleTimeString(undefined,{hour:'numeric',minute:'2-digit'})+' '+(apCm(c.id)&&apCm(c.id).title||c.title))+'</span>';}).join('')+
+      (L.length>2?'<span class="v144-cm">+'+(L.length-2)+' more</span>':'')+'</button>';
+  }
+  const dayL=C.day?(B[C.day]||[]):[];
+  const dayH=C.day?new Date(C.day+'T12:00:00Z').toLocaleDateString(undefined,Object.assign({weekday:'long',month:'long',day:'numeric'},Z)):'';
+  h.innerHTML='<div class="v144-cal"><div class="v144-cm-w"><div class="v144-ch">'+
+      '<button type="button" class="rd-btn sm" aria-label="Previous month" onclick="v144CalGo(-1)">‹</button><h3>'+esc(label)+'</h3>'+
+      '<button type="button" class="rd-btn sm" aria-label="Next month" onclick="v144CalGo(1)"'+(C.y>np.y||(C.y===np.y&&C.m>=np.m-1)?' disabled':'')+'>›</button>'+
+      '<span class="v144-cn">'+n+' call'+(n===1?'':'s')+'</span>'+
+      '<button type="button" class="rd-btn sm" onclick="v144CalToday()">Today</button></div>'+
+      (more?'<p class="v144-more">Older calls are still in Fathom. <button type="button" class="nw-link" onclick="v144CalMore(this)">Load older calls</button></p>':'')+
+      '<div class="v144-wd" aria-hidden="true">'+['Mon','Tue','Wed','Thu','Fri','Sat','Sun'].map(function(w){return '<span>'+w+'</span>';}).join('')+'</div>'+
+      '<div class="v144-grid" role="group" aria-label="'+esc(label)+'">'+cells+'</div></div>'+
+    '<aside class="v144-day" aria-live="polite">'+(C.day?'<h4>'+esc(dayH)+'</h4>'+(dayL.length?'<ul>'+dayL.map(function(c){
+        const g=apFtGuests(c),m=apFtMins(c),f=v121Folder(c.id);
+        return '<li><button type="button" class="v144-dc" onclick="v144CalOpen(\''+esc(String(c.id))+'\')">'+
+          '<b>'+esc(apCm(c.id)&&apCm(c.id).title||c.title)+(c.external?' <span class="ap-call-chip ext">Client</span>':'')+'</b>'+
+          '<small>'+esc(new Date(c.start).toLocaleTimeString(undefined,{hour:'numeric',minute:'2-digit'})+(m?' · '+m+' min':'')+' · '+f)+'</small>'+
+          (g.length?'<small>'+esc(g.slice(0,3).map(function(i){return i.name||i.email;}).join(', ')+(g.length>3?' +'+(g.length-3):''))+'</small>':'')+'</button></li>';}).join('')+'</ul>'
+        :'<p class="nw-muted nw-small">No recordings that day.</p>')
+      :'<p class="nw-muted nw-small">Pick a day with calls to see its recordings.</p>')+'</aside></div>';
+};
+v144CalToday=function(){const n=new Date(),p=v160Parts(n);V144.cal={y:p.y,m:p.m-1,day:v160Ymd(n)};v144CalPaint();};
+v144CalMore=async function(btn){
+  if(btn){btn.disabled=true;btn.textContent='Loading…';}
+  const want=v160Key(V144.cal.y,V144.cal.m,1);
+  try{for(let i=0;i<6&&AP_FT.cursor;i++){await apFtMore();const o=v144Oldest();if(o&&o<=want)break;}}
+  catch(e){toast(e.message,false);}
+  try{apCallsCounts();apDemoRefreshStrip();}catch(e){}
+  v144CalPaint();
+};
+
+/* ---------- the person's zone: read at sign-in, kept on this computer for the next load ---------- */
+function v160Cache(){try{localStorage.setItem(V160_LS,JSON.stringify({uid:V160.uid,tz:V160.tz||V160.bad||null}));}catch(e){}}
+function v160FromCache(uid){try{const c=JSON.parse(localStorage.getItem(V160_LS)||'null');return c&&c.uid===uid?c.tz||null:null;}catch(e){return null;}}
+function v160Read(uid){
+  if(!uid)return Promise.resolve(null);
+  return apSb('ap_profiles?select=time_zone&id=eq.'+encodeURIComponent(uid)+'&limit=1').then(function(r){
+    const row=Array.isArray(r)?r[0]:null;return {tz:row&&row.time_zone?String(row.time_zone):null};
+  }).catch(function(e){
+    /* the column is not in the database yet: Automatic, quietly */
+    if(/42703|time_zone|does not exist|\b400\b/.test(String((e&&e.message)||e)))return {tz:null,missing:true};
+    return null;
+  });
+}
+function v160Redraw(){
+  try{if(typeof AP!=='undefined'&&AP.status==='live')apSetStatus('on','Live');}catch(e){}
+  try{if(typeof nwOn==='function'&&document.querySelector('#main.nw-page'))nwRepaint();}catch(e){}
+  try{v160Paint();}catch(e){}
+}
+(function(){
+  const _a=apAfterLogin;
+  apAfterLogin=async function(){
+    let uid='';try{const s=apSess();uid=(s&&s.user&&s.user.id)||'';}catch(e){}
+    V160.uid=uid;v160Set(v160FromCache(uid));
+    const before=V160.tz;
+    V160.read=v160Read(uid).then(function(r){
+      if(!r||V160.uid!==uid)return;
+      v160Set(r.tz);v160Cache();
+      if(V160.tz!==before){const app=document.getElementById('view-app');if(app&&!app.classList.contains('hidden'))v160Redraw();}
+    });
+    return _a.apply(this,arguments);
+  };
+  const _o=apSignOut;
+  apSignOut=function(){V160.uid='';v160Set(null);return _o.apply(this,arguments);};
+})();
+
+/* ---------- Your account: the Time zone field ---------- */
+function v160All(){
+  let z=[];try{z=Intl.supportedValuesOf?Intl.supportedValuesOf('timeZone'):[];}catch(e){z=[];}
+  if(z.indexOf('UTC')<0)z=z.concat(['UTC']);
+  return z;
+}
+function v160ZoneText(z){return String(z).replace(/_/g,' ');}
+/* the zone saved and the one picked stay in the list whatever the search says */
+function v160Opts(q,pick){
+  q=String(q||'').trim().toLowerCase();
+  const auto=v160Auto(),cur=pick==null?(V160.tz||''):pick,keep=[V160.tz||'',cur],hit=function(t){return !q||String(t).toLowerCase().indexOf(q)>=0;};
+  const us=V160_US.filter(function(u){return keep.indexOf(u[0])>=0||hit(u[1]+' '+u[2]+' '+u[0]);});
+  let all=v160All().filter(function(z){return keep.indexOf(z)>=0||hit(v160ZoneText(z));});
+  keep.forEach(function(k){if(k&&all.indexOf(k)<0&&V160_US.every(function(u){return u[0]!==k;}))all=[k].concat(all);});
+  const opt=function(v,t){return '<option value="'+esc(v)+'"'+(v===cur?' selected':'')+'>'+esc(t)+'</option>';};
+  return opt('','Automatic (this computer: '+v160Long(auto)+')')+
+    (us.length?'<optgroup label="United States">'+us.map(function(u){return opt(u[0],u[1]+' ('+u[2]+')');}).join('')+'</optgroup>':'')+
+    (all.length?'<optgroup label="All time zones">'+all.map(function(z){return opt(z,v160ZoneText(z));}).join('')+'</optgroup>':'');
+}
+function v160NowLine(){
+  const z=v160Zone(),t=new Date().toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit',timeZone:z});
+  return 'Times show in '+v160Label(z)+(V160.tz?'':', this computer’s zone')+'. It is '+t+' there now.';
+}
+function v160Html(){
+  return '<div class="v160-tz" id="v160Tz">'+
+    '<div class="v160-h"><label for="v160Sel">Time zone</label><small>Every date and time on the dashboard shows in it. Saved for you, on any computer.</small></div>'+
+    '<div class="v160-row"><input type="search" class="nw-input" id="v160Q" placeholder="Search time zones" aria-label="Search time zones" autocomplete="off" value="'+esc(V160.q)+'" oninput="v160Filter(this.value)">'+
+      '<select class="nw-input" id="v160Sel" data-nofill="1">'+v160Opts(V160.q)+'</select>'+
+      '<button type="button" class="rd-btn sm pri" id="v160Go" onclick="v160Save()">Save time zone</button></div>'+
+    (V160.bad?'<p class="v160-warn" id="v160Bad">Your saved time zone, “'+esc(V160.bad)+'”, is not one this browser knows, so times show in this computer’s zone. Pick another one.</p>':'')+
+    '<p class="v160-now" id="v160Now">'+esc(v160NowLine())+'</p>'+
+    '<p class="v160-msg" id="v160Msg" role="status" aria-live="polite"></p></div>';
+}
+function v160Filter(q){
+  V160.q=String(q||'');
+  const s=document.getElementById('v160Sel');if(!s)return;
+  const keep=s.value;s.innerHTML=v160Opts(V160.q,keep);s.value=keep;
+}
+function v160Mount(){
+  const card=document.querySelector('#main #apMeCard .ap-me-f');if(!card||document.getElementById('v160Tz'))return;
+  card.insertAdjacentHTML('beforeend',v160Html());
+}
+function v160Paint(){
+  const n=document.getElementById('v160Now');if(n)n.textContent=v160NowLine();
+  const w=document.getElementById('v160Bad');if(w&&!V160.bad)w.remove();
+}
+(function(){
+  if(typeof apProfileExtras!=='function')return;
+  const _p=apProfileExtras;
+  apProfileExtras=function(){const r=_p.apply(this,arguments);try{v160Mount();}catch(e){console.warn('v160',e);}return r;};
+})();
+async function v160Save(){
+  const s=document.getElementById('v160Sel'),m=document.getElementById('v160Msg'),b=document.getElementById('v160Go');
+  if(!s||V160.busy)return;
+  const tz=s.value||null,say=function(t,bad){if(m){m.textContent=t;m.classList.toggle('bad',!!bad);}};
+  if(tz&&!v160Ok(tz)){say('This browser does not know that time zone. Pick another one.',true);return;}
+  if(!V160.uid){say('Sign in again to save your time zone.',true);return;}
+  V160.busy=true;if(b)b.disabled=true;say('');
+  try{
+    const r=await apPatch('ap_profiles','id=eq.'+encodeURIComponent(V160.uid),{time_zone:tz});
+    if(!Array.isArray(r)||!r.length)throw new Error('your profile was not found');
+    v160Set(tz);v160Cache();
+    const z=v160Zone(),t='Times now show in '+v160Label(z)+(tz?'':', this computer’s zone')+'.';
+    v160Redraw();say(t);try{nwToast(t);}catch(e){}
+  }catch(e){
+    const why=String((e&&e.message)||e);
+    say(/42703|time_zone|does not exist/.test(why)?'Could not save your time zone yet: the database is missing its time zone column. Times stay as they are.':'Could not save your time zone: '+why.slice(0,120),true);
+  }finally{V160.busy=false;if(b)b.disabled=false;}
+}
+/*@@v160end*/
+</script>
+<style id="v161css">
+/* v161: the dark sidebar from Erica's homepage mockup, and Updates as a page of its own */
+:root{--v161-navy:#172c3c;--v161-ink:#afc1cd;--v161-ink-2:#93abba;--v161-label:#839aa9;--v161-on:#f1dfb9;--v161-gold:#cfb075;--v161-focus:#e0c798;--v161-hover:rgba(255,255,255,.06);--v161-wash:rgba(255,255,255,.08);--v161-line:rgba(255,255,255,.11)}
+body.nw-on .nw-side{background:var(--v161-navy);border-right:0;color:var(--v161-ink);scrollbar-color:#3c5566 transparent}
+body.nw-on .nw-side :focus-visible{outline:2px solid var(--v161-focus);outline-offset:2px}
+body.nw-on .nw-side #profileMenu :focus-visible{outline-color:var(--nw-accent)}
+.nw-side .nw-brand{gap:9px;padding:6px 4px 18px 6px}
+.nw-side .nw-mark{width:30px;height:30px;font-size:18px;background:transparent;border:1px solid #ad915b;color:#e2c48b;border-radius:9px}
+html.ap-logo-ok .nw-side .nw-mark{background:#fff url(https://www.aiparagonconsulting.com/logo.png) center/78% no-repeat;border-color:transparent}
+.v161-brand{display:flex;flex-direction:column;gap:4px;min-width:0;flex:1}
+.nw-side .nw-brand-name{font:600 12px/1.1 var(--nw-body);letter-spacing:.13em;text-transform:uppercase;color:#f0f2ef}
+.v161-brand-sub{font:500 8.5px/1.2 var(--nw-body);letter-spacing:.06em;text-transform:uppercase;color:#9db0bc;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.nw-side .nw-collapse{color:#9db0bc;width:32px;height:32px}
+.nw-side .nw-collapse:hover{background:var(--v161-hover);color:#fff}
+.nw-side .nw-nav{display:flex;flex-direction:column;gap:2px}
+.nw-side .nw-nav-label{font:600 10.5px/1.2 var(--nw-body);letter-spacing:.13em;text-transform:uppercase;color:var(--v161-label);padding:20px 10px 8px}
+.nw-side .nw-item{color:var(--v161-ink)}
+.nw-side .nw-item .nw-i{color:var(--v161-ink-2)}
+.nw-side .nw-item:hover{background:var(--v161-hover);color:#fff}
+.nw-side .nw-item:hover .nw-i{color:#dfe7ec}
+.nw-side .nw-item[aria-current="page"]{background:var(--v161-wash);color:var(--v161-on);font-weight:600}
+.nw-side .nw-item[aria-current="page"] .nw-i{color:var(--v161-focus)}
+.nw-side .nw-item[aria-current="page"]::before{content:"";position:absolute;left:-12px;top:50%;width:3px;height:20px;margin-top:-10px;border-radius:0 3px 3px 0;background:var(--v161-gold)}
+.nw-side .nw-sub{border-left-color:var(--v161-line)}
+.nw-side .v161-top{margin:0;padding:0;border:0;gap:2px}
+.nw-side .v161-top .nw-item{min-height:42px;font-size:14.5px}
+.nw-side .nw-prod-sub:not(.v161-top){margin:2px 0 6px 18px;padding-left:10px}
+.nw-side .nw-prod-sub:not(.v161-top) .nw-item[aria-current="page"]::before{left:-41px}
+.nw-side .nw-sub:not(.nw-prod-sub) .nw-item[aria-current="page"]::before{left:-46px}
+.nw-side .nw-prod-btn{align-items:flex-start}
+.nw-side .nw-prod-btn>.nw-i:first-child{margin-top:2px}
+.nw-side .nw-prod-btn>.nw-chev{margin-top:3px}
+.nw-side .nw-prod-t b{color:#e4ebef;font-weight:600}
+.nw-side .nw-prod-t small{color:var(--v161-ink-2);font-weight:500}
+.nw-side .nw-prod-btn.is-active .nw-prod-t b{color:var(--v161-on)}
+.nw-side .nw-prod-btn.is-active .nw-i:first-child{color:var(--v161-focus)}
+.nw-side .nw-prod.is-cur:not(.is-open)>.nw-prod-btn{background:var(--v161-wash)}
+.nw-side .nw-chev{color:var(--v161-ink-2)}
+.nw-side .nw-parent.is-active{color:var(--v161-on)}
+.nw-side .nw-parent.is-active .nw-i{color:var(--v161-focus)}
+.nw-side .nw-badge{background:rgba(255,255,255,.12);color:#d2dde4;font-weight:600}
+.nw-side .nw-badge.is-muted{background:rgba(255,255,255,.08);color:#b3c4cf}
+.nw-side .nw-badge.v161-hot{background:rgba(176,144,86,.24);color:#ead3a6}
+.nw-side .nw-item[aria-current="page"] .nw-badge.is-muted{background:rgba(255,255,255,.13)}
+.nw-side .nw-kbd-hint{display:none}
+.v161-set{margin-top:auto;padding-top:12px;display:flex;flex-direction:column;gap:2px}
+.v161-set:before{content:"";display:block;height:1px;background:var(--v161-line);margin:0 4px 10px}
+body.nw-on .nw-side .nw-foot .sb-user{border-top-color:rgba(255,255,255,.09)!important;border-radius:8px!important}
+body.nw-on .nw-side .nw-foot .sb-user:hover{background:var(--v161-hover)!important}
+body.nw-on .nw-side .nw-foot .avvy{background-color:#355063!important;color:#e5c98e!important;border:1px solid #5b7281!important}
+body.nw-on .nw-side .nw-foot #sbUser{color:#e1e8ed}
+body.nw-on .nw-side .nw-foot #sbFirm{color:#8da3b3}
+body.nw-on .nw-side .nw-foot #pmCaret{color:#8da3b3!important}
+@media (min-width:861px){
+  #view-app.nw-collapsed .nw-side .v161-brand{display:none}
+  #view-app.nw-collapsed .nw-side .v161-top{background:none!important;padding:0!important}
+  #view-app.nw-collapsed .nw-side .nw-prod-sub:not([hidden]):not(.v161-top){background:rgba(255,255,255,.05)}
+  #view-app.nw-collapsed .nw-side .nw-item[aria-current="page"]::before,#view-app.nw-collapsed .nw-side .nw-prod-sub:not(.v161-top) .nw-item[aria-current="page"]::before{left:-10px}
+  #view-app.nw-collapsed .nw-side .nw-nav-label::before{background:var(--v161-line)}
+  #view-app.nw-collapsed .nw-side .v161-set:before{margin-inline:0}
+}
+@media (min-width:861px) and (max-width:1080px){.v161-brand-sub{letter-spacing:0}}
+/* Updates */
+.v161-up .nw-hello{align-items:flex-end}
+.v161-card{padding:0;gap:0;overflow:hidden}
+.v161-ctl{padding-top:16px}
+.v161-ctl .v161-q{margin-left:auto;max-width:280px;width:100%}
+/* the older pages' .ap60 input[type=search] (no border, a shadow) would win otherwise */
+.ap60 .v161-ctl input.v161-q,.ap60 .v160-row input.nw-input{border:1px solid var(--nw-line-2);border-radius:10px;box-shadow:none;font-size:14px;padding:0 12px;height:40px}
+.v161-ctl select{max-width:220px}
+.v161-ctl .v154-feedctl select{margin-left:0}
+.v161-rows .v154-fr .w{text-align:right}
+@media (max-width:640px){.v161-ctl .v161-q{margin-left:0;max-width:100%}.v161-ctl select{max-width:100%}}
+</style>
+<script id="v161js">
+/* ===================================================================
+   v161: the dark sidebar from Erica's homepage mockup (Nov 29), with
+   Updates as a page of its own. Touchpoint's pages sit at the top
+   (Today, Approvals with the count waiting, Tasks with the open count,
+   Updates with the unread count), then Your workspaces: Catalyst,
+   Canvas, Pipeline and Atlas, each with its line; the product you are
+   in opens to its pages under its row, one at a time, as before.
+   Settings sits at the foot above the person. Updates is the full list
+   of what changed in the last 30 days (Today's sources, read and unread
+   the same per-person state as Today: RD.v154), with All and Unread, a
+   category, a search and Mark all read; Today's View all updates opens it.
+   =================================================================== */
+const V161={q:'',cat:'',unread:false,more:60,go:{},p:null,t:0};
+NW_P.bell='<path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/>';
+NW_ITEMS.updates=['Updates','bell'];
+AP_VIEWS.updates={page:'ap60',title:'Updates',v60:{engine:'home',view:'updates'}};
+(function(){
+  const t=v115P('touch');if(t&&t.items.indexOf('updates')<0)t.items.push('updates');
+  [['cat','Clients, contacts & calls'],['canvas','Client deliverables'],['pipe','Content & campaigns'],['atlas','Knowledge & files']].forEach(function(x){const p=v115P(x[0]);if(p)p.sub=x[1];});
+  ['e1','e3'].forEach(function(e){if(NW_KEYS[e])NW_KEYS[e].u='updates';});
+  NW_HINT.updates='U';
+  Object.assign(NW_PAGE_HEADS,{updates:['Touchpoint','Updates']});
+})();
+
+/* ---------- the sidebar ---------- */
+function v161Count(k){
+  try{
+    if(k==='approvals')return nwBadgeN('approvals');
+    if(k==='tasks')return V154.t?v154TaskCounts().open:0;
+    if(k==='updates')return V154.t?v154Unread().length:0;
+  }catch(e){}
+  return 0;
+}
+function v161Top(k,cur){
+  const it=NW_ITEMS[k];if(!it)return '';
+  const n=v161Count(k),on=k===cur,tip={approvals:n+' waiting for you',tasks:nwPlural(n,'open task'),updates:n+' unread'}[k];
+  return '<button type="button" class="nw-item v161-ti" data-view="'+k+'"'+(on?' aria-current="page"':'')+' onclick="nwGo(\''+k+'\')" title="'+esc(it[0])+'">'+
+    nwIc(it[1],19)+'<span class="nw-text">'+esc(it[0])+'</span>'+
+    (n?'<span class="nw-badge '+(k==='approvals'?'v161-hot':'is-muted')+'" title="'+esc(tip)+'">'+n+'<span class="nw-sr"> '+esc(k==='approvals'?'waiting':k==='tasks'?'open':'unread')+'</span></span>':'')+'</button>';
+}
+nwNavHtml=function(){
+  const cur=nwCurKey(),cp=v115ProdOf(cur),touch=v115P('touch');
+  /* the product of the page you are on opens when you get there; one you closed stays closed */
+  if(cp&&cp!==V115.prod){V115.prod=cp;V115.open=cp;}
+  if(V115.open==null)V115.open=cp||'';
+  return '<div class="nw-sub nw-prod-sub v161-top" id="nwProd-touch" role="group" aria-label="Touchpoint">'+touch.items.map(function(k){return v161Top(k,cur);}).join('')+'</div>'+
+    '<div class="nw-nav-label v161-ws">Your workspaces</div>'+
+    V115_PROD.filter(function(p){return p.k!=='touch';}).map(function(p){return v115ProdHtml(p,cur,cp);}).join('')+
+    '<div class="v161-set">'+nwSettingsNav(cur)+'</div>';
+};
+/* the brand, as the mockup has it */
+function v161Brand(){
+  const b=document.querySelector('#nwSide .nw-brand');if(!b||b.dataset.v161)return;
+  b.dataset.v161='1';
+  const n=b.querySelector('.nw-brand-name');if(!n)return;
+  const w=document.createElement('span');w.className='v161-brand';n.parentNode.insertBefore(w,n);w.appendChild(n);
+  const s=document.createElement('small');s.className='v161-brand-sub';s.textContent='Your connected workspace';w.appendChild(s);
+}
+(function(){
+  const _s=nwShell;
+  nwShell=function(){const r=_s.apply(this,arguments);try{v161Brand();}catch(e){}return r;};
+})();
+/* the counts in the sidebar read what Today reads, once after sign-in and every few minutes */
+function v161Warm(force){
+  if(V161.p)return V161.p;
+  if(!force&&V161.t&&Date.now()-V161.t<5*60e3)return Promise.resolve();
+  const safe=function(f){try{return Promise.resolve(f()).catch(function(){});}catch(e){return Promise.resolve();}};
+  V161.p=Promise.all([safe(function(){return v154Load(force);}),safe(function(){return nwLoad();}),safe(function(){return v115LpLoad();})])
+    .then(function(){V161.t=Date.now();try{nwNavPaint();}catch(e){}}).finally(function(){V161.p=null;});
+  return V161.p;
+}
+(function(){
+  const _a=apAfterLogin;
+  apAfterLogin=async function(){
+    const r=await _a.apply(this,arguments);
+    setTimeout(function(){v161Warm(true);},400);
+    return r;
+  };
+  if(typeof v137Load==='function'){const _l=v137Load;v137Load=function(){return Promise.resolve(_l.apply(this,arguments)).then(function(r){try{nwNavPaint();}catch(e){}return r;});};}
+  if(!/jsdom/i.test(navigator.userAgent||''))setInterval(function(){try{const app=document.getElementById('view-app');if(app&&!app.classList.contains('hidden'))v161Warm();}catch(e){}},5*60e3);
+})();
+
+/* ---------- Updates ---------- */
+function v161Row(x,unread,cats){
+  const cat=cats[x.cat]||'';
+  return '<button type="button" class="v154-fr'+(unread?'':' is-read')+'" data-k="'+esc(x.key)+'" onclick="v161Go(this)">'+(unread?'<i class="dot" aria-label="Unread"></i>':'')+
+    '<span class="v154-qi t-'+(x.status&&x.status[0]==='bad'?'bad':'info')+'">'+nwIc(x.icon,17)+'</span>'+
+    '<span class="t"><b>'+esc(x.title)+'</b>'+(x.sub?'<span class="s">'+esc(x.sub)+'</span>':'')+
+      '<span class="v154-qm">'+v154Chip('soft',x.prod)+(cat?v154Chip('soft',cat):'')+(x.status?v154Chip(x.status[0],x.status[1]):'')+'</span></span>'+
+    '<span class="w" title="'+esc(nwWhen(x.at))+'">'+esc(v154Ago(x.at))+'</span></button>';
+}
+function v161Data(){
+  const all=v154Feed(),un=v154Unread(all),q=String(V161.q||'').trim().toLowerCase(),cats={};
+  V154_CATS.forEach(function(c){cats[c[0]]=c[1];});
+  let F=V161.unread?un:all;
+  if(V161.cat)F=F.filter(function(x){return x.cat===V161.cat;});
+  if(q)F=F.filter(function(x){return [x.title,x.sub,x.prod,cats[x.cat]].join(' ').toLowerCase().indexOf(q)>=0;});
+  return {all:all,un:un,F:F,q:q,cats:cats};
+}
+function v161ListHtml(D){
+  const s=v154St(),base=Date.parse(s.base),shown=D.F.slice(0,V161.more);
+  let last='',rows='';V161.go={};
+  shown.forEach(function(x){
+    const day=v154DayLabel(x.at);if(day!==last){rows+='<div class="v154-day">'+esc(day)+'</div>';last=day;}
+    V161.go[x.key]=x.go;
+    rows+=v161Row(x,Date.parse(x.at)>base&&!s.read[x.key],D.cats);
+  });
+  const filt=D.q||V161.cat||V161.unread;
+  return v154FeedErr()+(rows?'<div class="v161-rows">'+rows+'</div>'
+      :'<p class="v154-empty">'+esc(D.q?'No updates match “'+D.q+'”.':V161.unread?'Nothing unread.':V161.cat?'Nothing in this category in the last 30 days.':'No updates in the last 30 days.')+'</p>')+
+    '<div class="v154-foot">'+(D.F.length>shown.length?'<button type="button" class="nw-link" onclick="V161.more+=60;v161Paint()">Show more'+nwIc('arrowR',15)+'</button>':'')+
+      '<span class="nw-grow"></span><span>'+esc((filt?D.F.length+' of ':'')+nwPlural(D.all.length,'update')+' in the last 30 days')+'</span></div>';
+}
+function v161SegHtml(D){
+  return '<button type="button" aria-pressed="'+!V161.unread+'" onclick="V161.unread=false;V161.more=60;v161Paint()">All updates</button>'+
+    '<button type="button" aria-pressed="'+V161.unread+'" onclick="V161.unread=true;V161.more=60;v161Paint()">Unread '+D.un.length+'</button>';
+}
+function v161SubText(D){return D.un.length?(D.un.length===1?'1 update you have not read.':D.un.length+' updates you have not read.'):'You are all caught up.';}
+function v161PageHtml(){
+  const D=v161Data();
+  return '<div class="nw-content v161-up">'+
+    '<section class="nw-hello"><div class="nw-hello-t"><div class="nw-ph-eyebrow">Touchpoint</div><h1>Updates</h1>'+
+      '<p class="nw-muted"><span id="v161Sub">'+esc(v161SubText(D))+'</span> What changed in the last 30 days, where it happened, and a direct way in. Reading one here reads it on Today too.</p></div>'+
+      '<div class="nw-ph-actions"><button type="button" class="nw-btn" id="v161All" onclick="v161AllRead()"'+(D.un.length?'':' hidden')+'>'+nwIc('check',17)+'Mark all read</button></div></section>'+
+    '<section class="nw-card v154-card v161-card" id="v161Card">'+
+      '<div class="v154-feedctl v161-ctl"><div class="v154-seg" id="v161Seg" role="group" aria-label="Which updates">'+v161SegHtml(D)+'</div>'+
+        '<select class="nw-input" id="v161Cat" data-nofill="1" aria-label="Category" onchange="V161.cat=this.value;V161.more=60;v161Paint()"><option value="">All categories</option>'+
+          V154_CATS.map(function(c){return '<option value="'+c[0]+'"'+(V161.cat===c[0]?' selected':'')+'>'+esc(c[1])+'</option>';}).join('')+'</select>'+
+        '<input type="search" class="nw-input v161-q" id="v161Q" placeholder="Search updates" aria-label="Search updates" autocomplete="off" value="'+esc(V161.q)+'" oninput="V161.q=this.value;V161.more=60;v161Paint()"></div>'+
+      '<div id="v161List" aria-live="polite">'+v161ListHtml(D)+'</div></section>'+
+  '</div>';
+}
+/* the list and its counts again, leaving the search box alone */
+function v161Paint(){
+  if(!document.getElementById('v161Card'))return;
+  const D=v161Data();
+  const L=document.getElementById('v161List');if(L)L.innerHTML=v161ListHtml(D);
+  const g=document.getElementById('v161Seg');if(g)g.innerHTML=v161SegHtml(D);
+  const s=document.getElementById('v161Sub');if(s)s.textContent=v161SubText(D);
+  const a=document.getElementById('v161All');if(a)a.hidden=!D.un.length;
+}
+function v161Go(btn){
+  const k=btn.getAttribute('data-k'),s=v154St(),go=(V161.go||{})[k];
+  s.read[k]=Date.now();v154Prune(s);v154Save();
+  try{if(go)(new Function(go))();}catch(e){console.error(e);}
+  try{if(nwOn('home.updates'))v161Paint();nwNavPaint();}catch(e){}
+}
+function v161AllRead(){
+  v154AllRead();
+  try{v161Paint();nwNavPaint();}catch(e){}
+}
+NW_PAGES['home.updates']=function(m,again){
+  m.innerHTML=v161PageHtml();
+  if(again)return;
+  V161.more=60;
+  const safe=function(f){try{return Promise.resolve(f()).catch(function(){});}catch(e){return Promise.resolve();}};
+  Promise.all([safe(function(){return v161Warm(true);}),safe(function(){return v137Load();})]).then(function(){if(nwOn('home.updates')){v161Paint();try{nwNavPaint();}catch(e){}}});
+};
+/* Today's View all updates opens the page */
+(function(){
+  const _f=v154FeedHtml;
+  v154FeedHtml=function(){
+    V154.feedAll=false;
+    let h=_f.apply(this,arguments);
+    const link='<button type="button" class="nw-link v161-all" onclick="apGo(\'updates\')">View all updates'+nwIc('arrowR',15)+'</button>';
+    const old='<button type="button" class="nw-link" onclick="V154.feedAll=!V154.feedAll;v154Paint()">View all updates'+nwIc('arrowR',15)+'</button>';
+    if(h.indexOf(old)>=0)h=h.replace(old,link);
+    else h=h.replace('<div class="v154-foot"><span class="nw-grow"></span>','<div class="v154-foot">'+link+'<span class="nw-grow"></span>');
+    return h;
+  };
+})();
+try{v161Brand();}catch(e){}
+/*@@v161end*/
+</script>
+<style id="v162css">
+/* v162: more colour, less grey. The mockup's palette, by meaning, the same on every page */
+:root{
+  --c-green:#38725e;--c-green-bg:#edf5ef;--c-green-line:#cfe3d6;
+  --c-amber:#866329;--c-amber-bg:#fdf5e6;--c-amber-line:#efdcb6;
+  --c-red:#9b5344;--c-red-bg:#fcf0eb;--c-red-line:#f0d3c9;
+  --c-blue:#4e6b82;--c-blue-bg:#edf3f8;--c-blue-line:#d2dfea;
+  --c-purple:#735f81;--c-purple-bg:#f3eff7;--c-purple-line:#e1d8ea;
+  --c-gold:#7f612a;--c-gold-bg:#f7f0df;--c-gold-line:#e9d8b1;
+  --c-navy:#172c3c;--c-navy-bg:#e7ecf0;--c-navy-line:#cdd7de;
+  /* the status colours every page reads carry the same palette */
+  --nw-good:#38725e;--nw-good-soft:#edf5ef;--nw-warn:#866329;--nw-warn-soft:#fdf5e6;--nw-bad:#9b5344;--nw-bad-soft:#fcf0eb;--nw-info:#4e6b82;--nw-info-soft:#edf3f8;
+  --rd-green:#38725e;--rd-green-soft:#edf5ef;--rd-red:#9b5344;--rd-red-soft:#fcf0eb;--rd-amber:#866329;--rd-amber-soft:#fdf5e6;
+  --green:#38725e;--green-soft:#edf5ef;--red:#9b5344;--red-soft:#fcf0eb;--amber:#866329;--amber-soft:#fdf5e6;
+}
+html body .ap60,html body #main.ap60{--good:#38725e;--good-soft:#edf5ef;--ok:#38725e;--warn:#866329;--bad:#9b5344}
+.c-green:not(#v162a):not(#v162b){background:var(--c-green-bg)!important;color:var(--c-green)!important;border-color:var(--c-green-line)!important}
+.c-amber:not(#v162a):not(#v162b){background:var(--c-amber-bg)!important;color:var(--c-amber)!important;border-color:var(--c-amber-line)!important}
+.c-red:not(#v162a):not(#v162b){background:var(--c-red-bg)!important;color:var(--c-red)!important;border-color:var(--c-red-line)!important}
+.c-blue:not(#v162a):not(#v162b){background:var(--c-blue-bg)!important;color:var(--c-blue)!important;border-color:var(--c-blue-line)!important}
+.c-purple:not(#v162a):not(#v162b){background:var(--c-purple-bg)!important;color:var(--c-purple)!important;border-color:var(--c-purple-line)!important}
+.c-gold:not(#v162a):not(#v162b){background:var(--c-gold-bg)!important;color:var(--c-gold)!important;border-color:var(--c-gold-line)!important}
+.c-navy:not(#v162a):not(#v162b){background:var(--c-navy-bg)!important;color:var(--c-navy)!important;border-color:var(--c-navy-line)!important}
+.c-stage:not(#v162a):not(#v162b){background:var(--cs-bg)!important;color:var(--cs-ink)!important;border-color:var(--cs-line)!important}
+/* (the :not() pair lifts a tone over a page's own id-level rules, such as the purpose tag)
+   the kinds keep v155's colours, in the same palette; Under review is blue like New */
+.v155-k-brief{background:var(--c-blue-bg)!important;color:var(--c-blue)!important}
+.v155-k-ad{background:var(--c-gold-bg)!important;color:var(--c-gold)!important}
+.v155-k-draft{background:var(--c-green-bg)!important;color:var(--c-green)!important}
+.v155-k-reply{background:var(--c-purple-bg)!important;color:var(--c-purple)!important}
+.v155-k-lead{background:var(--c-amber-bg)!important;color:var(--c-amber)!important}
+.nw-pill.v155-under{background:var(--c-blue-bg);color:var(--c-blue)}
+.nw-tag.nw-tag-gold,.v154-chip.t-gold,.v154-qi.t-gold{background:var(--c-gold-bg);color:var(--c-gold)}
+.v154-qi.t-purple,.v154-chip.t-purple{background:var(--c-purple-bg);color:var(--c-purple)}
+.v154-qi.t-blue{background:var(--c-blue-bg);color:var(--c-blue)}
+/* an item's icon in its kind's colour (Approvals, Today) */
+.nw-row-ic.v162-ic-blue{background:var(--c-blue-bg);color:var(--c-blue)}
+.nw-row-ic.v162-ic-gold{background:var(--c-gold-bg);color:var(--c-gold)}
+.nw-row-ic.v162-ic-green{background:var(--c-green-bg);color:var(--c-green)}
+.nw-row-ic.v162-ic-purple{background:var(--c-purple-bg);color:var(--c-purple)}
+.nw-row-ic.v162-ic-amber{background:var(--c-amber-bg);color:var(--c-amber)}
+.nw-row-ic.v162-ic-red{background:var(--c-red-bg);color:var(--c-red)}
+.nw-row-ic .nw-i{color:inherit}
+/* the call type buttons: a dot in each type's colour */
+.nw-chip.v162-cc::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--cc);flex:none}
+.nw-chip.v162-cc[aria-pressed="true"]::before{box-shadow:0 0 0 2px #fff}
+.v154-qm .v154-chip+.v154-chip{margin-left:0}
+small .v154-chip{font-size:11.5px;padding:1px 7px;vertical-align:1px}
+.ap-srch-pop button.v162-sb{position:relative;padding-right:96px}
+.ap-srch-pop .v162-sp{position:absolute;right:10px;top:50%;transform:translateY(-50%)}
+</style>
+<script id="v162js">
+/* ===================================================================
+   v162: more colour, less grey (Erica, Nov 29: the greys feel flat;
+   Kaeser likes this one most). The mockup's palette, darkened where its
+   text fell short of 4.5:1, by meaning and the same everywhere:
+   statuses (done, approved, ready, live, sent: green; waiting, needs
+   review, draft, running, queued: amber; failed, overdue, sent back,
+   needs attention, stopped: red; new, under review, info: blue), the
+   products (Touchpoint gold, Catalyst blue, Canvas purple, Pipeline
+   green, Atlas amber), the kinds (v155's), the meeting stages (each in
+   its own colour) and a lead's fit. One helper, v162Tone, reads what a
+   chip says; v162Paint gives every chip on the page its tone as it is
+   drawn. A plain label with no meaning (a count, a platform) stays grey.
+   =================================================================== */
+const V162={obs:null,q:[],raf:0,stage:{}};
+const V162_PROD={touchpoint:'gold',catalyst:'blue',canvas:'purple',pipeline:'green',atlas:'amber'};
+const V162_FROM={'intel tracker':'pipeline','ad strategist':'pipeline','marketing generation':'pipeline','content transformation':'pipeline','funnel builder':'pipeline','landing pages':'pipeline','ad testing':'pipeline','catalyst':'catalyst','hubspot':'catalyst','fathom':'catalyst'};
+const V162_KIND={brief:'blue',ad:'gold',draft:'green',reply:'purple',lead:'amber',failed:'red'};
+const V162_ST=[
+  ['green',/^(done|approved|ready|ready for the client|live|sent|finished|complete|completed|in the brief|actions ready|reviewed|accepted|published|resolved|fixed|in use)$/],
+  ['amber',/^(waiting|needs review|needs approval|draft|running|queued|to check|to review|review pending|pending|pending approval|in progress|writing.*|paused|not picked up|due today)$/],
+  ['red',/^(failed|overdue|overdue · .+|sent back|rejected|needs attention|stopped|did not finish|changes requested|changes asked|error|declined|expired|not added|turned down|agent issue)$/],
+  ['blue',/^(new|under review|info|due .+)$/]
+];
+const V162_FIT={high:'green',medium:'amber',low:'red',weak:'red',disqualified:'red'};
+/* a chip already in a colour of its own keeps it, unless what it says is a status */
+const V162_TONED=/(^| )(t-(good|warn|bad|info|gold|purple|blue)|nw-pill-|nw-tag-(gold|warn|bad)|ok|no|part|pending|c-[a-z]+)( |$)/;
+const V162_SEL='.nw-tag,.nw-pill,.v154-chip,.e9-chip,.pill,.ap-call-chip,.rd-purpose .tag,.rd-pill,.v162-t';
+
+function v162Norm(t){return String(t||'').replace(/[  ]/g,' ').replace(/\s+/g,' ').trim().replace(/^[✓✔•·]\s*/,'').toLowerCase();}
+/* the stage colour, as a tint behind text dark enough to read */
+function v162Hex(h){h=String(h||'').replace('#','');if(h.length===3)h=h.split('').map(function(c){return c+c;}).join('');const n=parseInt(h,16);return isNaN(n)?null:[n>>16&255,n>>8&255,n&255];}
+function v162Lum(c){const f=function(v){v/=255;return v<=0.03928?v/12.92:Math.pow((v+0.055)/1.055,2.4);};return 0.2126*f(c[0])+0.7152*f(c[1])+0.0722*f(c[2]);}
+function v162Mix(a,b,t){return [0,1,2].map(function(i){return Math.round(a[i]*t+b[i]*(1-t));});}
+function v162Css(c){return 'rgb('+c.join(',')+')';}
+function v162StageStyle(hex){
+  if(V162.stage[hex])return V162.stage[hex];
+  const c=v162Hex(hex);if(!c)return null;
+  const bg=v162Mix(c,[255,255,255],0.12),line=v162Mix(c,[255,255,255],0.3),lb=v162Lum(bg);
+  let ink=c;for(let i=0;i<20;i++){const r=(lb+0.05)/(v162Lum(ink)+0.05);if(r>=4.8)break;ink=v162Mix(ink,[0,0,0],0.9);}
+  return (V162.stage[hex]={bg:v162Css(bg),ink:v162Css(ink),line:v162Css(line)});
+}
+function v162StageOf(t){
+  try{const S=typeof v136Stages==='function'?v136Stages():[];const s=S.find(function(x){return v162Norm(x.name)===t;});return s&&s.c?s:null;}catch(e){return null;}
+}
+/* what a chip's words mean: a status, a product, a stage, or nothing */
+function v162Tone(text,el){
+  const t=v162Norm(text);if(!t||t.length>48)return null;
+  const toned=el&&V162_TONED.test(el.className||'');
+  for(let i=0;i<V162_ST.length;i++){if(V162_ST[i][1].test(t)){if(t==='draft'&&toned)return null;return {tone:V162_ST[i][0]};}}
+  if(el&&el.classList&&el.classList.contains('pill')&&V162_FIT[t])return {tone:V162_FIT[t]};
+  if(V162_PROD[t])return {tone:V162_PROD[t]};
+  const from=t.match(/^from (.+)$/);if(from&&V162_FROM[from[1]])return {tone:V162_PROD[V162_FROM[from[1]]]};
+  const s=v162StageOf(t);if(s){const st=v162StageStyle(s.c);if(st)return {stage:st};}
+  return null;
+}
+function v162Apply(el){
+  if(!el||el.nodeType!==1||el.dataset.tone!=null)return;
+  if(el.closest('.nw-side,[data-tone="0"],button.nw-chip')||el.classList.contains('v155-k')||el.classList.contains('ap-cx-chip')){el.dataset.tone='';return;}
+  const r=v162Tone(el.textContent,el);
+  if(!r){el.dataset.tone='';return;}
+  if(r.stage){el.classList.add('c-stage');el.style.setProperty('--cs-bg',r.stage.bg);el.style.setProperty('--cs-ink',r.stage.ink);el.style.setProperty('--cs-line',r.stage.line);el.dataset.tone='stage';return;}
+  el.classList.add('c-'+r.tone);el.dataset.tone=r.tone;
+}
+function v162Paint(root){
+  root=root||document;
+  try{if(root.matches&&root.matches(V162_SEL))v162Apply(root);root.querySelectorAll(V162_SEL).forEach(v162Apply);}catch(e){}
+}
+/* every chip gets its tone as it is drawn, on any page */
+(function(){
+  if(typeof MutationObserver!=='function')return;
+  const flush=function(){V162.raf=0;const L=V162.q;V162.q=[];L.forEach(function(n){if(n.isConnected)v162Paint(n);});};
+  V162.obs=new MutationObserver(function(M){
+    M.forEach(function(m){m.addedNodes.forEach(function(n){if(n.nodeType===1)V162.q.push(n);});});
+    if(V162.q.length&&!V162.raf)V162.raf=requestAnimationFrame(flush);
+  });
+  const go=function(){try{V162.obs.observe(document.body,{childList:true,subtree:true});v162Paint(document.body);}catch(e){}};
+  if(document.body)go();else document.addEventListener('DOMContentLoaded',go);
+})();
+
+/* ---------- where the meaning is in the data, not the words ---------- */
+/* Today's list: the product as a chip, and the item's icon in its kind's colour */
+(function(){
+  if(typeof v154QRow!=='function')return;
+  const _q=v154QRow;
+  v154QRow=function(x){
+    let h=_q.apply(this,arguments);
+    try{h=h.replace(/<span>([^<]*)<\/span><\/div><\/div>/,function(m,txt){
+      const p=String(txt).match(/^(.*?)(?:^| · )(Touchpoint|Catalyst|Canvas|Pipeline|Atlas)$/);if(!p)return m;
+      return (p[1]?'<span>'+p[1]+'</span>':'')+v154Chip('soft',p[2])+'</div></div>';
+    });}catch(e){}
+    return h;
+  };
+  if(typeof v154Approvals==='function'){
+    const _a=v154Approvals,T={blue:'blue',gold:'gold',green:'good',purple:'purple',amber:'warn',red:'bad'};
+    v154Approvals=function(){
+      const A=_a.apply(this,arguments),by={};
+      try{nwApprovalItems().forEach(function(x){by[x.key]=x;});}catch(e){}
+      return A.map(function(a){const x=by[a.key],k=x&&V162_KIND[x.kind];return k?Object.assign({},a,{tone:T[k]||a.tone}):a;});
+    };
+  }
+})();
+/* Approvals: each row's icon in its kind's colour */
+(function(){
+  const _r=nwRowHtml;
+  nwRowHtml=function(x){
+    let h=_r.apply(this,arguments);
+    const k=x&&V162_KIND[x.kind];
+    if(k)h=h.replace('<span class="nw-row-ic','<span class="nw-row-ic v162-ic-'+k);
+    return h;
+  };
+})();
+/* the call type buttons on Tasks and Calls: a dot in each type's colour */
+const V162_CC={demo:'#3538CD',sales:'#C01048',client:'#067647',dev:'#107569',internal:'#64748B',other:'#64748B',none:'#94A3B8'};
+(function(){
+  if(typeof v121CatBtns!=='function')return;
+  const _b=v121CatBtns;
+  v121CatBtns=function(){
+    const h=_b.apply(this,arguments);
+    return String(h).replace(/class="nw-chip nw-chip-sm" aria-pressed="(true|false)" data-cat="([^"]*)"/g,function(m,on,k){
+      const c=k==='all'?'':V162_CC[k]||(k.indexOf('x:')===0?'#B93815':'');
+      return c?'class="nw-chip nw-chip-sm v162-cc" style="--cc:'+c+'" aria-pressed="'+on+'" data-cat="'+k+'"':m;
+    });
+  };
+})();
+/* a post-call to-do's due date: Overdue in red, Due today in amber (a done one says its date) */
+function v162TaskMeta(x){
+  const d=String((x&&x.due)||''),day=/^\d{4}-\d{2}-\d{2}$/.test(d),t=v154Today();
+  let chip='',due='';
+  if(day&&!x.done&&d<t)chip=v154Chip('bad','Overdue · '+v154Md(d));
+  else if(day&&!x.done&&d===t)chip=v154Chip('warn','Due today');
+  else if(x&&x.due)due='due '+apCxDay(x.due+'T12:00:00');
+  const rest=esc([x&&x.owner,due,x&&x.why].filter(Boolean).join(' · '));
+  return chip+(chip&&rest?' ':'')+rest;
+}
+/* a team task's due date the same way */
+function v162TeamMeta(t,d){
+  const due=String(t.due||''),chip=!due||t.done?'':due<d?v154Chip('bad','Overdue · '+v154Md(due)):due===d?v154Chip('warn','Due today'):'';
+  const rest=esc([t.client,due&&!chip?'Due '+v154Md(due):'',t.notes?nwClip(t.notes,90):''].filter(Boolean).join(' · '));
+  return chip+(chip&&rest?' ':'')+rest;
+}
+/* search results: each says which product it is in */
+(function(){
+  if(typeof apSearchResults!=='function'||typeof apSearchShow!=='function')return;
+  const PN={touch:'Touchpoint',cat:'Catalyst',canvas:'Canvas',pipe:'Pipeline',atlas:'Atlas'};
+  const G={'Leads':'Catalyst','HubSpot contacts':'Catalyst','Intel':'Pipeline','Ads':'Pipeline','Content drafts':'Pipeline'};
+  const _r=apSearchResults;
+  apSearchResults=function(){
+    const R=_r.apply(this,arguments);
+    R.forEach(function(r){
+      if(r.g==='Pages'){const m=String(r.go||'').match(/apGo\('([^']+)'\)/),p=m&&typeof v115ProdOf==='function'?v115ProdOf(m[1]):null;r.prod=p?PN[p]:'';}
+      else r.prod=G[r.g]||'';
+    });
+    return R;
+  };
+  const _s=apSearchShow;
+  apSearchShow=function(input,q){
+    const out=_s.apply(this,arguments);
+    try{
+      const pop=document.getElementById('apSrchPop');if(!pop)return out;
+      const R=apSearchResults(q),groups={},list=[];R.forEach(function(r){(groups[r.g]=groups[r.g]||[]).push(r);});
+      Object.keys(groups).forEach(function(g){groups[g].slice(0,5).forEach(function(x){list.push(x);});});
+      const B=[...pop.querySelectorAll('button')];
+      list.forEach(function(x,i){const b=B[i];if(b&&x.prod){b.classList.add('v162-sb');b.insertAdjacentHTML('beforeend','<span class="v154-chip v162-sp">'+esc(x.prod)+'</span>');}});
+      v162Paint(pop);
+    }catch(e){}
+    return out;
+  };
+})();
+try{v162Paint(document.body);}catch(e){}
+/*@@v162end*/
+</script>
 
 
 
@@ -60461,7 +61196,7 @@ function v159FormCollect(){
     e1overview:'engine-1',e1pipeline:'lead-pipeline',calls:'calls',tasks:'tasks',
     e3client:'company-profile',integrations:'integrations',kb:'knowledge-base',files:'files',
     templates:'templates',learning:'ai-settings',audit:'audit-log',profile:'account',hubspot:'hubspot',notion:'notion',
-    today:'today',deliverables:'deliverables',e3landing:'landing-pages'};
+    today:'today',deliverables:'deliverables',e3landing:'landing-pages',updates:'updates'};
   /* home opens Today, overview the Overview of the product you are in; a product's name opens its first page */
   var ROUTE_HOME=['home'];
   var ROUTE_ALIAS={touchpoint:'today',catalyst:'e1overview',canvas:'deliverables',pipeline:'e3overview',atlas:'kb'};

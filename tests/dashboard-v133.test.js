@@ -63,7 +63,7 @@ function check(label, ok, detail) {
     await H.signIn(page);
     const s = await mark(page, SIDE);
     check('sidebar: the logo stands in for the P', isLogo(s), JSON.stringify(s));
-    check('sidebar: the mark keeps its size (34 px)', !!s && s.w === 34 && s.h === 34, JSON.stringify(s));
+    check('sidebar: the mark keeps its size (30 px since v161, so the brand\'s line fits)', !!s && s.w === 30 && s.h === 30, JSON.stringify(s));
     check('sidebar: AI Paragon still sits next to it', await page.evaluate(() => (document.querySelector('.nw-brand-name') || {}).textContent === 'AI Paragon'));
     await ctx.close();
   }
@@ -90,7 +90,7 @@ function check(label, ok, detail) {
     check('logo refused: the sign-in page keeps its P', isP(m) && m.w === 56, JSON.stringify(m));
     await H.signIn(page);
     const s = await mark(page, SIDE);
-    check('logo refused: the sidebar keeps its P', isP(s) && s.w === 34, JSON.stringify(s));
+    check('logo refused: the sidebar keeps its P', isP(s) && s.w === 30, JSON.stringify(s));
     check('logo refused: the tab icon link is there all the same', (await I.iconLinks(page)).includes(want[0]));
     await ctx.close();
   }

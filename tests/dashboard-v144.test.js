@@ -139,7 +139,10 @@ const CG = call('fx-g', 48, 'Coffee chat', [['Gail Free', 'gail.free@gmail.com']
     await tab.click(); await page.waitForTimeout(300);
     await page.click('[aria-label="Previous month"]'); await page.waitForTimeout(300);
     const prev = await page.evaluate(() => ({ month: document.querySelector('.v144-ch h3').textContent, n: document.querySelector('.v144-cn').textContent, more: !!document.querySelector('.v144-more') }));
-    check('Previous month: no calls, and no older page to load when Fathom has none', /0 calls/.test(prev.n) && !prev.more, JSON.stringify(prev));
+    // the month before the newest call's: its own calls only (none, except in a month's first days, when the fixture calls of the last two days fall in it)
+    const pm = (() => { const d = new Date(CN.start); d.setDate(1); d.setMonth(d.getMonth() - 1); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0'); })();
+    const inPrev = [CA, CB, CN, CG].filter((c) => ymd(c.start).slice(0, 7) === pm).length;
+    check('Previous month: its own calls only (none in most months), and no older page to load when Fathom has none', new RegExp('^' + inPrev + ' calls?$').test(prev.n.trim()) && !prev.more, JSON.stringify([prev, inPrev]));
     await page.click('.v144-ch button:has-text("Today")'); await page.waitForTimeout(300);
     check('Today comes back to this month', await page.locator('.v144-cd.is-today').count() === 1);
     await page.setViewportSize({ width: 390, height: 800 }); await page.waitForTimeout(400);

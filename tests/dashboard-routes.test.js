@@ -17,12 +17,13 @@ const SLUG = {
   e1overview: 'engine-1', e1pipeline: 'lead-pipeline', calls: 'calls', tasks: 'tasks',
   e3client: 'company-profile', integrations: 'integrations', kb: 'knowledge-base', files: 'files',
   templates: 'templates', learning: 'ai-settings', audit: 'audit-log', profile: 'account', hubspot: 'hubspot', notion: 'notion',
-  today: 'today', deliverables: 'deliverables', e3landing: 'landing-pages',
+  today: 'today', deliverables: 'deliverables', e3landing: 'landing-pages', updates: 'updates',
 };
 const A = (v) => '/dashboard/' + SLUG[v];
-// the sidebar's products and the pages under each (v115); the rest sit under Settings
+// the sidebar's products and the pages under each (v115); the rest sit under Settings. Since v161 Touchpoint's pages sit at the top,
+// always shown (no product row of their own), then the four workspaces
 const PRODUCTS = {
-  touch: ['today', 'approvals', 'tasks'],
+  touch: ['today', 'approvals', 'tasks', 'updates'],
   cat: ['e1overview', 'e1pipeline', 'hubspot', 'calls'],
   canvas: ['deliverables'],
   pipe: ['e3overview', 'e3intel', 'e3ads', 'e3briefs', 'e3create', 'e3funnel', 'e3landing', 'e3testing', 'e3history'],
@@ -72,10 +73,10 @@ function check(label, ok, detail) {
     }));
   }
   const HL = { notion: 'integrations' };
-  // the page is on screen, its row is the one lit, and the product it sits in is open
+  // the page is on screen, its row is the one lit, and the product it sits in is open (Touchpoint's pages: no product open, v161)
   const shows = (s, v) => s.app && s.cur === v &&
     (!(SIDE.includes(v) || SETTINGS.includes(v) || HL[v]) || (s.side.length === 1 && s.side[0] === (HL[v] || v))) &&
-    (!PROD_OF[v] || (s.prod === PROD_OF[v] && s.open.length === 1 && s.open[0] === PROD_OF[v]));
+    (!PROD_OF[v] || (s.prod === PROD_OF[v] && (PROD_OF[v] === 'touch' ? s.open.length === 0 : (s.open.length === 1 && s.open[0] === PROD_OF[v]))));
   const settle = (page) => page.waitForTimeout(250);
   // a row is clicked the way a person would: its product is opened first when it is closed
   async function side(page, v) {
@@ -98,7 +99,8 @@ function check(label, ok, detail) {
     const { ctx, page, len0 } = await open(BASE + '/dashboard');
     const s = await state(page);
     check('bare /dashboard, nothing saved -> Today at /dashboard/today, no entry added', shows(s, 'today') && s.path === '/dashboard/today' && s.len === len0, JSON.stringify(s));
-    check('no engine switcher; the five products in order, Touchpoint open', !s.engBtn && JSON.stringify(await page.evaluate(() => [...document.querySelectorAll('#nwNav .nw-prod-btn')].map((b) => b.dataset.prod))) === JSON.stringify(Object.keys(PRODUCTS)), JSON.stringify(s));
+    const nav = await page.evaluate(() => ({ top: [...document.querySelectorAll('#nwNav #nwProd-touch > .nw-item')].map((b) => b.dataset.view), prods: [...document.querySelectorAll('#nwNav .nw-prod-btn')].map((b) => b.dataset.prod) }));
+    check('no engine switcher; Touchpoint\'s pages at the top, then the four workspaces in order (v161)', !s.engBtn && JSON.stringify(nav.top) === JSON.stringify(PRODUCTS.touch) && JSON.stringify(nav.prods) === JSON.stringify(Object.keys(PRODUCTS).filter((p) => p !== 'touch')), JSON.stringify([s, nav]));
     await ctx.close();
   }
   {
@@ -144,12 +146,12 @@ function check(label, ok, detail) {
     const len0 = s.len;
     await product(page, 'pipe');
     s = await state(page);
-    check('clicking Pipeline opens its list and closes Touchpoint, without leaving Today', s.cur === 'today' && s.open.join() === 'pipe' && s.len === len0 && s.path === '/dashboard/today', JSON.stringify(s));
+    check('clicking Pipeline opens its list, without leaving Today', s.cur === 'today' && s.open.join() === 'pipe' && s.len === len0 && s.path === '/dashboard/today', JSON.stringify(s));
     await product(page, 'pipe');
     s = await state(page);
     check('clicking it again closes it', s.cur === 'today' && s.open.length === 0, JSON.stringify(s));
-    const roll = await page.evaluate(() => { const b = document.querySelector('#nwNav .nw-prod-btn[data-prod="touch"] .nw-badge'); return b ? +b.textContent : 0; });
-    const inside = await page.evaluate(() => ['today', 'approvals', 'tasks'].reduce((n, k) => n + (nwBadgeN(k) || 0), 0));
+    const roll = await page.evaluate(() => { const b = document.querySelector('#nwNav .nw-prod-btn[data-prod="cat"] .nw-badge'); return b ? +b.textContent : 0; });
+    const inside = await page.evaluate(() => ['e1overview', 'e1pipeline', 'hubspot', 'calls'].reduce((n, k) => n + (nwBadgeN(k) || 0), 0));
     check('a closed product adds up the badges inside it', roll === inside, roll + ' vs ' + inside);
     for (const p of Object.keys(PRODUCTS)) {
       for (const v of PRODUCTS[p].slice(1).concat(PRODUCTS[p][0])) {
@@ -286,7 +288,7 @@ function check(label, ok, detail) {
     check('opening another product keeps the page and adds no history entry', s.cur === 'e3briefs' && s.open.join() === 'cat' && s.len === len0 && s.path === '/dashboard/briefs', JSON.stringify(s));
     await page.goBack(); await settle(page);
     s = await state(page);
-    check('then Back goes to Today with Touchpoint open', shows(s, 'today') && s.path === '/dashboard/today', JSON.stringify(s));
+    check('then Back goes to Today, Touchpoint\'s pages on top', shows(s, 'today') && s.path === '/dashboard/today', JSON.stringify(s));
     await ctx.close();
   }
   // 9. adversarial: rapid clicks, then a burst of Back presses

@@ -54,6 +54,8 @@ function tables() {
   t.content_pieces = []; t.content_results = []; t.content_requests = []; t.idea_notes = [];
   t.company_profile = [{ id: 1, business_name: 'QA Consulting', contact_name: 'QA Tester', website: 'https://qa.example', industry: 'AI Strategy and Implementation Consulting', description: 'We help firms adopt AI', services: 'Strategy, implementation', target_market: 'Wealth managers and advisers', company_size: '1-10', primary_goal: 'Leads', brand_voice: 'Plain', onboarded_at: iso('2026-09-01T00:00:00Z'), updated_at: iso('2026-10-01T00:00:00Z') }];
   t.dashboard_users = [];
+  // the signed-in teammate's own profile row (v160: time_zone, empty means Automatic)
+  t.ap_profiles = [{ id: '00000000-0000-4000-8000-000000000001', display_name: 'QA Tester', email: 'qa@aiparagonconsulting.com', time_zone: null, last_seen_at: null }];
   t.agent_feedback = [];
   return t;
 }

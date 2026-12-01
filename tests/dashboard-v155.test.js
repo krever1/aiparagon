@@ -66,8 +66,8 @@ const setting = (store, key) => { const r = store.db.ai_settings.find((x) => x.k
   if (want('time')) {
     const { ctx, page } = await open('approvals');
     const live = await page.$eval('#apLive', (e) => [e.innerText.replace(/\s+/g, ' ').trim(), e.title]);
-    check('the top bar says when the data was last read, in 12-hour form', /^Live · updated \d{1,2}:\d{2}\s?[AP]M$/.test(live[0]), live[0]);
-    check('its hover says it is the last read, in your time', /last read at \d{1,2}:\d{2}\s?[AP]M, your time/.test(live[1]), live[1]);
+    check('the top bar says when the data was last read, in 12-hour form (with the zone since v160)', /^Live · updated \d{1,2}:\d{2}\s?[AP]M( (?:[A-Z]{2,5}|GMT|UTC|GMT[+-]\d{1,2}(?::\d{2})?))?$/.test(live[0]), live[0]);
+    check('its hover says it is the last read, and in which zone (v160)', /last read at \d{1,2}:\d{2}\s?[AP]M( (?:[A-Z]{2,5}|GMT|UTC|GMT[+-]\d{1,2}(?::\d{2})?))?\. Times are in .+\. Change it in Your account\./.test(live[1]), live[1]);
     const d = await page.evaluate(() => {
       const y = new Date().getFullYear();
       return [nwDay(y + '-11-23T15:00:00'), nwDay('2024-11-23T15:00:00'), nwWhen(y + '-11-23T15:05:00'), nwToday(), v155Long(y + '-11-23T15:00:00')];
@@ -136,7 +136,7 @@ const setting = (store, key) => { const r = store.db.ai_settings.find((x) => x.k
     const t = await page.$eval('#nwBack', (e) => e.innerText.replace(/\s+/g, ' ').trim());
     const fits = await page.evaluate(() => { const a = document.querySelector('.nw-ask'), l = a && a.querySelector('.nw-ask-l'), i = a && a.querySelector('svg'); if (!l || !i) return null; return Math.abs(l.getBoundingClientRect().top + l.getBoundingClientRect().height / 2 - (i.getBoundingClientRect().top + i.getBoundingClientRect().height / 2)) < 6; });
     const lv = await page.$eval('#apLive', (e) => e.innerText.replace(/\s+/g, ' ').trim());
-    check('on a laptop the top bar says Live and the time only (updated on hover)', /^Live · \d{1,2}:\d{2}\s?[AP]M$/.test(lv), lv);
+    check('on a laptop the top bar says Live and the time only (updated on hover)', /^Live · \d{1,2}:\d{2}\s?[AP]M( (?:[A-Z]{2,5}|GMT|UTC|GMT[+-]\d{1,2}(?::\d{2})?))?$/.test(lv), lv);
     check('on a laptop it says Back and the Ask button keeps its icon and word on one line', t === 'Back' && fits === true, t + ' ' + fits);
     await page.setViewportSize({ width: 1440, height: 900 }); await page.waitForTimeout(300);
     const f2 = await page.evaluate(() => { const a = document.querySelector('.nw-ask'), l = a && a.querySelector('.nw-ask-l'), i = a && a.querySelector('svg'); return l && i ? Math.abs(l.getBoundingClientRect().top + l.getBoundingClientRect().height / 2 - (i.getBoundingClientRect().top + i.getBoundingClientRect().height / 2)) < 6 : null; });
