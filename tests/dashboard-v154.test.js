@@ -83,10 +83,11 @@ const md = (n) => new Date(ymd(n) + 'T12:00:00').toLocaleDateString('en-US', { m
     const count = await page.evaluate(() => v154Queue());
     check('A to-do overdue for over two weeks and a done one are not listed', !count.all.some((x) => /long ago|Already done/.test(x.title)), '');
     check('It shows four, and View all shows the rest', R.length === 4 && /View all \d+ items/.test(await txt(page, '#v154Att .v154-foot')), String(R.length));
-    await page.click('#v154Att .v154-foot .nw-link'); await wait(page);
-    const all = await rows(page);
+    await page.click('#v154Att .v154-foot .nw-link'); await wait(page, 1800);   // v166: View all opens the Needs your attention page
+    const all = await page.evaluate(() => [...document.querySelectorAll('#v166Att .v154-qr')].map((r) => ({ t: r.querySelector('b').textContent, m: r.querySelector('.v154-qm').innerText.replace(/\s+/g, ' '), b: r.querySelector('button').textContent })));
     check('View all lists every item: tasks, issues, decisions, then tasks due this week', all.length === count.all.length && all[all.length - 1].t === 'Draft the pilot plan' && /^Due /.test(all[all.length - 1].m), all.length + ' / ' + count.all.length + ' ' + JSON.stringify(all.slice(-2)));
     check('Decisions read as Approvals does, each with its kind', all.some((x) => /^Brief/.test(x.m)) && all.some((x) => /^Lead/.test(x.m)), JSON.stringify(all.map((x) => x.m.split(' ')[0])));
+    await page.evaluate(() => apGo('today')); await wait(page, 2500);
     await page.click('#v154Att .v154-tabs button:has-text("Agent issues")'); await wait(page);
     const iss = await rows(page);
     check('Agent issues: the run that did not finish, and nothing else when HubSpot synced lately', iss.length === 1 && /Ad Strategist/.test(iss[0].t), JSON.stringify(iss));

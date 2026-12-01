@@ -95,6 +95,9 @@ async function newPage(browser, BASE, opts) {
       try { if (!sessionStorage.getItem('qa.seeded')) { localStorage.setItem('ap.session.v1', v); sessionStorage.setItem('qa.seeded', '1'); } } catch (e) {}
     }, JSON.stringify(stored));
   }
+  // v166 made Tasks open on one list (All tasks); the suites before it test Tasks by call, so they get By call unless a
+  // suite asks for the list (tkList), as a teammate who picked By call would. A choice made in the page is kept.
+  if (!opts.tkList) await ctx.addInitScript(() => { try { if (localStorage.getItem('ap.tk.view.v166') === null) localStorage.setItem('ap.tk.view.v166', 'calls'); } catch (e) {} });
   const page = await ctx.newPage();
   if (opts.fixed) await page.clock.setFixedTime(new Date('2026-10-15T10:00:00'));
   if (opts.bucket) page.on('pageerror', (e) => opts.bucket.push(e.message));
