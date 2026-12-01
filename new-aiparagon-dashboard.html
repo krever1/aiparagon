@@ -26923,7 +26923,7 @@ function apE1Readers(){
     const st=e1StageState(X.lead,X.D.outs,s),d=asObj(st.out&&st.out.data);
     const md=st.out&&st.out.content_md;
     const docId=d.documentId||apDriveId(st.url&&/docs\.google\.com\/document/.test(st.url)?st.url:'');
-    const pdfId=apDriveId(st.url);
+    const pdfId=apDriveId(d.pdfUrl)||apDriveId(st.url);   /* v166: the PDF itself (the stage's link can be the Doc, so the PDF was never tried) */
     if(!md&&!docId&&!pdfId)return;
     const line=card.querySelector('.statline');
     const old=document.getElementById('e1bBtn'+i);
@@ -26950,8 +26950,7 @@ async function apE1Read(i,btn){
       const X=apE1Lead();const st=e1StageState(X.lead,X.D.outs,E1_STAGES[i]);src={md:st.out.content_md};
       const pj=apDocParse(st.out.content_md);if(pj.json)src=pj;
     }else{
-      const r=await apDocFetch(box.dataset.doc||box.dataset.pdf);src=r.kind==='pdf'?{md:apPdfToMd(r.text),pdf:true}:apDocParse(r.text);
-      if(!src.json&&box.dataset.doc&&box.dataset.pdf&&!src.md.trim()){const p=await apDocFetch(box.dataset.pdf);src={md:apPdfToMd(p.text),pdf:true};}
+      src=await v166DocSrc(box.dataset.doc,box.dataset.pdf);   /* v166: the PDF when the Google Doc fails or is empty (the Doc Reader answers an empty Doc as an error, so the PDF was never tried) */
     }
   }catch(e){err=e;}
   if(err){box.innerHTML='<div class="ap-call-err">'+esc(err.message)+' Use Open PDF or Open Google Doc instead.</div>';return;}
@@ -27524,6 +27523,7 @@ async function apFilesLoad(force){
       ver[vk]=row;rows.push(row);};
     if(d.documentId)add('https://docs.google.com/document/d/'+d.documentId+'/edit','doc',d.documentId);
     if(d.pdfUrl)add(d.pdfUrl,'pdf',apDriveId(d.pdfUrl));
+    if(d.pdfUrl){const dr=rows.find(function(x){return x.key==='a:'+o.id+':doc';});if(dr)dr.pdfId=apDriveId(d.pdfUrl);}   /* v166: the Doc row knows its PDF */
   });
   rows.sort(function(a,b){return String(b.at||'').localeCompare(String(a.at||''));});
   AP_FILES2={t:Date.now(),rows:rows,leads:leads,nameOf:nameOf};
@@ -27639,6 +27639,7 @@ async function apFileCat(key,cat,sel){
   catch(e){toast('Could not change the category: '+e.message,false);if(sel)sel.value=r.cat;}
 }
 async function apFileText(r){
+  if(r.docId&&r.pdfId){const x=await v166DocSrc(r.docId,r.pdfId);if(x.pdf)return x.md;}   /* v166: an empty Google Doc reads its PDF */
   if(r.docId){const d=await apDocFetch(r.docId);let t=d.text||'';
     if(d.kind==='markdown'){try{const j=apDocParse(t);if(j&&typeof j==='object')t=apJsonToMd(j);}catch(e){}}
     return t;}
@@ -59157,7 +59158,7 @@ function v154Tiles(){
   const tile=function(first,icon,k,n,label,sub,go){return '<button type="button" class="v154-tile'+(first?' is-first':'')+'" onclick="'+esc(go)+'"><span class="k">'+nwIc(icon,15)+esc(k)+'</span>'+
     '<span class="n"><b>'+n+'</b><span>'+esc(label)+'</span></span><small>'+sub+'</small></button>';};
   return '<div class="v154-tiles">'+
-    tile(true,'check','Awaiting your decision',ap,ap===1?'Approval':'Approvals',esc('Briefs, ads, leads and replies'),"apGo('approvals')")+
+    tile(true,'check','Awaiting your decision',ap,ap===1?'Approval':'Approvals',esc('Briefs, ads, leads and deliverables')/* v166 */,"apGo('approvals')")+
     tile(false,'clock','Keep work moving',tc.open,tc.open===1?'Open task':'Open tasks',(tc.over?'<span class="bad">'+esc(tc.over+' overdue')+'</span>':'0 overdue')+esc(' · '+tc.today+' due today'),"apGo('tasks')")+
     tile(false,'users','Client relationships',mv,mv===1?'Lead change':'Lead changes',esc('In the last 7 days. See who moved'),"v154Scroll('v154Moves')")+
     tile(false,'inbox','Since your last visit',un,un===1?'Unread update':'Unread updates',esc('Contacts, calls, files and documents'),"V154.feedUnread=true;v154Paint();v154Scroll('v154Feed')")+
@@ -61543,6 +61544,513 @@ try{if(document.getElementById('nwNav'))nwNavPaint();}catch(e){}
 })();
 /*@@v165end*/
 </script>
+<style id="v166css">
+/* v166: Read here reads the PDF when the Google Doc is empty; the mockup's pages: Needs your attention, Agent runs,
+   Tasks as one list, Deliverables in Approvals, Client files */
+.v166-page .nw-card.v154-card{margin-top:4px}
+.v166-page .v154-ch h2{font-size:16px}
+.v166-more{display:flex;justify-content:center;padding:10px 20px 14px}
+.v166-tkh{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin:6px 0 14px}
+.v166-tkh p{margin:0;flex:1 1 260px;font-size:14px;color:var(--nw-ink-2)}
+.v166-tkh .nw-seg{flex:0 0 auto}
+.v166-bar{display:flex;gap:10px;flex-wrap:wrap;padding:16px 20px 6px}
+#main .v166-bar>input[type=search]{flex:1 1 240px;min-width:0;width:auto!important;margin:0!important;font-weight:400}
+#main .v166-bar>select{flex:0 1 230px;min-width:0;width:auto!important;max-width:100%;margin:0!important}
+.v166-tr{display:flex;align-items:center;gap:14px;padding:14px 0;border-bottom:1px solid var(--nw-line);min-width:0}
+.v166-tr:last-child{border-bottom:0}
+.v166-tr input[type=checkbox]{flex:0 0 18px;width:18px;height:18px;margin:0;accent-color:var(--nw-ink)}
+.v166-tr .t{flex:1;min-width:0}
+.v166-tr .t b{display:block;font-size:14.5px;font-weight:600;color:var(--nw-ink);overflow-wrap:anywhere}
+.v166-tr.is-done .t b{text-decoration:line-through;color:var(--nw-ink-3);font-weight:500}
+.v166-tr .nw-btn,.v166-cf .nw-btn{flex:0 0 auto}
+#main.v166-tk-list #apTk{display:none}
+#main:not(.v166-tk-list) #v166TkL{display:none}
+.v166-run{display:flex;align-items:center;gap:12px;width:100%;padding:13px 0;border:0;border-bottom:1px solid var(--nw-line);background:none;font:inherit;text-align:left;cursor:pointer;color:inherit;min-width:0}
+.v166-run:last-child{border-bottom:0}
+.v166-run:hover .t b{text-decoration:underline}
+.v166-run .t{flex:1;min-width:0}
+.v166-run .t b{display:block;font-size:14.5px;font-weight:600;color:var(--nw-ink)}
+.v166-run .t small{display:block;font-size:12.5px;color:var(--nw-ink-3);margin-top:3px;overflow-wrap:anywhere}
+.v166-run .nw-pill{flex:0 0 auto}
+.v166-ag{display:flex;flex-direction:column;gap:0}
+.v166-ag button{display:flex;align-items:flex-start;gap:12px;width:100%;padding:12px 2px;border:0;border-bottom:1px solid var(--nw-line);background:none;font:inherit;text-align:left;cursor:pointer;color:inherit}
+.v166-ag button:last-child{border-bottom:0}
+.v166-ag button b{display:block;font-size:14.5px;color:var(--nw-ink)}
+.v166-ag button small{display:block;font-size:13px;color:var(--nw-ink-3);margin-top:2px}
+.v166-ag button:hover b{text-decoration:underline}
+.v166-cf{display:flex;align-items:center;gap:12px;padding:13px 0;border-bottom:1px solid var(--nw-line);min-width:0}
+.v166-cf:last-child{border-bottom:0}
+.v166-cf .t{flex:1;min-width:0}
+.v166-cf .t b{display:block;font-size:14.5px;font-weight:600;color:var(--nw-ink);overflow-wrap:anywhere}
+.v166-ft{flex:0 0 42px;width:42px;height:34px;border-radius:8px;display:grid;place-items:center;font-size:11px;font-weight:700;letter-spacing:.04em;background:var(--nw-sunk);color:var(--nw-ink-2)}
+.v166-cf .acts{display:flex;gap:6px;flex:0 0 auto}
+@media (max-width:640px){
+  .v166-tr,.v166-cf{flex-wrap:wrap}
+  .v166-tr .t,.v166-cf .t{flex:1 1 calc(100% - 60px)}
+  .v166-tr>.nw-btn{margin-left:32px}
+  .v166-cf .acts{margin-left:54px}
+  .v166-tkh .nw-seg{order:3}
+}
+</style>
+<script id="v166js">
+/* ===================================================================
+   v166 (Dec 1): the gaps left from Erica's Loom of Nov 29 and her homepage
+   mockup (AI_Paragon_Touchpoint_Homepage_1.html).
+   1. Read here: the growth plan's presenter script Google Docs are empty
+      (the PDF holds it), and the Doc Reader answers an empty Doc as an
+      error, so the PDF was never tried ("can't read it here", 16:15 in the
+      Loom). v166DocSrc reads the Doc, then the PDF when the Doc fails or
+      has no text. Used by a lead's Read here, Files' Add to the knowledge
+      base and the client workspace's preview panel.
+   2. Needs your attention as a page (/dashboard/attention): Today's queue
+      in full, with its tabs. Today's View all opens it.
+   3. Agent runs as a page (/dashboard/agent-runs): every run Today knows,
+      with its status and where its output is, and Run an agent.
+   4. Tasks as one list (All tasks): post-call to-dos and team tasks
+      together, search, Open tasks, Overdue, Due today and Completed. By
+      call is the page as it was.
+   5. Deliverables in Approvals: recap drafts (Mark ready) and client
+      proposals not marked reviewed (Mark reviewed).
+   6. Client files (/dashboard/client-files, Catalyst): every file on a
+      client record, with Preview (the client workspace's panel) and
+      Download, and Add a client document.
+   =================================================================== */
+const V166={tab:'all',more:30,runTab:'all',runMore:40,doc:{},
+  tk:{view:null,f:'open',q:'',more:30},
+  dlv:{rows:null,fb:[],t:0,p:null,err:''},
+  cf:{rows:null,t:0,p:null,err:'',q:'',lead:'',kind:'',more:40}};
+
+/* ---------- 1. the PDF when the Google Doc is empty ---------- */
+async function v166DocSrc(docId,pdfId){
+  docId=String(docId||'');pdfId=String(pdfId||'');
+  let r=null,err=null;
+  try{r=await apDocFetch(docId||pdfId);}catch(e){err=e;}
+  let src=r?(r.kind==='pdf'?{md:apPdfToMd(r.text),pdf:true}:apDocParse(r.text)):null;
+  const empty=!src||(!src.json&&!String(src.md||'').trim());
+  if(empty&&docId&&pdfId&&pdfId!==docId){
+    const p=await apDocFetch(pdfId);
+    src={md:apPdfToMd(p.text),pdf:true};
+  }
+  if(!src)throw err||new Error('Could not read that document.');
+  return src;
+}
+/* the client workspace's preview of an agent document with no saved text */
+function v166WsIds(i){
+  if(!i||!/^a:/.test(i.key)||typeof E1_STAGES==='undefined')return null;
+  const D=(typeof V145!=='undefined'&&V145.ws&&V145.ws.data)||{};
+  const s=E1_STAGES.find(function(x){return 'a:'+x.agent===i.key;});if(!s)return null;
+  let st=null;try{st=e1StageState(D.lead||{},D.outs||[],s);}catch(e){}
+  if(!st)return null;
+  const d=asObj(st.out&&st.out.data),url=String(st.url||'');
+  const doc=String(d.documentId||apDriveId(/docs\.google\.com\/document/.test(url)?url:'')||'');
+  const pdf=String(apDriveId(d.pdfUrl||url)||'');
+  return doc||pdf?{doc:doc,pdf:pdf,k:doc+'|'+pdf}:null;
+}
+(function(){
+  if(typeof v153Preview!=='function')return;
+  const _p=v153Preview,NONE='<p class="nw-muted">No text of this document is kept in the dashboard. Open it from its format above.</p>';
+  v153Preview=function(i){
+    const h=_p.apply(this,arguments);
+    if(!i||i.kind!=='doc'||h.indexOf(NONE)<0)return h;
+    const ids=v166WsIds(i);if(!ids)return h;
+    const c=V166.doc[ids.k];
+    let body;
+    if(c===undefined){
+      V166.doc[ids.k]='…';
+      v166DocSrc(ids.doc,ids.pdf).then(function(src){V166.doc[ids.k]=src;},function(){V166.doc[ids.k]=null;})
+        .then(function(){if(V153.key===i.key&&V153.tab==='preview')v153Paint();});
+      body='<p class="nw-muted" id="v166Load">Reading the document from Google Drive…</p>';
+    }else if(c==='…')body='<p class="nw-muted" id="v166Load">Reading the document from Google Drive…</p>';
+    else if(c===null)body='<p class="nw-muted">The document could not be read just now. Open it from its format above.</p>';
+    else if(c.json)body='<p class="nw-muted">This document is kept as structured data. Open it from its format above.</p>';
+    else{const k=v153Clip(c.md,24000);body='<div class="v153-doc">'+v132Md(k.t)+'</div><p class="v153-more">'+(c.pdf?'Read from the PDF.':'Read from the Google Doc.')+(k.more?' Showing the first part. Open it from its format above for the whole document.':'')+'</p>';}
+    return h.replace(NONE,body);
+  };
+})();
+
+/* ---------- pages: where they live ---------- */
+AP_VIEWS.attention={page:'ap60',title:'Needs your attention',v60:{engine:'home',view:'attention'}};
+AP_VIEWS.agentruns={page:'ap60',title:'Agent runs',v60:{engine:'home',view:'agentruns'}};
+AP_VIEWS.clientfiles={page:'ap60',title:'Client files',v60:{engine:'home',view:'clientfiles'}};
+NW_ITEMS.attention=['Needs your attention','inbox'];
+NW_ITEMS.agentruns=['Agent runs','sparkle'];
+NW_ITEMS.clientfiles=['Client files','folder'];
+Object.assign(NW_PAGE_HEADS,{attention:['Touchpoint','Needs your attention'],agentruns:['Touchpoint','Agent runs'],clientfiles:['Catalyst','Client files']});
+(function(){
+  const c=v115P('cat');if(c&&c.items.indexOf('clientfiles')<0)c.items.push('clientfiles');
+  /* the two Touchpoint pages are reached from Today, not the sidebar; they still belong to Touchpoint */
+  const _o=v115ProdOf;
+  v115ProdOf=function(k){return k==='attention'||k==='agentruns'?'touch':_o.apply(this,arguments);};
+})();
+function v166Load(){
+  const safe=function(f){try{return Promise.resolve(f()).catch(function(){});}catch(e){return Promise.resolve();}};
+  return Promise.all([safe(function(){return v161Warm(true);}),safe(function(){return v166DlvLoad();})]);
+}
+
+/* ---------- 2. Needs your attention ---------- */
+function v166AttHtml(){
+  const ready=!!V154.t,Q=v154Queue(),tabs=[['all','All',Q.all],['approvals','Approvals',Q.approvals],['tasks','Tasks',Q.tasks],['issues','Agent issues',Q.issues]];
+  let tab=V166.tab;if(!tabs.some(function(t){return t[0]===tab;}))tab=V166.tab='all';
+  const list=tabs.find(function(t){return t[0]===tab;})[2],shown=list.slice(0,V166.more);
+  return '<div class="nw-content v166-page v166-att">'+
+    nwHead({eyebrow:'Touchpoint',title:'Needs your attention',status:[[null,'Your decisions, outstanding tasks and agent issues in one queue. Overdue work and blockers first, then decisions.']]})+
+    '<section class="nw-card v154-card" id="v166Att"><div class="v154-ch"><div><h2>'+(ready?esc(nwPlural(Q.all.length,'item'))+' to address':'Loading…')+'</h2></div></div>'+
+    '<div class="v154-tabs" role="group" aria-label="What needs your attention">'+tabs.map(function(t){return '<button type="button" aria-pressed="'+(t[0]===tab)+'" onclick="v166AttTab(\''+t[0]+'\')">'+esc(t[1])+'<small>'+t[2].length+'</small></button>';}).join('')+'</div>'+
+    (!ready?'<p class="v154-empty">Loading what needs you…</p>':list.length?'<div class="v154-list">'+shown.map(v154QRow).join('')+'</div>'
+      :'<p class="v154-empty">'+esc(tab==='issues'?'No agent issues. Every run in the last two weeks finished.':tab==='tasks'?'No tasks due this week.':tab==='approvals'?'Nothing waiting for a decision.':'You are all caught up.')+'</p>')+
+    (list.length>shown.length?'<div class="v166-more"><button type="button" class="nw-btn nw-btn-sm" onclick="V166.more+=30;nwRepaint()">Show '+Math.min(30,list.length-shown.length)+' more of '+list.length+'</button></div>':'')+
+    '<div class="v154-foot"><span>Tasks due in the next week and team tasks with no date are listed after the decisions.</span><span class="nw-grow"></span><span>Opening an item does not finish the work.</span></div></section></div>';
+}
+function v166AttTab(t){V166.tab=t;V166.more=30;nwRepaint();}
+NW_PAGES['home.attention']=function(m,again){
+  m.innerHTML=v166AttHtml();
+  if(again)return;
+  V166.more=30;
+  v166Load().then(function(){if(nwOn('home.attention'))nwRepaint();});
+};
+
+/* ---------- 3. Agent runs ---------- */
+function v166Runs(){
+  const R=[],now=Date.now();
+  const out={intel_tracker:'Wrote the organic brief',ad_strategist:'Wrote the ads brief',low_ticket_content:'Wrote the campaign',funnel_builder:'Wrote the funnel',content_generation:'Wrote a draft',strategy_insights:'Wrote a strategy read'};
+  const go={intel_tracker:"apGo('e3intel')",ad_strategist:"apGo('e3ads')",low_ticket_content:"apGo('e3funnel')",funnel_builder:"apGo('e3funnel')",content_generation:"apGo('e3create')",strategy_insights:"apGo('e3testing')"};
+  (typeof nwRuns==='function'?nwRuns():[]).forEach(function(r){
+    const ok=nwRunOk(r),run=/running|started|queued/i.test(String(r.status||''));
+    R.push({key:'run:'+(r.id||r.run_id),name:NW_AGENT_NAME[r.agent]||String(r.agent||'Agent').replace(/_/g,' '),at:nwRunAt(r),st:ok?'done':run?'run':'bad',
+      line:ok?out[r.agent]||'Finished':run?'Working on it':'Did not finish. Review and try again',go:ok&&go[r.agent]?go[r.agent]:"apGo('e3history')"});
+  });
+  const cx=(typeof AP_CX!=='undefined'&&AP_CX.out)||{};
+  Object.keys(cx).map(function(k){return cx[k];}).filter(function(o){return o&&now-Date.parse(o.created_at)<30*864e5;}).forEach(function(o){
+    const bad=/error|fail/i.test(String(o.status||'')),run=/run|queue|pend/i.test(String(o.status||''));
+    R.push({key:'co:'+o.call_id,name:'Post-call actions',at:o.created_at,st:bad?'bad':run?'run':'done',
+      line:bad?'Did not finish for '+(o.call_title||'a call')+'. Review and try again':run?'Working on '+(o.call_title||'a call'):(o.call_title||'A call')+' · '+nwPlural(apCxArr(o.tasks).length,'task'),go:'apCxOpenCall('+nwJs(String(o.call_id))+')'});
+  });
+  const E=(typeof v120Runs==='function'?v120Runs():{});
+  Object.keys(E).forEach(function(email){const x=E[email];if(!x||!x.t0||now-x.t0>45*60e3)return;const st=v136St(x.s);
+    R.push({key:'e1:'+email,name:'Catalyst',at:new Date(x.t0).toISOString(),st:'run',line:'Writing '+(st?st.doc.toLowerCase():'a document')+' for '+v154Who(email).name,go:'apOpenLead60('+nwJs(email)+')'});});
+  (typeof v148Running==='function'?v148Running():[]).forEach(function(r){
+    R.push({key:'rc:'+r.email,name:'Meeting recap',at:new Date(r.t0).toISOString(),st:'run',line:'Writing the recap for '+r.name,go:"apGo('deliverables')"});});
+  if(V154.hsLast){const h=(now-Date.parse(V154.hsLast))/36e5;
+    if(isFinite(h))R.push({key:'hs',name:'HubSpot contact sync',at:V154.hsLast,st:h>13?'bad':'done',
+      line:h>13?'Last ran '+(h<48?Math.round(h)+' hours ago':v154Ago(V154.hsLast))+'. It runs every 6 hours. Review and retry':'Contacts synced from HubSpot',go:"apGo('hubspot')"});}
+  return R.filter(function(r){return r.at&&isFinite(Date.parse(r.at));}).sort(function(a,b){return Date.parse(b.at)-Date.parse(a.at);});
+}
+const V166_RUNPILL={done:['good','Done'],run:['info','Running'],bad:['bad','Needs attention']};
+function v166RunsHtml(){
+  const ready=!!V154.t,R=v166Runs(),n={done:0,run:0,bad:0};R.forEach(function(r){n[r.st]++;});
+  const tabs=[['all','All',R.length],['bad','Needs attention',n.bad],['run','Running',n.run],['done','Done',n.done]];
+  let tab=V166.runTab;if(!tabs.some(function(t){return t[0]===tab;}))tab=V166.runTab='all';
+  const list=tab==='all'?R:R.filter(function(r){return r.st===tab;}),shown=list.slice(0,V166.runMore);
+  return '<div class="nw-content v166-page v166-runs">'+
+    nwHead({eyebrow:'Touchpoint',title:'Agent runs',status:ready?[[n.bad?'bad':null,nwPlural(n.bad,'needs','need')+' attention'],[n.run?'info':null,n.run+' running'],[null,'Each run links to the item it made.']]:[['info','Loading']],
+      actions:'<button type="button" class="nw-btn nw-btn-primary" onclick="v166RunAgent()">'+nwIc('sparkle',16)+'Run an agent</button>'})+
+    '<section class="nw-card v154-card" id="v166Runs"><div class="v154-tabs" role="group" aria-label="Which runs" style="padding-top:14px">'+tabs.map(function(t){return '<button type="button" aria-pressed="'+(t[0]===tab)+'" onclick="V166.runTab=\''+t[0]+'\';V166.runMore=40;nwRepaint()">'+esc(t[1])+'<small>'+t[2]+'</small></button>';}).join('')+'</div>'+
+    (!ready?'<p class="v154-empty">Loading the runs…</p>':list.length?'<div class="v154-list">'+shown.map(function(r){
+      return '<button type="button" class="v166-run" onclick="'+esc(r.go)+'"><span class="v154-qi t-'+(r.st==='bad'?'bad':r.st==='run'?'info':'good')+'">'+nwIc(r.st==='bad'?'alert':'sparkle',16)+'</span>'+
+        '<span class="t"><b>'+esc(r.name)+'</b><small>'+esc(v154When(r.at)+' · '+r.line)+'</small></span>'+nwPill(V166_RUNPILL[r.st][0],V166_RUNPILL[r.st][1])+'</button>';}).join('')+'</div>'
+      :'<p class="v154-empty">'+esc(tab==='bad'?'No run needs attention.':tab==='run'?'Nothing is running right now.':'Agent runs show up here as they start.')+'</p>')+
+    (list.length>shown.length?'<div class="v166-more"><button type="button" class="nw-btn nw-btn-sm" onclick="V166.runMore+=40;nwRepaint()">Show '+Math.min(40,list.length-shown.length)+' more of '+list.length+'</button></div>':'')+
+    '<div class="v154-foot"><span>The Pipeline agents, post-call actions, Catalyst documents being written, meeting recaps and the HubSpot sync. The full Pipeline history is on <button type="button" class="nw-link" onclick="apGo(\'e3history\')">Runs &amp; uploads</button>.</span></div></section></div>';
+}
+const V166_AGENTS=[
+  ['Intel Tracker','Reads the people and searches you follow and writes the organic brief.',"apGo('e3intel');setTimeout(function(){try{apOpenIntelRun();}catch(e){}},450)"],
+  ['Ad Strategist','Pulls the ads your market runs and writes the ads brief.',"apGo('e3ads');setTimeout(function(){try{nwAdRunOpen();}catch(e){}},450)"],
+  ['Catalyst: a new lead','Writes the pre-meeting prospect brief for someone not on the pipeline yet.','v115RunE1()'],
+  ['Catalyst: a client document','Writes a stage document for a client on the pipeline.','v154Deliv()'],
+  ['Meeting recap','Writes a recap and next steps for a client, from a call or your notes.','v148Make()'],
+  ['Strategy read','Reads your content and results and says what to make next. On Ad Testing.',"apGo('e3testing')"]
+];
+function v166RunAgent(){
+  nwModal('v166R','<div class="nw-m-head"><div class="nw-m-titles"><div class="nw-kicker">Touchpoint · Agent runs</div><h2>Run an agent</h2></div><button type="button" class="nw-icon-btn" onclick="nwModalClose()" aria-label="Close">'+nwIc('x',18)+'</button></div>'+
+    '<div class="nw-m-body"><p class="nw-muted">Pick the agent. Each one asks before it runs and says what it will read.</p><div class="v166-ag">'+
+    V166_AGENTS.map(function(a,i){return '<button type="button" onclick="v166RunGo('+i+')"><span class="v154-qi t-info">'+nwIc('sparkle',16)+'</span><span><b>'+esc(a[0])+'</b><small>'+esc(a[1])+'</small></span></button>';}).join('')+
+    '</div></div>');
+}
+function v166RunGo(i){const a=V166_AGENTS[i];if(!a)return;nwModalClose();try{(new Function(a[2]))();}catch(e){console.error(e);}}
+NW_PAGES['home.agentruns']=function(m,again){
+  m.innerHTML=v166RunsHtml();
+  if(again)return;
+  V166.runMore=40;
+  v166Load().then(function(){if(nwOn('home.agentruns'))nwRepaint();});
+};
+
+/* Today: View all opens the page, All runs opens Agent runs */
+(function(){
+  const _a=v154Attention;
+  v154Attention=function(){
+    let h=_a.apply(this,arguments);
+    h=h.replace(/<button type="button" class="nw-link" onclick="V154\.all=!V154\.all;v154Paint\(\)">(View all [^<]*)/,function(m,label){
+      return '<button type="button" class="nw-link v166-all" onclick="V166.tab=V154.tab;V166.more=30;apGo(\'attention\')">'+label;});
+    return h;
+  };
+  const _r=v154RunsHtml;
+  v154RunsHtml=function(){return _r.apply(this,arguments).replace('onclick="apGo(\'e3history\')">All runs','onclick="apGo(\'agentruns\')">All runs');};
+})();
+
+/* ---------- 4. Tasks: one list, as the mockup has it, next to By call ---------- */
+function v166TkView(){
+  let v=V166.tk.view;
+  if(!v){try{v=localStorage.getItem('ap.tk.view.v166');}catch(e){}v=v==='calls'?'calls':'list';V166.tk.view=v;}
+  return v;
+}
+function v166TkSet(v){V166.tk.view=v==='calls'?'calls':'list';try{localStorage.setItem('ap.tk.view.v166',V166.tk.view);}catch(e){}v166TkPaint();}
+function v166TkAll(){
+  const out=[],cx=(typeof AP_CX!=='undefined'&&AP_CX.out)||{},ymd=function(v){return /^\d{4}-\d{2}-\d{2}$/.test(String(v||''))?String(v):'';};
+  Object.keys(cx).forEach(function(k){const o=cx[k];if(!o||o.status!=='done')return;
+    const m=(typeof apCm==='function'&&apCm(o.call_id))||{};
+    apCxArr(o.tasks).forEach(function(t){if(!t||!t.text)return;
+      out.push({kind:'call',id:String(t.id),call:String(o.call_id),title:t.text,due:ymd(t.due),owner:t.owner||'',where:m.title||o.call_title||'Call',prod:'Catalyst',
+        done:!!t.done,at:t.done_at||o.updated_at||o.created_at||''});});});
+  (V154.tasks||[]).forEach(function(t){if(!t||!t.title)return;
+    out.push({kind:'team',id:String(t.id),title:t.title,due:ymd(t.due),owner:'',where:t.client||'Team task',prod:'Touchpoint',done:!!t.done,at:t.done_at||t.at||t.created_at||''});});
+  return out;
+}
+const V166_TKF=[['open','Open tasks'],['over','Overdue'],['today','Due today'],['done','Completed']];
+function v166TkList(){
+  const d=v154Today(),A=v166TkAll(),q=String(V166.tk.q||'').trim().toLowerCase(),f=V166.tk.f;
+  const pick=function(f){
+    let L=A.filter(function(t){return f==='done'?t.done:!t.done;});
+    if(f==='over')L=L.filter(function(t){return t.due&&t.due<d;});
+    if(f==='today')L=L.filter(function(t){return t.due===d;});
+    return L;};
+  let L=pick(f);
+  if(q)L=L.filter(function(t){return [t.title,t.where,t.owner].join(' ').toLowerCase().indexOf(q)>=0;});
+  const rank=function(t){return !t.due?3:t.due<d?0:t.due===d?1:2;};
+  if(f==='done')L.sort(function(a,b){return String(b.at).localeCompare(String(a.at));});
+  else L.sort(function(a,b){const r=rank(a)-rank(b);if(r)return r;if(a.due&&b.due&&a.due!==b.due)return a.due.localeCompare(b.due);return String(b.at).localeCompare(String(a.at));});
+  const n={};V166_TKF.forEach(function(x){n[x[0]]=pick(x[0]).length;});
+  return {L:L,n:n,d:d};
+}
+function v166TkRow(t,d){
+  const chip=t.done?v154Chip('good','Done'+(t.at?' · '+nwDay(t.at):'')):!t.due?(t.kind==='team'?v154Chip('soft','No due date'):''):
+    t.due<d?v154Chip('bad','Overdue · '+v154Md(t.due)):t.due===d?v154Chip('warn','Due today'):v154Chip('info','Due '+v154Md(t.due));
+  const go=t.kind==='team'?'v154TaskOpen('+nwJs(t.id)+')':'apCxOpenCall('+nwJs(t.call)+')';
+  return '<div class="v166-tr'+(t.done?' is-done':'')+'" data-k="'+esc(t.kind+':'+t.id)+'"><input type="checkbox" aria-label="'+esc((t.done?'Open again: ':'Done: ')+t.title)+'"'+(t.done?' checked':'')+
+      ' onchange="v166TkTick(this,'+esc(nwJs(t.kind))+','+esc(nwJs(t.id))+','+esc(nwJs(t.call||''))+')">'+
+    '<div class="t"><b>'+esc(t.title)+'</b><div class="v154-qm">'+chip+'<span>'+esc([t.where,t.owner,t.prod].filter(Boolean).join(' · '))+'</span></div></div>'+
+    '<button type="button" class="nw-btn nw-btn-sm" onclick="'+esc(go)+'">View task'+nwIc('arrowR',15)+'</button></div>';
+}
+function v166TkRowsHtml(X){
+  const shown=X.L.slice(0,V166.tk.more),f=V166.tk.f;
+  if(!X.L.length)return '<p class="v154-empty">'+esc(V166.tk.q?'No task matches “'+V166.tk.q+'”.':f==='done'?'Nothing ticked off yet.':f==='over'?'Nothing overdue.':f==='today'?'Nothing due today.':'No open tasks. New task adds one for the team.')+'</p>';
+  return '<div class="v154-list">'+shown.map(function(t){return v166TkRow(t,X.d);}).join('')+'</div>'+
+    (X.L.length>shown.length?'<div class="v166-more"><button type="button" class="nw-btn nw-btn-sm" onclick="V166.tk.more+=30;v166TkRowsPaint()">Show '+Math.min(30,X.L.length-shown.length)+' more of '+X.L.length+'</button></div>':'');
+}
+function v166TkSub(X){
+  const n=X.n;return nwPlural(n.open,'open task')+' · '+n.over+' overdue · '+n.today+' due today. Clear owners and direct links to the work.';
+}
+function v166TkHtml(){
+  const v=v166TkView(),X=v166TkList();
+  return '<section class="v166-tk" id="v166Tk"><div class="v166-tkh"><p id="v166TkSub">'+esc(v166TkSub(X))+'</p>'+
+      '<div class="nw-seg" role="tablist" aria-label="Show tasks">'+[['list','All tasks'],['calls','By call']].map(function(x){
+        return '<button type="button" role="tab" aria-selected="'+(v===x[0])+'" onclick="v166TkSet(\''+x[0]+'\')">'+esc(x[1])+'</button>';}).join('')+'</div>'+
+      '<button type="button" class="nw-btn nw-btn-primary" onclick="v154TaskNew()">'+nwIc('plus',16)+'New task</button></div>'+
+    '<div class="nw-card v154-card" id="v166TkL"><div class="v166-bar">'+
+      '<input type="search" class="nw-input" id="v166TkQ" placeholder="Search tasks…" aria-label="Search tasks" value="'+esc(V166.tk.q)+'" oninput="V166.tk.q=this.value;V166.tk.more=30;v166TkRowsPaint()">'+
+      '<select class="nw-input" id="v166TkF" data-nofill="1" aria-label="Which tasks" onchange="V166.tk.f=this.value;V166.tk.more=30;v166TkRowsPaint()">'+
+        V166_TKF.map(function(o){return '<option value="'+o[0]+'"'+(V166.tk.f===o[0]?' selected':'')+'>'+esc(o[1]+' ('+X.n[o[0]]+')')+'</option>';}).join('')+'</select></div>'+
+      '<div id="v166TkRows" aria-live="polite">'+v166TkRowsHtml(X)+'</div></div></section>';
+}
+function v166TkRowsPaint(){
+  const r=document.getElementById('v166TkRows');if(!r)return;
+  const X=v166TkList();r.innerHTML=v166TkRowsHtml(X);
+  const s=document.getElementById('v166TkSub');if(s)s.textContent=v166TkSub(X);
+  const f=document.getElementById('v166TkF');if(f)[...f.options].forEach(function(o){const x=V166_TKF.find(function(y){return y[0]===o.value;});if(x)o.textContent=x[1]+' ('+X.n[x[0]]+')';});
+}
+function v166TkPaint(){
+  const main=document.getElementById('main');if(!main||typeof state==='undefined'||state.view!=='tasks')return;
+  const ap=document.getElementById('apTk');if(!ap)return;
+  const ex=document.getElementById('v166Tk');
+  if(ex){
+    const a=document.activeElement;
+    if(a&&ex.contains(a)&&(a.id==='v166TkQ'||a.id==='v166TkF'))v166TkRowsPaint();
+    else ex.outerHTML=v166TkHtml();
+  }else ap.insertAdjacentHTML('beforebegin',v166TkHtml());
+  main.classList.toggle('v166-tk-list',v166TkView()==='list');
+}
+async function v166TkTick(el,kind,id,call){
+  const on=!!el.checked;el.disabled=true;
+  try{
+    if(kind==='team')await v154TaskDone(id,on);
+    else{await apCxTask(call,id,on,null);try{apTkPaint();}catch(e){}}
+  }finally{v166TkPaint();}
+}
+(function(){
+  if(typeof apTkPaint==='function'){const _p=apTkPaint;apTkPaint=function(){const r=_p.apply(this,arguments);try{v166TkPaint();}catch(e){console.warn('v166 tasks',e);}return r;};}
+  if(typeof v154TkPaint==='function'){const _q=v154TkPaint;v154TkPaint=function(){const r=_q.apply(this,arguments);try{v166TkPaint();}catch(e){console.warn('v166 tasks',e);}return r;};}
+})();
+
+/* ---------- 5. Deliverables in Approvals: recap drafts and client proposals ---------- */
+async function v166DlvLoad(force){
+  const D=V166.dlv;
+  if(D.p)return D.p;
+  if(!force&&D.t&&Date.now()-D.t<120e3)return D;
+  D.p=(async function(){
+    try{
+      const r=await Promise.all([
+        apSb('agent_outputs?select=id,run_id,agent,title,created_at,content_md,status:data->>status,prospectName:data->>prospectName,companyName:data->>companyName&agent=eq.deliverable&order=created_at.desc&limit=40'),
+        apSb('agent_outputs?select=id,run_id,agent,title,created_at,doc_title:data->doc->>title,prospectName:data->>prospectName,companyName:data->>companyName&agent=eq.client_proposal&order=created_at.desc&limit=60'),
+        apSb('agent_feedback?select=target_id,action,created_at&agent=eq.client_proposal&target_type=eq.e1_document&order=created_at.desc&limit=300')]);
+      D.rows=(r[0]||[]).concat(r[1]||[]);D.fb=r[2]||[];D.err='';
+    }catch(e){D.err=(e&&e.message)||String(e);if(!D.rows)D.rows=[];}
+    D.t=Date.now();
+    return D;
+  })().finally(function(){D.p=null;});
+  return D.p;
+}
+function v166DlvItems(){
+  const D=V166.dlv;if(!D.rows)return [];
+  const out=[],seen={},low=function(e){return String(e||'').trim().toLowerCase();};
+  const lead=function(e){try{return (typeof v120Lead==='function'&&v120Lead(e))||(typeof v137FullLead==='function'&&v137FullLead(low(e)))||null;}catch(x){return null;}};
+  D.rows.forEach(function(o){
+    const e=low(o.run_id);if(!e||e==='contact@deltaadvisory.com')return;
+    const l=lead(e),who=(l&&l.prospect_name)||o.prospectName||e,co=(l&&l.company_name)||o.companyName||'',em=(l&&l.email)||o.run_id;
+    if(o.agent==='deliverable'){
+      if(o.status==='ready')return;
+      const todo=v148Todo(o.content_md);
+      out.push({key:'dlv:recap:'+o.id,kind:'deliverable',icon:'file',title:o.title||('Meeting recap · '+(co||who)),
+        text:todo?nwPlural(todo,'thing')+' marked TO CONFIRM. Open it to settle them before it goes to the client.':'A recap for the client, waiting for a check before it is sent.',
+        tags:[['Deliverable'],[co||who]],approve:!todo,approveLabel:'Mark ready',review:'v148Open('+nwJs(String(o.id))+')',when:o.created_at});
+      return;
+    }
+    if(seen[e])return;seen[e]=1;   /* the newest proposal per client */
+    const fb=(D.fb||[]).find(function(f){return low(f.target_id)===e+':client_proposal'&&/^(reviewed|reopened)$/.test(String(f.action||''));});
+    if(fb&&fb.action==='reviewed'&&Date.parse(fb.created_at)>=Date.parse(o.created_at))return;
+    out.push({key:'dlv:prop:'+o.id+':'+em,kind:'deliverable',icon:'file',title:(o.doc_title||'Proposal and scope')+' · '+(co||who),
+      text:'The client proposal, waiting for a read before it goes to the client.',
+      tags:[['Deliverable'],[co||who]],approve:true,approveLabel:'Mark reviewed',review:'v132OpenLead('+nwJs(em)+')',when:o.created_at});
+  });
+  return out.sort(function(a,b){return String(b.when||'').localeCompare(String(a.when||''));});
+}
+(function(){
+  NW_KINDS.unshift(['deliverable','Deliverables']);
+  if(typeof V154_KPROD!=='undefined')V154_KPROD.deliverable='Canvas';
+  if(typeof V155_TONE!=='undefined')V155_TONE.deliverable='soft';
+  if(typeof V162_KIND!=='undefined')V162_KIND.deliverable='purple';
+  const _k=nwKindLabel;
+  nwKindLabel=function(k,n){return k==='deliverable'?n+' '+(n===1?'deliverable':'deliverables'):_k.apply(this,arguments);};
+  const _a=nwApprovalAll;
+  nwApprovalAll=function(){
+    const all=_a.apply(this,arguments);
+    const D=V166.dlv;
+    if(!D.p&&(!D.t||Date.now()-D.t>120e3))v166DlvLoad().then(function(){
+      try{if(nwOn('home.approvals')||nwOn('home.today')||nwOn('home.attention'))nwRepaint();else nwNavPaint();}catch(e){}}).catch(function(){});
+    const mine=v166DlvItems();if(!mine.length)return all;
+    const skip=nwLS('ap.nw.skip',{});mine.forEach(function(x){x.skipped=!!skip[x.key];});
+    return mine.concat(all);
+  };
+  const _one=nwApproveOne;
+  nwApproveOne=async function(k){
+    const p=String(k).split(':');
+    if(p[0]!=='dlv')return _one.apply(this,arguments);
+    if(p[1]==='recap')return v166RecapStatus(p[2],true);
+    if(p[1]==='prop'){
+      await apPost('agent_feedback',{agent:'client_proposal',target_type:'e1_document',target_id:v154Low(p.slice(3).join(':'))+':client_proposal',action:'reviewed',feedback:'Reviewed in Approvals',author:apCfMe()});
+      return true;
+    }
+    return false;
+  };
+  const _u=nwUndo;
+  nwUndo=async function(keys){
+    const mine=(keys||[]).filter(function(k){return /^dlv:/.test(k);});
+    for(const k of mine){
+      const p=String(k).split(':');
+      try{
+        if(p[1]==='recap')await v166RecapStatus(p[2],false);
+        if(p[1]==='prop')await apPost('agent_feedback',{agent:'client_proposal',target_type:'e1_document',target_id:v154Low(p.slice(3).join(':'))+':client_proposal',action:'reopened',feedback:'Undone in Approvals',author:apCfMe()});
+      }catch(e){toast('Could not undo that: '+(e.message||e),false);}
+    }
+    if(mine.length)await v166DlvLoad(true).catch(function(){});
+    return _u.apply(this,arguments);
+  };
+  const _f=nwAfter;
+  nwAfter=async function(keys){
+    if((keys||[]).some(function(k){return /^dlv:/.test(k);})){await v166DlvLoad(true).catch(function(){});try{V115.dl.t=0;}catch(e){}}
+    return _f.apply(this,arguments);
+  };
+})();
+async function v166RecapStatus(id,ready){
+  const r=((await apSb('agent_outputs?select=id,data&id=eq.'+encodeURIComponent(id)))||[])[0];
+  if(!r)return false;
+  const d=apJson(r.data),data=Object.assign({},d,{status:ready?'ready':'draft',ready:ready?{at:new Date().toISOString(),by:apCfMe()}:null});
+  const rows=await apPatch('agent_outputs','id=eq.'+encodeURIComponent(id),{data:data});
+  if(!(rows||[]).length)throw new Error('Supabase did not take the change.');
+  return true;
+}
+
+/* ---------- 6. Client files ---------- */
+async function v166CfLoad(force){
+  const C=V166.cf;
+  if(C.p)return C.p;
+  if(!force&&C.t&&Date.now()-C.t<60e3)return C;
+  C.p=(async function(){
+    try{C.rows=(await apSb('lead_files?select=id,lead_email,file_name,file_url,file_path,category,source,note,uploaded_by,created_at,indexed_at,hs_file_id&lead_email=not.is.null&order=created_at.desc&limit=500'))||[];C.err='';}
+    catch(e){C.err=(e&&e.message)||String(e);if(!C.rows)C.rows=[];}
+    C.t=Date.now();return C;
+  })().finally(function(){C.p=null;});
+  return C.p;
+}
+function v166Ext(n){const m=String(n||'').match(/\.([A-Za-z0-9]{1,5})$/);return m?m[1].toUpperCase():'FILE';}
+function v166CfRows(){
+  const C=V166.cf,low=function(e){return String(e||'').trim().toLowerCase();};
+  return (C.rows||[]).map(function(f){
+    const w=v154Who(f.lead_email),tr=/transcript/i.test(String(f.category||''));
+    return {id:String(f.id),email:f.lead_email,name:f.file_name||'File',url:f.file_url||'',who:w.name,co:w.company,key:low(f.lead_email),tr:tr,
+      hs:!!f.hs_file_id||/^hubspot\//.test(String(f.file_path||'')),by:f.uploaded_by||'',at:f.created_at,note:f.note||''};
+  });
+}
+function v166CfHtml(){
+  const C=V166.cf,ready=!!C.rows,A=ready?v166CfRows():[],q=String(C.q||'').trim().toLowerCase();
+  const leads={};A.forEach(function(r){if(!leads[r.key])leads[r.key]={n:0,label:r.who+(r.co?' · '+r.co:'')};leads[r.key].n++;});
+  const L=A.filter(function(r){return (!C.lead||r.key===C.lead)&&(!C.kind||(C.kind==='tr'?r.tr:!r.tr))&&(!q||[r.name,r.who,r.co,r.note].join(' ').toLowerCase().indexOf(q)>=0);});
+  const shown=L.slice(0,C.more),tr=A.filter(function(r){return r.tr;}).length;
+  const add='<button type="button" class="nw-btn nw-btn-primary" onclick="v154AddDoc()">'+nwIc('upload',16)+'Add a client document</button>';
+  return '<div class="nw-content v166-page v166-cfp">'+
+    nwHead({eyebrow:'Catalyst',title:'Client files',status:[[null,'Documents attached to their client records, with previews and downloads.']],actions:add,
+      stats:ready&&A.length?[nwStat(A.length,A.length===1?'file':'files'),nwStat(Object.keys(leads).length,Object.keys(leads).length===1?'client':'clients'),nwStat(tr,tr===1?'transcript':'transcripts')]:[]})+
+    (C.err?'<p class="nw-muted">Some files could not load: '+esc(C.err)+'</p>':'')+
+    '<section class="nw-card v154-card" id="v166Cf">'+
+    (!ready?'<p class="v154-empty">Loading client files…</p>':!A.length?nwEmpty('folder','No client documents yet','Use Add a client document to attach a file to a client record.')
+      :'<div class="v166-bar"><input type="search" class="nw-input" id="v166CfQ" placeholder="Search files or clients…" aria-label="Search client files" value="'+esc(C.q)+'" oninput="V166.cf.q=this.value;V166.cf.more=40;v166CfListPaint()">'+
+        '<select class="nw-input" data-nofill="1" aria-label="Client" onchange="V166.cf.lead=this.value;V166.cf.more=40;v166CfListPaint()"><option value="">All clients</option>'+
+          Object.keys(leads).sort(function(a,b){return leads[a].label.localeCompare(leads[b].label);}).map(function(k){return '<option value="'+esc(k)+'"'+(C.lead===k?' selected':'')+'>'+esc(leads[k].label+' ('+leads[k].n+')')+'</option>';}).join('')+'</select>'+
+        '<select class="nw-input" data-nofill="1" aria-label="Kind" onchange="V166.cf.kind=this.value;V166.cf.more=40;v166CfListPaint()">'+[['','Files and transcripts'],['file','Files'],['tr','Transcripts']].map(function(o){return '<option value="'+o[0]+'"'+(C.kind===o[0]?' selected':'')+'>'+o[1]+'</option>';}).join('')+'</select></div>'+
+        '<div id="v166CfList" aria-live="polite">'+v166CfListHtml(L,shown)+'</div>')+
+    '</section></div>';
+}
+function v166CfListHtml(L,shown){
+  if(!L.length)return '<p class="v154-empty">No file matches.</p>';
+  return '<div class="v154-list">'+shown.map(function(r){
+    return '<div class="v166-cf" data-id="'+esc(r.id)+'"><span class="v166-ft" aria-hidden="true">'+esc(r.tr?'TXT':v166Ext(r.name))+'</span>'+
+      '<div class="t"><b>'+esc(r.name)+'</b><div class="v154-qm">'+v154Chip('info',r.who+(r.co?' · '+r.co:''))+(r.tr?v154Chip('soft','Transcript'):'')+(r.hs?v154Chip('soft','From HubSpot'):'')+
+        '<span>'+esc([r.by?'Added by '+String(r.by).split('@')[0]:'',r.at?nwDay(r.at):''].filter(Boolean).join(' · '))+'</span></div></div>'+
+      '<span class="acts"><button type="button" class="nw-btn nw-btn-sm" onclick="v166CfOpen('+esc(nwJs(r.id))+','+esc(nwJs(r.email))+')">'+nwIc('eye',15)+'Preview</button>'+
+        (/^https?:\/\//i.test(r.url)?'<a class="nw-btn nw-btn-sm nw-btn-ghost" href="'+esc(r.url)+'" target="_blank" rel="noopener" download>Download</a>':'')+'</span></div>';}).join('')+'</div>'+
+    (L.length>shown.length?'<div class="v166-more"><button type="button" class="nw-btn nw-btn-sm" onclick="V166.cf.more+=40;v166CfListPaint()">Show '+Math.min(40,L.length-shown.length)+' more of '+L.length+'</button></div>':'');
+}
+function v166CfListPaint(){
+  const el=document.getElementById('v166CfList');if(!el){if(nwOn('home.clientfiles'))nwRepaint();return;}
+  const C=V166.cf,q=String(C.q||'').trim().toLowerCase(),A=v166CfRows();
+  const L=A.filter(function(r){return (!C.lead||r.key===C.lead)&&(!C.kind||(C.kind==='tr'?r.tr:!r.tr))&&(!q||[r.name,r.who,r.co,r.note].join(' ').toLowerCase().indexOf(q)>=0);});
+  el.innerHTML=v166CfListHtml(L,L.slice(0,C.more));
+}
+function v166CfOpen(id,email){
+  const l=typeof v120Lead==='function'?v120Lead(email):null,e=(l&&l.email)||email,key='f:'+id;
+  try{RD.aptab=RD.aptab||{};RD.aptab['e1lead:'+e]='files';}catch(x){}
+  apOpenLead60(e);
+  v96Wait(function(){const d=typeof V145!=='undefined'&&V145.ws&&V145.ws.data;
+      return d&&d.lead&&v136Emails(d.lead).map(v154Low).indexOf(v154Low(e))>=0&&document.querySelector('#main .v145-wsn')&&v153Item(key);},80,100)
+    .then(function(ok){if(ok)v153Open(key);else nwToast('This is the client’s workspace. That file is not in it any more.');}).catch(function(){});
+}
+NW_PAGES['home.clientfiles']=function(m,again){
+  m.innerHTML=v166CfHtml();
+  if(again)return;
+  V166.cf.more=40;
+  const safe=function(f){try{return Promise.resolve(f()).catch(function(){});}catch(e){return Promise.resolve();}};
+  Promise.all([safe(function(){return v166CfLoad(true);}),safe(function(){return v137Load();})]).then(function(){if(nwOn('home.clientfiles'))nwRepaint();});
+};
+/*@@v166end*/
+</script>
 
 
 
@@ -61576,7 +62084,8 @@ try{if(document.getElementById('nwNav'))nwNavPaint();}catch(e){}
     e1overview:'engine-1',e1pipeline:'lead-pipeline',calls:'calls',tasks:'tasks',
     e3client:'company-profile',integrations:'integrations',kb:'knowledge-base',files:'files',
     templates:'templates',learning:'ai-settings',audit:'audit-log',profile:'account',hubspot:'hubspot',notion:'notion',
-    today:'today',deliverables:'deliverables',e3landing:'landing-pages',updates:'updates'};
+    today:'today',deliverables:'deliverables',e3landing:'landing-pages',updates:'updates',
+    attention:'attention',agentruns:'agent-runs',clientfiles:'client-files'};   /* v166 */
   window.AP_ROUTE_SLUG=ROUTE_SLUG;   /* v163: the rail's flyouts link to these addresses */
   /* home opens Today, overview the Overview of the product you are in; a product's name opens its first page */
   var ROUTE_HOME=['home'];

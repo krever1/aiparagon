@@ -65,7 +65,23 @@ function makeStore(tables) {
       const named = sel.concat(Object.keys((body && !Array.isArray(body) && body) || {})).find((c) => miss.includes(c));
       if (named) { writes.push({ method, table: q.table, body, filters: q.filters, refused: true }); return { status: 400, body: { code: '42703', details: null, hint: null, message: 'column ' + q.table + '.' + named + ' does not exist' } }; }
     }
-    if (method === 'GET') return { status: 200, body: select(q) };
+    if (method === 'GET') {
+      // PostgREST's JSON path aliases (alias:col->a->>b), as v154 and v166 select them; the rest of the row is returned as before
+      const al = (new URL('http://x' + path).searchParams.get('select') || '').split(',').map((c) => c.trim().match(/^(\w+):(\w+)((?:->>?\w+)+)$/)).filter(Boolean);
+      const rows = select(q);
+      if (!al.length) return { status: 200, body: rows };
+      return { status: 200, body: rows.map((r) => {
+        const o = Object.assign({}, r);
+        al.forEach((m) => {
+          let v = r[m[2]];
+          const steps = m[3].match(/->>?\w+/g);
+          steps.forEach((s) => { if (typeof v === 'string') { try { v = JSON.parse(v); } catch (e) { v = undefined; } } const k = s.replace(/^->>?/, ''); v = v && typeof v === 'object' ? v[k] : undefined; });
+          if (v !== undefined && v !== null && /^->>/.test(steps[steps.length - 1])) v = typeof v === 'object' ? JSON.stringify(v) : String(v);
+          if (v !== undefined) o[m[1]] = v; else if (!(m[1] in o)) o[m[1]] = null;
+        });
+        return o;
+      }) };
+    }
     if (method === 'POST') {
       const list = Array.isArray(body) ? body : [body];
       const merge = /merge-duplicates/.test((headers && headers.prefer) || '');
