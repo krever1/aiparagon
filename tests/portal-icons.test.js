@@ -197,8 +197,8 @@ const A3 = { id: 'a3333333333333333', email: 'dana@school.test', tok: 'tokC' };
   check('chips: a calendar hidden is greyed out, with no ring and no line through it', look.offPressed === 'false' && (look.off.os === 'none' || parseFloat(look.off.ow) === 0) && look.off.td === 'none' && look.off.bs === 'solid' && look.off.col === 'rgb(154, 163, 158)', JSON.stringify(look.off));
   await page.evaluate(() => calAll()); await page.waitForTimeout(200);
   // the one Add calendar button
-  const btns = await page.evaluate(() => [...document.querySelectorAll('#view .cx-card .v1243-x')].map((b) => b.textContent.trim()));
-  check('one + Add calendar button (no separate Google calendar, Google account or Calendar buttons)', btns.join('|') === '＋ Add calendar', JSON.stringify(btns));
+  const btns = await page.evaluate(() => [...document.querySelectorAll('#view .cx-card .v1243-x, #view .cx-card .v1254-ib.cx-add-b')].map((b) => b.textContent.trim()));   // v12.54: an icon button named in a hidden span
+  check('one + Add calendar button (no separate Google calendar, Google account or Calendar buttons)', btns.join('|') === 'Add calendar', JSON.stringify(btns));
   let menu = await addMenu(page, '#view .cx-card');
   check('director: the menu offers a Google calendar by ID, another Google account and a portal calendar', menu.join('|') === 'Add a Google calendar|Link another Google account|Create a portal calendar', JSON.stringify(menu));
   check('home: the same button over the schedule', (await addMenu(page, '#view')).length === 3 || (await page.evaluate(() => { go('home'); return true; }) && (await addMenu(page, '#view .hm-sched')).length === 3));

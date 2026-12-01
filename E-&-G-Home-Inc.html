@@ -3497,6 +3497,19 @@ button.cx-ti:focus-visible{outline:2px solid #1F6B52;outline-offset:2px;border-r
   .hm-sched .v1244-vb{padding:10px 16px 0}
   .v1244-v{max-width:calc(100vw - 110px)}
 }
+/* v12.54: icon buttons (a soft grey circle), the ✕ beside a team calendar, and the notices' sent line */
+button.v1254-ib.v1254-ib{width:32px;height:32px;min-width:32px;min-height:32px;padding:0;margin:0;border-radius:50%;border:1px solid #E1E4E2;background:#EEF0EF;color:#26332E;
+  display:inline-flex;align-items:center;justify-content:center;flex:none;cursor:pointer;box-shadow:none;font-size:0;line-height:0;vertical-align:middle;position:relative}
+button.v1254-ib.v1254-ib:hover{background:#E1E5E3;border-color:#D3D8D5}
+button.v1254-ib.v1254-ib:focus-visible{outline:2px solid #2A5245;outline-offset:2px}
+button.v1254-ib.v1254-ib svg{display:block;flex:none}
+.tabs>button.v1254-ib.v1254-ib{align-self:center}
+.v1254-sr{position:absolute!important;width:1px!important;height:1px!important;padding:0!important;margin:-1px!important;overflow:hidden!important;clip:rect(0 0 0 0)!important;white-space:nowrap!important;border:0!important}
+.v1254-calrow{display:flex;align-items:center;gap:6px}
+.v1254-calrow>.gp-row{flex:1;min-width:0}
+.v1254-del{width:32px;height:32px;flex:none;border-radius:50%;border:1px solid var(--line);background:#fff;color:#9A3B2E;cursor:pointer;font-size:13px;display:inline-flex;align-items:center;justify-content:center}
+.v1254-del:hover{background:#FBEAE8;border-color:#F0CBC7}
+.attn .at span.v1254-sent{display:block;margin-top:2px;font-size:11.5px;color:#8A9690}
 /* v12.53: Ask Spectrum's answer buttons wrap a long label inside the button ("Open the … directly from Documents: …") */
 #askLog .msg .btn{height:auto;min-height:30px;white-space:normal;text-align:left;line-height:1.35;padding-top:6px;padding-bottom:6px;max-width:100%}
 </style>
@@ -7797,8 +7810,9 @@ function settingsHub(tab,page,sub){
       inner=`<div class="tiny muted" style="margin-bottom:10px">The calendars on the board, and the outside calendars connected to the portal. Click one to rename it, recolor it${dir?', choose who sees it or delete it':' or remove it'}.</div>
         ${g}${gcalCalsCard()}
         ${dir?`<div class="set-h">Portal calendars</div>
-        ${team.map(c=>gpRow(c.name+who(c),c.color,c.icon,`closeAll();calMetaForm('${c.key}')`)).join('')}`:''}
-        ${calAddOpts('set').length?`<div class="v1246-addw"><button type="button" class="btn ghost sm cx-add-b v1246-add" aria-haspopup="menu" aria-expanded="false" onclick="calAddMenu(this,'set')">\uff0b Add calendar</button></div>`:''}`;
+        ${team.map(c=>{ const row=gpRow(c.name+who(c),c.color,c.icon,`closeAll();calMetaForm('${c.key}')`);
+          return c.key.indexOf('ct:')===0?`<div class="v1254-calrow">${row}<button type="button" class="v1254-del" title="Delete ${esc(c.name)}" aria-label="Delete ${esc(c.name)}" onclick="calDelAsk('${esc(c.key)}')">\u2715</button></div>`:row; }).join('')}`:''}
+        ${calAddOpts('set').length?`<div class="v1246-addw"><button type="button" class="v1254-ib cx-add-b v1246-add" title="Add calendar" aria-haspopup="menu" aria-expanded="false" onclick="calAddMenu(this,'set')">${icPlus()}${icName('Add calendar')}</button></div>`:''}`;
     }
     body=`${dir?`<div class="seg v1246-seg" role="group" aria-label="Calendar settings" style="margin-bottom:12px">${segC('cals','Calendars')}${segC('types','Appointment types')}${segC('clients','Clients')}</div>`:''}
       ${inner}`;
@@ -10720,7 +10734,7 @@ function viewTasks(){
 
   <div class="tabs" style="margin-bottom:12px">
     ${['',...TASK_CATS].map(cta=>`<button class="${(state.taskCat||'')===cta?'active':''}" onclick="state.taskCat='${cta}';render()">${cta||'All categories'}</button>`).join('')}
-    ${state.role==='director'?`<button title="Edit categories" onclick="manageTaskCats()" style="margin-left:auto">✎ Edit categories</button>`:''}
+    ${state.role==='director'?`<button type="button" class="v1254-ib" title="Edit categories" onclick="manageTaskCats()" style="margin-left:auto">${icPencil()}${icName('Edit categories')}</button>`:''}
   </div>
   <div style="margin-bottom:12px">
     <input class="inp" style="max-width:320px" placeholder="Search tasks…" value="${esc(state.taskQ||'')}"
@@ -13670,7 +13684,7 @@ function viewDirectory(){
       <div class="tabs" style="margin:12px 18px 4px">
         <button class="${!active?'active':''}" onclick="state.dirCat='';render()">All</button>
         ${cats.map((c,i)=>`<button class="${active===c?'active':''}" onclick="state.dirCat=dirCats()[${i}]||'';render()">${esc(c)}</button>`).join('')}
-        <button class="dir-cat-add" title="Add a category" onclick="dirCatNew()">\uff0b New category</button>
+        <button type="button" class="v1254-ib dir-cat-add" title="Add category" onclick="dirCatNew()">${icPlus()}${icName('Add category')}</button>
       </div>
       ${active?`<div class="dir-cat-bar"><span class="row-ic" style="${tint(dirColor(active))}">${dirIcon(active)}</span><b>${esc(active)}</b>
         <span class="tiny muted">${list.length} ${list.length===1?'entry':'entries'}</span>
@@ -20190,7 +20204,7 @@ function saveAppt(){
     n8nCal({event:'appointment.created', id:a.id, uci:(client(a.cid)||{}).uci||'', init:(client(a.cid)||{}).init||'', title:a.title, type:a.type, date:a.date, time:a.time, dur:a.dur, provider:a.provider, loc:a.loc, attendees:apptInvitees(a)}); }
   if(toGcal){ GCAL.connected?gcalPush(a):gcalTemplateOpen(a); }
   logAudit(_team?'Added '+(/meet/i.test(a.type)?'meeting':'event'):'Added appointment',`${(client(a.cid)||{}).uci||'Whole team'} · ${a.title}`);
-  if(_cal!=='personal') notifyRule('appt',_team?'New '+(/meet/i.test(a.type)?'meeting':'event'):'New appointment',`${(client(a.cid)||{}).uci||'Team'} · ${a.title} · ${relDay(a.date)} ${hm12(a.time)}`,{canSee:sid=>apptSeenBy(a,sid)});   // v12.20: only to those who can see it
+  if(_cal!=='personal') notifyRule('appt',_team?'New '+(/meet/i.test(a.type)?'meeting':'event'):'New appointment',`${(client(a.cid)||{}).uci||'Team'} · ${a.title} · ${apptWhenText(a)}`,{canSee:sid=>apptSeenBy(a,sid)});   // v12.20: only to those who can see it
   closeAll(); render();
   const _what=(_team||/^(Event|Meeting)$/.test(a.type))?(/meet/i.test(a.type)?'Meeting':'Event'):'Appointment';   // v12.37
   toast(toGcal?(GCAL.connected?_what+' saved and added to your Google Calendar.':_what+' saved — finish the Google Calendar event in the tab that opened.'):_what+' saved.');
@@ -21089,6 +21103,16 @@ function notifTarget(n){
   if(/^Document acknowledged/.test(t)) return ()=>go('forms');
   return null;
 }
+/* v12.54: a notice says the appointment's own date ("Wed, Dec 2 at 10:00 AM"); "Today" or "Tomorrow" went stale */
+function apptWhenText(a){
+  let d=''; try{ d=new Date(String(a.date)+'T12:00:00Z').toLocaleDateString('en-US',{weekday:'short',month:'short',day:'numeric',timeZone:'UTC'}); }catch(e){}
+  return (d||String(a.date||''))+(a.time?' at '+hm12(a.time):'');
+}
+/* v12.54: a director sees every notice, so one sent to the directors and to a staff member showed twice; one copy each */
+function sysShown(){
+  const seen=new Set();
+  return SYS_NOTIFS.filter(n=>!state.hideSample||!n._seed).filter(notifFor).filter(n=>{ const k=[n.t,n.s,n.at].join('\u0001'); if(seen.has(k)) return false; seen.add(k); return true; });
+}
 function notifOpen(i){ const n=(window._sysN||[])[i], f=n&&notifTarget(n); closeAll(); if(f) f(); }
 function openAlerts(){
   const attn=attentionItems(); window._attn=attn;
@@ -21105,15 +21129,16 @@ function openAlerts(){
     <div class="card-b flush">${un.map(t=>`<div class="attn" onclick="closeAll();state.thread='${t.id}';t_unread('${t.id}');go('messages')">
       <div class="ai info">✉</div><div class="at"><b>${esc(threadView(t).title)} — ${esc(t.sub)}</b><span>${esc(t.last)}</span></div>
       <div class="aa">Open →</div></div>`).join('')}</div></section>`:'';
-  const sysList=SYS_NOTIFS.filter(n=>!state.hideSample||!n._seed).filter(notifFor);
+  const sysList=sysShown();
   const sysHtml=sysList.length?`<section class="card"><div class="card-h acc-navy"><h2>System notifications</h2><div class="sub">Delivered by the portal's automation backend</div></div>
     <div class="card-b flush">${(window._sysN=sysList).map((n,i)=>{ const ob=!!notifTarget(n);   // v12.41 onboarding; v12.42: every notice that is about something opens it
       return `<div class="attn"${ob?` style="cursor:pointer" onclick="notifOpen(${i})"`:''}><div class="ai ${n.k==='bad'?'bad':'info'}">◈</div>
-    <div class="at"><b>${esc(n.t)}</b><span>${esc(n.s)} · ${esc(n.at)}</span></div>${ob?'<div class="aa">Open →</div>':''}</div>`; }).join('')}</div></section>`:'';
+    <div class="at"><b>${esc(n.t)}</b><span>${esc(n.s)}</span>${n.at?`<span class="v1254-sent">Sent ${esc(n.at)}</span>`:''}</div>${ob?'<div class="aa">Open →</div>':''}</div>`; }).join('')}</div></section>`:'';
   openDrawer('Notifications',`${rem.length?rem.length+' upcoming · ':''}${un.length?un.reduce((a,t)=>a+t.unread,0)+' unread messages · ':''}${attn.length} items need attention`,
-    remHtml+sysHtml+msgHtml+(attn.length?attn.map((a,i)=>`<div class="card" style="margin-bottom:10px"><div class="attn" style="border:none" onclick="closeAll();_attn[${i}].go()">
-      <div class="ai ${a.k}">${a.ic}</div><div class="at"><b>${a.t}</b><span>${a.s}</span></div></div></div>`).join('')
-    :(un.length?'':'<div class="empty"><b>All clear</b>Nothing needs your attention right now.</div>')),
+    (attn.length?`<section class="card v1254-attn"><div class="card-h acc-rose"><h2>Needs your attention</h2><div class="right"><span class="pill bad">${attn.length}</span></div></div>
+      <div class="card-b flush">${attn.map((a,i)=>`<div class="attn" onclick="closeAll();_attn[${i}].go()">
+      <div class="ai ${a.k}">${a.ic}</div><div class="at"><b>${a.t}</b><span>${a.s}</span></div></div>`).join('')}</div></section>`:'')   // v12.54: its own section, first
+    +remHtml+sysHtml+msgHtml+(attn.length||un.length?'':'<div class="empty"><b>All clear</b>Nothing needs your attention right now.</div>'),
     `<button class="btn ghost" onclick="closeAll()">Close</button>`);
 }
 
@@ -21378,7 +21403,7 @@ function saveTplAssign(tid){
    The director sets their own email + password — either on the welcome screen or later
    from Account settings. Real Supabase Auth when the project is configured;
    a clearly-labelled local credential otherwise so the pilot still works. */
-const APP_VERSION='v12.53 beta';                                     // v12.22: the one build label, on the sign-in screen and in the sidebar
+const APP_VERSION='v12.54 beta';                                     // v12.22: the one build label, on the sign-in screen and in the sidebar
 try{ const vs=document.getElementById('verStamp'); if(vs) vs.textContent=APP_VERSION; }catch(e){}
 let AUTH={ email:'', session:null, mode:'none' };   // mode: supabase | local | none
 /* ── v9.28: per-user layer ─────────────────────────────────────────────
@@ -22944,8 +22969,8 @@ function calControlsLegacy(){
         onclick="state.calFilter.type=(state.calFilter.type==='${esc(t)}'?'':'${esc(t)}');calControls();render()">${catGlyph(t,13)} ${esc(t)}</span>`).join('')}
         ${state.calFilter.type?`<button class="btn ghost sm" onclick="state.calFilter.type='';calControls();render()">Show all</button>`:''}</div>
       ${state.role==='director'?`<div style="display:flex;gap:6px;margin-top:8px">
-        <button class="btn ghost sm" onclick="closeAll();catForm(null)">＋ Category</button>
-        <button class="btn ghost sm" onclick="closeAll();displaySettings('cats')">✎ Edit categories</button></div>`:''}
+        <button type="button" class="v1254-ib" title="Add category" onclick="closeAll();catForm(null)">${icPlus()}${icName('Add category')}</button>
+        <button type="button" class="v1254-ib" title="Edit categories" onclick="closeAll();displaySettings('cats')">${icPencil()}${icName('Edit categories')}</button></div>`:''}
     </div>
     <div class="field"><label>Client</label>
       <select class="inp" onchange="state.calFilter.client=this.value;render()">
@@ -23065,6 +23090,12 @@ function calWhoHtml(g){
     <div class="tiny muted">Directors always see every calendar. Only these staff hides the calendar and its appointments from everyone else, the family view too.</div></fieldset>`;
 }
 function calWhoPaint(){ const l=el('gpWhoL'); if(l) l.hidden=!(window._gp&&window._gp.acc&&window._gp.acc.mode==='listed'); }
+/* v12.54: the ✕ beside a calendar in Settings asks first, in the words its own page uses */
+function calDelAsk(key){
+  if(state.role!=='director'||String(key).indexOf('ct:')!==0) return;
+  const d=calDef(key), m=CAL_META[key]||{}, nm=m.name||d.name, n=APPTS.filter(a=>a.cal===key&&!hid('appt',a.id)).length;
+  askDelete('Delete '+nm+'?',`${n?`Its ${n} appointment${n===1?'':'s'} move${n===1?'s':''} to the ${esc(calDef('company').name)}.`:'Nothing is on it.'}`,()=>{ calDelete(key); if(!el('modal').classList.contains('on')) settingsHub('cal','calendar'); });
+}
 /* v12.46: delete a calendar the team made; what was on it goes to the team calendar */
 function calDelete(key){
   const id=String(key).slice(3), ct=CONTRACTORS.find(x=>x.id===id); if(!ct) return;
@@ -25263,7 +25294,7 @@ function cxPage(p){
       <option value="">All clients</option>${visibleClients().map(c=>`<option value="${esc(c.id)}" ${state.calFilter.client===c.id?'selected':''}>${esc(c.uci)}</option>`).join('')}</select>`:''}
     ${p==='calendar'&&types.length?`<div class="cx-types">${types.map(t=>`<button type="button" class="cx-ty${state.calFilter.type===t?' is-on':''}" onclick="state.calFilter.type=(state.calFilter.type===this.dataset.t?'':this.dataset.t);render()" data-t="${esc(t)}" title="${state.calFilter.type===t?'Show every type':'Show only '+esc(t)}">${catChip(t)}</button>`).join('')}
       ${state.calFilter.type?`<button type="button" class="btn ghost sm" onclick="state.calFilter.type='';render()">Show all</button>`:''}
-      ${state.role==='director'?`<button type="button" class="btn ghost sm" onclick="catForm(null)">＋ Category</button><button type="button" class="btn ghost sm" onclick="catPick()">✎ Edit categories</button>`:''}</div>`:''}
+      ${state.role==='director'?`<button type="button" class="v1254-ib" title="Add category" onclick="catForm(null)">${icPlus()}${icName('Add category')}</button><button type="button" class="v1254-ib" title="Edit categories" onclick="catPick()">${icPencil()}${icName('Edit categories')}</button>`:''}</div>`:''}
   </div>`;
   const body=v==='list'?cxList(p,A):`<div class="cx-wrap${v==='week'?' is-week':''}">${v==='week'?cxWeek(p,A):cxGrid(p,A)}${cxPane(p,A)}</div>`;
   return head+`<section class="card cx-card" data-cx="${p}">
@@ -25380,7 +25411,7 @@ function calChipRow(where){
   return `${calViewBar(where)}<div class="v1243-cc" role="group" aria-label="Calendars to show">${where==='cx'?'<span class="v1243-cl">Calendars</span>':''}
     ${body}
     ${off?`<button type="button" class="v1243-x" onclick="calAll()">Show all</button>`:''}
-    ${calAddOpts(where).length?`<button type="button" class="v1243-x cx-add-b v1245-add" aria-haspopup="menu" aria-expanded="false" onclick="calAddMenu(this,'${where}')">＋ Add calendar</button>`:''}
+    ${calAddOpts(where).length?`<button type="button" class="v1254-ib cx-add-b v1245-add" title="Add calendar" aria-haspopup="menu" aria-expanded="false" onclick="calAddMenu(this,'${where}')">${icPlus()}${icName('Add calendar')}</button>`:''}
   </div>`;
 }
 /* on the home page: a dot and the calendar's name, for anything not on the team's own calendar */
@@ -25645,6 +25676,11 @@ function calChipAcct(c){
   return em?(c.gmain?em:'from '+em):'';
 }
 /* v12.45: one Add calendar button: a Google calendar by its ID, another Google account, or a calendar of the team's own */
+/* v12.54: Add calendar, Add category and Edit categories are icon buttons: a soft grey circle with a + or a pencil.
+   The name shows on hover (title) and is read out by screen readers (the hidden span keeps it in the button's text). */
+function icPlus(){ return '<svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>'; }
+function icPencil(){ return '<svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h4L19 9l-4-4L4 16v4z"/><path d="M13.5 6.5l4 4"/></svg>'; }
+function icName(t){ return '<span class="v1254-sr">'+esc(t)+'</span>'; }
 function calAddOpts(where){
   if(state.role==='family') return [];
   const o=[];
