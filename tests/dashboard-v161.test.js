@@ -174,10 +174,10 @@ const CALLS = [call('up-1', 'Proposal walkthrough', 3, 27), call('up-2', 'Team s
 
   // 5. narrow screens: the icon rail and the phone drawer
   if (want('narrow')) {
-    const { ctx, page } = await open('approvals', { width: 1180 });
+    const { ctx, page } = await open('approvals', { width: 1280 });   // v163: below 1200 the rail is there on its own; from 1200 the collapse button makes it
     await page.click('#nwCollapseBtn'); await page.waitForTimeout(400);
     const r = await page.evaluate(() => ({ w: Math.round(document.getElementById('nwSide').getBoundingClientRect().width), txt: [...document.querySelectorAll('#nwProd-touch .nw-text')].some((t) => t.offsetWidth > 0),
-      brand: !!(document.querySelector('.v161-brand') || {}).offsetWidth, icons: document.querySelectorAll('#nwProd-touch .nw-item svg').length, bg: getComputedStyle(document.getElementById('nwSide')).backgroundColor }));
+      brand: !!(document.querySelector('.v161-brand') || {}).offsetWidth, icons: document.querySelectorAll('#nwNav .v163-ri[data-view] svg').length, bg: getComputedStyle(document.getElementById('nwSide')).backgroundColor }));
     check('the narrow sidebar is an icon rail on navy', r.w <= 80 && !r.txt && !r.brand && r.icons === 4 && r.bg === 'rgb(23, 44, 60)', JSON.stringify(r));
     await page.click('#nwCollapseBtn'); await page.waitForTimeout(300);
     await ctx.close();

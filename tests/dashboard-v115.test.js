@@ -122,11 +122,12 @@ function tables(withLive) {
       heads.kb === 'Atlas' && heads.tasks === 'Touchpoint' && heads.learning === 'Settings', JSON.stringify(heads));
     const tour = await page.evaluate(() => NW_TOUR[0].t + ' | ' + NW_TOUR[0].p);
     check('the tour starts with the five products', /Five products/.test(tour) && /Touchpoint/.test(tour) && /Atlas/.test(tour) && !/Switch engines/.test(tour), tour);
-    // the narrow sidebar: a product opens on its first page
+    // the narrow sidebar (v163: the rail): a product opens its flyout, and its pages open from there
     await page.click('#nwCollapseBtn'); await wait(page, 300);
-    await page.click('#nwNav .nw-prod-btn[data-prod="canvas"]'); await wait(page, 800);
+    await page.click('#nwNav .v163-ri[data-prod="canvas"]'); await wait(page, 300);
+    await page.click('#v163Fly a[data-go="deliverables"]'); await wait(page, 800);
     s = await st(page);
-    check('in the narrow sidebar a product opens on its first page (Canvas, Deliverables)', s.cur === 'deliverables' && s.path === '/dashboard/deliverables', JSON.stringify(s));
+    check('in the narrow sidebar a product opens its flyout and its page opens from it (Canvas, Deliverables)', s.cur === 'deliverables' && s.path === '/dashboard/deliverables', JSON.stringify(s));
     await page.click('#nwCollapseBtn'); await wait(page, 200);
     await ctx.close();
   }
