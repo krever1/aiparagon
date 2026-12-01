@@ -86,8 +86,10 @@ function tables(withLive) {
     let s = await st(page);
     check('Today is home: /dashboard/today, its tab title and the top bar', s.cur === 'today' && s.path === '/dashboard/today' && s.title === 'Today · AI Paragon' && s.crumb === 'Touchpoint Today', JSON.stringify(s));
     const prods = await page.evaluate(() => [...document.querySelectorAll('#nwNav .nw-prod-btn')].map((b) => b.querySelector('b span').textContent + '|' + b.querySelector('small').textContent));
-    check('five products with their few-word descriptions', JSON.stringify(prods) === JSON.stringify(['Touchpoint|Home and tasks', 'Catalyst|Clients and meetings', 'Canvas|Client deliverables', 'Pipeline|Content and ads', 'Atlas|Knowledge and files']), JSON.stringify(prods));
-    check('only the product you are in is open, and there is no engine switcher', s.open.join() === 'touch' && !(await page.$('#nwEng')) && !(await page.$('#nwMenu')), JSON.stringify(s));
+    // v161: Touchpoint's pages sit at the top (Today, Approvals, Tasks, Updates), then the four workspaces with the mockup's lines
+    const top = await page.evaluate(() => [...document.querySelectorAll('#nwNav #nwProd-touch > .nw-item')].map((b) => b.dataset.view));
+    check('Touchpoint\'s pages on top, then four products with their few-word descriptions', top.join() === 'today,approvals,tasks,updates' && JSON.stringify(prods) === JSON.stringify(['Catalyst|Clients, contacts & calls', 'Canvas|Client deliverables', 'Pipeline|Content & campaigns', 'Atlas|Knowledge & files']), JSON.stringify([top, prods]));
+    check('on Today no product is open (Touchpoint\'s pages are always shown), and there is no engine switcher', s.open.length === 0 && !(await page.$('#nwEng')) && !(await page.$('#nwMenu')), JSON.stringify(s));
     const widths = await page.evaluate(() => [...document.querySelectorAll('#nwNav .nw-prod-btn small')].map((e) => e.scrollWidth <= e.clientWidth + 1));
     check('no product description is cut off', widths.every(Boolean), JSON.stringify(widths));
     // v154: Today is Erica's homepage: needs your attention, the latest updates, quick start, pipeline changes and the agents' runs
