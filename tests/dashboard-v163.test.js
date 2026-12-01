@@ -349,7 +349,12 @@ const GOLD = 'rgb(207, 176, 117)', ON = 'rgb(241, 223, 185)', RING = 'rgb(224, 1
     await page.click('#apNavBtn'); await page.waitForTimeout(500);
     const d = await page.evaluate(() => { const s = document.getElementById('nwSide'), r = s.getBoundingClientRect(), n = getComputedStyle(document.getElementById('nwNav'));
       return { vis: getComputedStyle(s).visibility, left: Math.round(r.left), w: Math.round(r.width), full: document.querySelectorAll('#nwNav .nw-prod-btn').length, rail: document.querySelectorAll('#nwNav .v163-ri').length, ml: n.marginLeft, pl: n.paddingLeft, sideways: document.documentElement.scrollWidth > innerWidth + 1 }; });
-    check('a phone: the drawer from the menu button, the full sidebar in it, as before', a.vis === 'hidden' && !a.col && d.vis === 'visible' && d.left === 0 && d.w === 290 && d.full === 4 && d.rail === 0 && d.ml === '0px' && d.pl === '0px' && !d.sideways, JSON.stringify([a, d]));
+    check('a phone: the drawer from the menu button, the full sidebar in it, as before', a.vis === 'hidden' && !a.col && d.vis === 'visible' && d.left === 0 && d.w === 290 && d.full === 4 && d.rail === 0 && !d.sideways, JSON.stringify([a, d]));
+    // the page you are on (Approvals) has its gold bar at the drawer's left edge, and it is drawn (the menu reaches the edges)
+    const g = await page.evaluate(() => { const b = document.querySelector('#nwNav .nw-item[aria-current="page"]'), a = getComputedStyle(b, '::before'), r = b.getBoundingClientRect();
+      return { v: b.dataset.view, bar: a.backgroundColor, bw: a.width, x: Math.round(r.left + parseFloat(a.left)), y: Math.round(r.top + r.height / 2), ml: getComputedStyle(document.getElementById('nwNav')).marginLeft }; });
+    const gp = await pixel(page, 1, g.y);
+    check('the drawer\'s gold bar is drawn at its left edge (it was cut off before)', g.v === 'approvals' && g.bar === GOLD && g.bw === '3px' && g.x === 0 && g.ml === '-12px' && near(gp, [207, 176, 117]), JSON.stringify([g, gp]));
     await page.click('#nwProd-touch .nw-item[data-view="tasks"]'); await page.waitForTimeout(1200);
     check('a row opens its page and closes the drawer', await page.evaluate(() => apCurrentView() === 'tasks' && !document.body.classList.contains('ap-nav')));
     await ctx.close();
