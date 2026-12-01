@@ -135,6 +135,8 @@ function check(label, ok, detail) {
     check('the SIR form\'s button opens it straight from where it is', b[1] === 'Open the Special Incident Report (SIR) Form directly from Documents: Daily Logs binder · Fire Drills & Safety', JSON.stringify(b));
     check('the SIR template\'s button names its place', b[2] === 'Open the Special incident report (ACRC 552x) directly from Documents: Agency binder · SIR', JSON.stringify(b));
     check('Go to Incidents stays for lists of incidents', b[3] === 'Go to Incidents', JSON.stringify(b));
+    const fit = await page.evaluate(() => [...el('t53').querySelectorAll('button')].map((x) => ({ t: x.textContent.trim().slice(0, 30), over: x.scrollHeight - x.clientHeight, out: x.getBoundingClientRect().right - el('t53').getBoundingClientRect().right })));
+    check('each answer button holds its whole label inside it, within the message', fit.every((x) => x.over <= 1 && x.out <= 1), JSON.stringify(fit));
 
     await page.evaluate(() => { window.__opened = []; window.open = (u) => { window.__opened.push(u); return null; }; });
     await page.click('#t53 button:has-text("Open the Special Incident Report (SIR) Form")'); await page.waitForTimeout(250);
