@@ -163,7 +163,7 @@ const md = (n) => new Date(ymd(n) + 'T12:00:00').toLocaleDateString('en-US', { m
     await page.click('#v154TGo'); await wait(page, 900);
     const tt = setting(store, 'team_tasks');
     check('It is saved for the team, with who made it', tt && tt.items.length === 1 && tt.items[0].title === 'Call Pat about the pilot' && tt.items[0].due === ymd(0) && tt.items[0].client === 'QA Firm LLC' && !tt.items[0].done && !!tt.items[0].by, JSON.stringify(tt));
-    check('and shows on Today, due today', (await rows(page)).some((x) => x.t === 'Call Pat about the pilot' && /^Due today QA Firm LLC · Touchpoint/.test(x.m)), JSON.stringify(await rows(page)));
+    check('and shows on Today, due today (the product a chip of its own since v162)', (await rows(page)).some((x) => x.t === 'Call Pat about the pilot' && /^Due today QA Firm LLC( · | )Touchpoint/.test(x.m)), JSON.stringify(await rows(page)));
     await page.click('#v154Att .v154-qr:has-text("Call Pat about the pilot") button'); await wait(page);
     await page.fill('#v154TTitle', 'Call Pat about the January pilot'); await page.click('#v154TGo'); await wait(page, 900);
     check('View task opens it to change, and Save keeps the change', setting(store, 'team_tasks').items[0].title === 'Call Pat about the January pilot' && setting(store, 'team_tasks').items.length === 1 && setting(store, 'team_tasks').items[0].due === ymd(0), JSON.stringify(setting(store, 'team_tasks')));

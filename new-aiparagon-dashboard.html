@@ -30603,7 +30603,7 @@ function apTkHtml(){
         (as.at?' · <span class="ok">in Asana'+(as.project_name?' · '+esc(as.project_name):'')+'</span>':'')+'</p>'+
       '<ul class="ap-cx-tasks">'+tasks.map(function(x){
         return '<li class="'+(x.done?'done':'')+'"><label><input type="checkbox" '+(x.done?'checked':'')+' onchange="apCxTask(\''+id+'\',\''+esc(x.id)+'\',this.checked,this)"><span>'+esc(x.text)+'</span></label>'+
-          '<small>'+esc([x.owner,x.due?'due '+apCxDay(x.due+'T12:00:00'):'',x.why].filter(Boolean).join(' · '))+'</small></li>';}).join('')+'</ul></section>';
+          '<small>'+(typeof v162TaskMeta==='function'?v162TaskMeta(x):esc([x.owner,x.due?'due '+apCxDay(x.due+'T12:00:00'):'',x.why].filter(Boolean).join(' · ')))+'</small></li>';/* v162 */}).join('')+'</ul></section>';
   };
   return '<div class="ap-tk" id="apTk"><div class="ap-tk-h"><div><span class="e9-k">From your calls</span><h2>Post-call to-dos</h2>'+
       '<p>Next steps written after each recorded call. They live here in the dashboard: tick them off, open the call, or send them to Asana.</p></div>'+
@@ -51316,7 +51316,7 @@ apTkHtml=function(){
       v121CallBar(o.call_id)+
       '<ul class="ap-cx-tasks">'+tasks.map(function(x){
         return '<li class="'+(x.done?'done':'')+'"><label><input type="checkbox" '+(x.done?'checked':'')+' onchange="apCxTask(\''+id+'\',\''+esc(x.id)+'\',this.checked,this)"><span>'+esc(x.text)+'</span></label>'+
-          '<small>'+esc([x.owner,x.due?'due '+apCxDay(x.due+'T12:00:00'):'',x.why].filter(Boolean).join(' · '))+'</small></li>';}).join('')+'</ul></section>';
+          '<small>'+(typeof v162TaskMeta==='function'?v162TaskMeta(x):esc([x.owner,x.due?'due '+apCxDay(x.due+'T12:00:00'):'',x.why].filter(Boolean).join(' · ')))+'</small></li>';/* v162 */}).join('')+'</ul></section>';
   };
   let body='';
   if(!all.length)body='<p class="ap-tk-empty">No post-call to-dos yet. They show up here once a call has its post-call actions, which happens on its own within the hour of a new recording, or from <a href="#" onclick="apGo(\'calls\');return false">Calls</a>.</p>';
@@ -59274,7 +59274,7 @@ function v154Repaint(){try{if(typeof nwOn==='function'&&nwOn('home.today'))nwRep
 function v154TkHtml(){
   const T=(V154.tasks||[]),open=T.filter(function(t){return !t.done;}),done=T.filter(function(t){return t.done;}),d=v154Today();
   const row=function(t){return '<div class="row'+(t.done?' done':'')+'"><input type="checkbox" aria-label="Done: '+esc(t.title)+'"'+(t.done?' checked':'')+' onchange="v154TaskDone('+esc(nwJs(t.id))+',this.checked)">'+
-    '<span class="t"><b>'+esc(t.title)+'</b><small>'+esc([t.client,t.due?(t.due<d&&!t.done?'Overdue · ':'Due ')+v154Md(t.due):'',t.notes?nwClip(t.notes,90):''].filter(Boolean).join(' · '))+'</small></span>'+
+    '<span class="t"><b>'+esc(t.title)+'</b><small>'+v162TeamMeta(t,d)+'</small></span>'/* v162 */+
     '<button type="button" class="rd-btn sm" onclick="v154TaskOpen('+esc(nwJs(t.id))+')">Open</button></div>';};
   return '<section class="ap-cx-card v154-tk" id="v154Tk"><div class="ap-cx-ch"><h4>Team tasks <small>'+open.length+' open</small></h4><button class="rd-btn sm pri" onclick="v154TaskNew()">+ New task</button></div>'+
     (open.length?open.map(row).join(''):'<p class="ap-tk-meta">No team tasks open. New task adds one for the team; it shows here and on Today.</p>')+
@@ -60936,6 +60936,229 @@ NW_PAGES['home.updates']=function(m,again){
 })();
 try{v161Brand();}catch(e){}
 /*@@v161end*/
+</script>
+<style id="v162css">
+/* v162: more colour, less grey. The mockup's palette, by meaning, the same on every page */
+:root{
+  --c-green:#38725e;--c-green-bg:#edf5ef;--c-green-line:#cfe3d6;
+  --c-amber:#866329;--c-amber-bg:#fdf5e6;--c-amber-line:#efdcb6;
+  --c-red:#9b5344;--c-red-bg:#fcf0eb;--c-red-line:#f0d3c9;
+  --c-blue:#4e6b82;--c-blue-bg:#edf3f8;--c-blue-line:#d2dfea;
+  --c-purple:#735f81;--c-purple-bg:#f3eff7;--c-purple-line:#e1d8ea;
+  --c-gold:#7f612a;--c-gold-bg:#f7f0df;--c-gold-line:#e9d8b1;
+  --c-navy:#172c3c;--c-navy-bg:#e7ecf0;--c-navy-line:#cdd7de;
+  /* the status colours every page reads carry the same palette */
+  --nw-good:#38725e;--nw-good-soft:#edf5ef;--nw-warn:#866329;--nw-warn-soft:#fdf5e6;--nw-bad:#9b5344;--nw-bad-soft:#fcf0eb;--nw-info:#4e6b82;--nw-info-soft:#edf3f8;
+  --rd-green:#38725e;--rd-green-soft:#edf5ef;--rd-red:#9b5344;--rd-red-soft:#fcf0eb;--rd-amber:#866329;--rd-amber-soft:#fdf5e6;
+  --green:#38725e;--green-soft:#edf5ef;--red:#9b5344;--red-soft:#fcf0eb;--amber:#866329;--amber-soft:#fdf5e6;
+}
+html body .ap60,html body #main.ap60{--good:#38725e;--good-soft:#edf5ef;--ok:#38725e;--warn:#866329;--bad:#9b5344}
+.c-green:not(#v162a):not(#v162b){background:var(--c-green-bg)!important;color:var(--c-green)!important;border-color:var(--c-green-line)!important}
+.c-amber:not(#v162a):not(#v162b){background:var(--c-amber-bg)!important;color:var(--c-amber)!important;border-color:var(--c-amber-line)!important}
+.c-red:not(#v162a):not(#v162b){background:var(--c-red-bg)!important;color:var(--c-red)!important;border-color:var(--c-red-line)!important}
+.c-blue:not(#v162a):not(#v162b){background:var(--c-blue-bg)!important;color:var(--c-blue)!important;border-color:var(--c-blue-line)!important}
+.c-purple:not(#v162a):not(#v162b){background:var(--c-purple-bg)!important;color:var(--c-purple)!important;border-color:var(--c-purple-line)!important}
+.c-gold:not(#v162a):not(#v162b){background:var(--c-gold-bg)!important;color:var(--c-gold)!important;border-color:var(--c-gold-line)!important}
+.c-navy:not(#v162a):not(#v162b){background:var(--c-navy-bg)!important;color:var(--c-navy)!important;border-color:var(--c-navy-line)!important}
+.c-stage:not(#v162a):not(#v162b){background:var(--cs-bg)!important;color:var(--cs-ink)!important;border-color:var(--cs-line)!important}
+/* (the :not() pair lifts a tone over a page's own id-level rules, such as the purpose tag)
+   the kinds keep v155's colours, in the same palette; Under review is blue like New */
+.v155-k-brief{background:var(--c-blue-bg)!important;color:var(--c-blue)!important}
+.v155-k-ad{background:var(--c-gold-bg)!important;color:var(--c-gold)!important}
+.v155-k-draft{background:var(--c-green-bg)!important;color:var(--c-green)!important}
+.v155-k-reply{background:var(--c-purple-bg)!important;color:var(--c-purple)!important}
+.v155-k-lead{background:var(--c-amber-bg)!important;color:var(--c-amber)!important}
+.nw-pill.v155-under{background:var(--c-blue-bg);color:var(--c-blue)}
+.nw-tag.nw-tag-gold,.v154-chip.t-gold,.v154-qi.t-gold{background:var(--c-gold-bg);color:var(--c-gold)}
+.v154-qi.t-purple,.v154-chip.t-purple{background:var(--c-purple-bg);color:var(--c-purple)}
+.v154-qi.t-blue{background:var(--c-blue-bg);color:var(--c-blue)}
+/* an item's icon in its kind's colour (Approvals, Today) */
+.nw-row-ic.v162-ic-blue{background:var(--c-blue-bg);color:var(--c-blue)}
+.nw-row-ic.v162-ic-gold{background:var(--c-gold-bg);color:var(--c-gold)}
+.nw-row-ic.v162-ic-green{background:var(--c-green-bg);color:var(--c-green)}
+.nw-row-ic.v162-ic-purple{background:var(--c-purple-bg);color:var(--c-purple)}
+.nw-row-ic.v162-ic-amber{background:var(--c-amber-bg);color:var(--c-amber)}
+.nw-row-ic.v162-ic-red{background:var(--c-red-bg);color:var(--c-red)}
+.nw-row-ic .nw-i{color:inherit}
+/* the call type buttons: a dot in each type's colour */
+.nw-chip.v162-cc::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--cc);flex:none}
+.nw-chip.v162-cc[aria-pressed="true"]::before{box-shadow:0 0 0 2px #fff}
+.v154-qm .v154-chip+.v154-chip{margin-left:0}
+small .v154-chip{font-size:11.5px;padding:1px 7px;vertical-align:1px}
+.ap-srch-pop button.v162-sb{position:relative;padding-right:96px}
+.ap-srch-pop .v162-sp{position:absolute;right:10px;top:50%;transform:translateY(-50%)}
+</style>
+<script id="v162js">
+/* ===================================================================
+   v162: more colour, less grey (Erica, Nov 29: the greys feel flat;
+   Kaeser likes this one most). The mockup's palette, darkened where its
+   text fell short of 4.5:1, by meaning and the same everywhere:
+   statuses (done, approved, ready, live, sent: green; waiting, needs
+   review, draft, running, queued: amber; failed, overdue, sent back,
+   needs attention, stopped: red; new, under review, info: blue), the
+   products (Touchpoint gold, Catalyst blue, Canvas purple, Pipeline
+   green, Atlas amber), the kinds (v155's), the meeting stages (each in
+   its own colour) and a lead's fit. One helper, v162Tone, reads what a
+   chip says; v162Paint gives every chip on the page its tone as it is
+   drawn. A plain label with no meaning (a count, a platform) stays grey.
+   =================================================================== */
+const V162={obs:null,q:[],raf:0,stage:{}};
+const V162_PROD={touchpoint:'gold',catalyst:'blue',canvas:'purple',pipeline:'green',atlas:'amber'};
+const V162_FROM={'intel tracker':'pipeline','ad strategist':'pipeline','marketing generation':'pipeline','content transformation':'pipeline','funnel builder':'pipeline','landing pages':'pipeline','ad testing':'pipeline','catalyst':'catalyst','hubspot':'catalyst','fathom':'catalyst'};
+const V162_KIND={brief:'blue',ad:'gold',draft:'green',reply:'purple',lead:'amber',failed:'red'};
+const V162_ST=[
+  ['green',/^(done|approved|ready|ready for the client|live|sent|finished|complete|completed|in the brief|actions ready|reviewed|accepted|published|resolved|fixed|in use)$/],
+  ['amber',/^(waiting|needs review|needs approval|draft|running|queued|to check|to review|review pending|pending|pending approval|in progress|writing.*|paused|not picked up|due today)$/],
+  ['red',/^(failed|overdue|overdue · .+|sent back|rejected|needs attention|stopped|did not finish|changes requested|changes asked|error|declined|expired|not added|turned down|agent issue)$/],
+  ['blue',/^(new|under review|info|due .+)$/]
+];
+const V162_FIT={high:'green',medium:'amber',low:'red',weak:'red',disqualified:'red'};
+/* a chip already in a colour of its own keeps it, unless what it says is a status */
+const V162_TONED=/(^| )(t-(good|warn|bad|info|gold|purple|blue)|nw-pill-|nw-tag-(gold|warn|bad)|ok|no|part|pending|c-[a-z]+)( |$)/;
+const V162_SEL='.nw-tag,.nw-pill,.v154-chip,.e9-chip,.pill,.ap-call-chip,.rd-purpose .tag,.rd-pill,.v162-t';
+
+function v162Norm(t){return String(t||'').replace(/[  ]/g,' ').replace(/\s+/g,' ').trim().replace(/^[✓✔•·]\s*/,'').toLowerCase();}
+/* the stage colour, as a tint behind text dark enough to read */
+function v162Hex(h){h=String(h||'').replace('#','');if(h.length===3)h=h.split('').map(function(c){return c+c;}).join('');const n=parseInt(h,16);return isNaN(n)?null:[n>>16&255,n>>8&255,n&255];}
+function v162Lum(c){const f=function(v){v/=255;return v<=0.03928?v/12.92:Math.pow((v+0.055)/1.055,2.4);};return 0.2126*f(c[0])+0.7152*f(c[1])+0.0722*f(c[2]);}
+function v162Mix(a,b,t){return [0,1,2].map(function(i){return Math.round(a[i]*t+b[i]*(1-t));});}
+function v162Css(c){return 'rgb('+c.join(',')+')';}
+function v162StageStyle(hex){
+  if(V162.stage[hex])return V162.stage[hex];
+  const c=v162Hex(hex);if(!c)return null;
+  const bg=v162Mix(c,[255,255,255],0.12),line=v162Mix(c,[255,255,255],0.3),lb=v162Lum(bg);
+  let ink=c;for(let i=0;i<20;i++){const r=(lb+0.05)/(v162Lum(ink)+0.05);if(r>=4.8)break;ink=v162Mix(ink,[0,0,0],0.9);}
+  return (V162.stage[hex]={bg:v162Css(bg),ink:v162Css(ink),line:v162Css(line)});
+}
+function v162StageOf(t){
+  try{const S=typeof v136Stages==='function'?v136Stages():[];const s=S.find(function(x){return v162Norm(x.name)===t;});return s&&s.c?s:null;}catch(e){return null;}
+}
+/* what a chip's words mean: a status, a product, a stage, or nothing */
+function v162Tone(text,el){
+  const t=v162Norm(text);if(!t||t.length>48)return null;
+  const toned=el&&V162_TONED.test(el.className||'');
+  for(let i=0;i<V162_ST.length;i++){if(V162_ST[i][1].test(t)){if(t==='draft'&&toned)return null;return {tone:V162_ST[i][0]};}}
+  if(el&&el.classList&&el.classList.contains('pill')&&V162_FIT[t])return {tone:V162_FIT[t]};
+  if(V162_PROD[t])return {tone:V162_PROD[t]};
+  const from=t.match(/^from (.+)$/);if(from&&V162_FROM[from[1]])return {tone:V162_PROD[V162_FROM[from[1]]]};
+  const s=v162StageOf(t);if(s){const st=v162StageStyle(s.c);if(st)return {stage:st};}
+  return null;
+}
+function v162Apply(el){
+  if(!el||el.nodeType!==1||el.dataset.tone!=null)return;
+  if(el.closest('.nw-side,[data-tone="0"],button.nw-chip')||el.classList.contains('v155-k')||el.classList.contains('ap-cx-chip')){el.dataset.tone='';return;}
+  const r=v162Tone(el.textContent,el);
+  if(!r){el.dataset.tone='';return;}
+  if(r.stage){el.classList.add('c-stage');el.style.setProperty('--cs-bg',r.stage.bg);el.style.setProperty('--cs-ink',r.stage.ink);el.style.setProperty('--cs-line',r.stage.line);el.dataset.tone='stage';return;}
+  el.classList.add('c-'+r.tone);el.dataset.tone=r.tone;
+}
+function v162Paint(root){
+  root=root||document;
+  try{if(root.matches&&root.matches(V162_SEL))v162Apply(root);root.querySelectorAll(V162_SEL).forEach(v162Apply);}catch(e){}
+}
+/* every chip gets its tone as it is drawn, on any page */
+(function(){
+  if(typeof MutationObserver!=='function')return;
+  const flush=function(){V162.raf=0;const L=V162.q;V162.q=[];L.forEach(function(n){if(n.isConnected)v162Paint(n);});};
+  V162.obs=new MutationObserver(function(M){
+    M.forEach(function(m){m.addedNodes.forEach(function(n){if(n.nodeType===1)V162.q.push(n);});});
+    if(V162.q.length&&!V162.raf)V162.raf=requestAnimationFrame(flush);
+  });
+  const go=function(){try{V162.obs.observe(document.body,{childList:true,subtree:true});v162Paint(document.body);}catch(e){}};
+  if(document.body)go();else document.addEventListener('DOMContentLoaded',go);
+})();
+
+/* ---------- where the meaning is in the data, not the words ---------- */
+/* Today's list: the product as a chip, and the item's icon in its kind's colour */
+(function(){
+  if(typeof v154QRow!=='function')return;
+  const _q=v154QRow;
+  v154QRow=function(x){
+    let h=_q.apply(this,arguments);
+    try{h=h.replace(/<span>([^<]*)<\/span><\/div><\/div>/,function(m,txt){
+      const p=String(txt).match(/^(.*?)(?:^| · )(Touchpoint|Catalyst|Canvas|Pipeline|Atlas)$/);if(!p)return m;
+      return (p[1]?'<span>'+p[1]+'</span>':'')+v154Chip('soft',p[2])+'</div></div>';
+    });}catch(e){}
+    return h;
+  };
+  if(typeof v154Approvals==='function'){
+    const _a=v154Approvals,T={blue:'blue',gold:'gold',green:'good',purple:'purple',amber:'warn',red:'bad'};
+    v154Approvals=function(){
+      const A=_a.apply(this,arguments),by={};
+      try{nwApprovalItems().forEach(function(x){by[x.key]=x;});}catch(e){}
+      return A.map(function(a){const x=by[a.key],k=x&&V162_KIND[x.kind];return k?Object.assign({},a,{tone:T[k]||a.tone}):a;});
+    };
+  }
+})();
+/* Approvals: each row's icon in its kind's colour */
+(function(){
+  const _r=nwRowHtml;
+  nwRowHtml=function(x){
+    let h=_r.apply(this,arguments);
+    const k=x&&V162_KIND[x.kind];
+    if(k)h=h.replace('<span class="nw-row-ic','<span class="nw-row-ic v162-ic-'+k);
+    return h;
+  };
+})();
+/* the call type buttons on Tasks and Calls: a dot in each type's colour */
+const V162_CC={demo:'#3538CD',sales:'#C01048',client:'#067647',dev:'#107569',internal:'#64748B',other:'#64748B',none:'#94A3B8'};
+(function(){
+  if(typeof v121CatBtns!=='function')return;
+  const _b=v121CatBtns;
+  v121CatBtns=function(){
+    const h=_b.apply(this,arguments);
+    return String(h).replace(/class="nw-chip nw-chip-sm" aria-pressed="(true|false)" data-cat="([^"]*)"/g,function(m,on,k){
+      const c=k==='all'?'':V162_CC[k]||(k.indexOf('x:')===0?'#B93815':'');
+      return c?'class="nw-chip nw-chip-sm v162-cc" style="--cc:'+c+'" aria-pressed="'+on+'" data-cat="'+k+'"':m;
+    });
+  };
+})();
+/* a post-call to-do's due date: Overdue in red, Due today in amber (a done one says its date) */
+function v162TaskMeta(x){
+  const d=String((x&&x.due)||''),day=/^\d{4}-\d{2}-\d{2}$/.test(d),t=v154Today();
+  let chip='',due='';
+  if(day&&!x.done&&d<t)chip=v154Chip('bad','Overdue · '+v154Md(d));
+  else if(day&&!x.done&&d===t)chip=v154Chip('warn','Due today');
+  else if(x&&x.due)due='due '+apCxDay(x.due+'T12:00:00');
+  const rest=esc([x&&x.owner,due,x&&x.why].filter(Boolean).join(' · '));
+  return chip+(chip&&rest?' ':'')+rest;
+}
+/* a team task's due date the same way */
+function v162TeamMeta(t,d){
+  const due=String(t.due||''),chip=!due||t.done?'':due<d?v154Chip('bad','Overdue · '+v154Md(due)):due===d?v154Chip('warn','Due today'):'';
+  const rest=esc([t.client,due&&!chip?'Due '+v154Md(due):'',t.notes?nwClip(t.notes,90):''].filter(Boolean).join(' · '));
+  return chip+(chip&&rest?' ':'')+rest;
+}
+/* search results: each says which product it is in */
+(function(){
+  if(typeof apSearchResults!=='function'||typeof apSearchShow!=='function')return;
+  const PN={touch:'Touchpoint',cat:'Catalyst',canvas:'Canvas',pipe:'Pipeline',atlas:'Atlas'};
+  const G={'Leads':'Catalyst','HubSpot contacts':'Catalyst','Intel':'Pipeline','Ads':'Pipeline','Content drafts':'Pipeline'};
+  const _r=apSearchResults;
+  apSearchResults=function(){
+    const R=_r.apply(this,arguments);
+    R.forEach(function(r){
+      if(r.g==='Pages'){const m=String(r.go||'').match(/apGo\('([^']+)'\)/),p=m&&typeof v115ProdOf==='function'?v115ProdOf(m[1]):null;r.prod=p?PN[p]:'';}
+      else r.prod=G[r.g]||'';
+    });
+    return R;
+  };
+  const _s=apSearchShow;
+  apSearchShow=function(input,q){
+    const out=_s.apply(this,arguments);
+    try{
+      const pop=document.getElementById('apSrchPop');if(!pop)return out;
+      const R=apSearchResults(q),groups={},list=[];R.forEach(function(r){(groups[r.g]=groups[r.g]||[]).push(r);});
+      Object.keys(groups).forEach(function(g){groups[g].slice(0,5).forEach(function(x){list.push(x);});});
+      const B=[...pop.querySelectorAll('button')];
+      list.forEach(function(x,i){const b=B[i];if(b&&x.prod){b.classList.add('v162-sb');b.insertAdjacentHTML('beforeend','<span class="v154-chip v162-sp">'+esc(x.prod)+'</span>');}});
+      v162Paint(pop);
+    }catch(e){}
+    return out;
+  };
+})();
+try{v162Paint(document.body);}catch(e){}
+/*@@v162end*/
 </script>
 
 
