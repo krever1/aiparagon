@@ -65,7 +65,7 @@ async function start(file) {
 async function newPage(env, opts) {
   opts = opts || {};
   const build = pdfjsBuild();
-  const ctx = await env.browser.newContext({ viewport: opts.viewport || { width: 1440, height: 900 } });
+  const ctx = await env.browser.newContext({ viewport: opts.viewport || { width: 1440, height: 900 }, deviceScaleFactor: opts.deviceScaleFactor || 1 });
   const calls = opts.calls || [];
   await ctx.route('**/*', async (route) => {
     const req = route.request();
