@@ -147,6 +147,10 @@ const topOf = (css, i) => page.evaluate(([css, i]) => { const e = [...document.q
       { key: 'intel_follow', value: { topics: TOP, tech: ['HubSpot'], industries: ['Professional services', 'Business advisory'] }, updated_at: '2026-10-19T10:00:00Z' },
       { key: 'intel_keywords', value: TOP, updated_at: '2026-10-19T10:00:00Z' },
       { key: 'intel_focus', value: { themes: ['client-experience', 'workforce-and-change', 'value-and-results', 'growth-and-sales', 'hiring'], custom: ['Decision rights', 'Owner bottlenecks', 'Handoffs'], categories: [] }, updated_at: '2026-10-19T10:00:00Z' }]); }
+  // p12.1: no earlier draft from the team's own material, so the only draft on Content Transformation is the one
+  // written from the brief's insight (the old one showed under the Writing row, "Source: Our handoff workshop notes")
+  tables.agent_outputs = tables.agent_outputs.filter((o) => o.id !== '00000000-0000-4000-8000-0000000d0e01');
+  tables.content_requests = tables.content_requests.filter((r) => r.id !== '00000000-0000-4000-8000-0000000c0e01');
   // the sample draft is a LinkedIn post, under the dashboard's own key for one
   tables.agent_outputs.forEach((o) => { if (o.output_type === 'content_draft') { const d = JSON.parse(o.data); d.format = 'thought_leadership'; o.data = JSON.stringify(d); } });
   tables.content_requests.forEach((r) => { if (r.format === 'linkedin_post') r.format = 'thought_leadership'; });

@@ -37,7 +37,7 @@ SILENT = 'silent' in sys.argv[1:]
 OW, OH, FPS = (960, 540, 24) if PREVIEW else (1920, 1080, 24)
 FULL = (0.0, 0.0, float(W))
 CX0, CX1 = 104.0, W - 28.0
-NAME = 'pipeline-demo-v12' + ('-preview' if PREVIEW else '')
+NAME = 'pipeline-demo-v12.1' + ('-preview' if PREVIEW else '')
 
 SEGS = [  # narration segments in order: key, file in wav-v8, text (line 3 is split at its pause for the briefs)
     ('1', '01', 'This is Pipeline. Two intelligent lead generation systems: organic content that builds your authority, and marketing campaigns that generate leads.'),
