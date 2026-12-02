@@ -1,5 +1,5 @@
 # Care portal guide (Spectrum Care Advisory OS)
-Reflects v12.41 (Nov 3, 2026). For build history, open items and backend notes, see CLAUDE.md section 2.
+Reflects v12.55 (Dec 2, 2026); the parts written earlier reflect v12.41 (Nov 3, 2026). For build history, open items and backend notes, see CLAUDE.md section 2.
 
 This guide says what each page of the care portal is for and how to do things in it. It is written for the AI Paragon team and for np-bot, which answers the team's questions in Slack.
 
@@ -7,7 +7,7 @@ How to read it:
 
 - "A > B > C" means click A, then B, then C.
 - Button names are written as they appear on screen, without their leading icons. On screen most start with a symbol such as ＋, ✎, ⇧ or ⚙, so "Add client" on screen is "＋ Add client".
-- "The gear" is the round settings button (tooltip "Settings") at the top right of a page.
+- "The gear" is the round button at the top right of a page header. On most pages it is **Customize layout** (it turns on edit mode for that page). On Home it opens **Customize your home page**, and on Calendar it opens **Calendar settings**.
 - "The ⋯ button" is the three-dot menu at the end of a row.
 
 ---
@@ -117,7 +117,7 @@ Open tasks in a table: task, assignee (director view), client, category, due dat
   - **Sign-off**: "Sign off as <your name>" records name, date and time and marks it done
   - **Move to**: Not started, In progress, Done
 - A done task opens read-only with **Re-open task**.
-- Directors: **Edit categories** (the pencil in a grey circle) at the end of the tabs; Task colors under the gear.
+- Directors: **Edit categories** (the pencil in a grey circle) and **Task colors** (the palette in a grey circle) at the end of the tabs. Task colors sets the colours of due dates, categories, priorities and stages.
 
 ### Calendar (family: Appointments)
 
@@ -130,7 +130,7 @@ One shared calendar for appointments, events and outings, meetings, shifts, remi
 - Tools: "Search the calendar…", **All clients** (pick one client's UCI to see only that client's appointments; not for families) and appointment-type chips that filter to one type (the one picked has a ring). Directors also get **Add category** (the + in a grey circle) and **Edit categories** (the pencil in a grey circle); hover over one to see its name.
 - **Category icons**: each appointment, event and meeting shows its category's icon (Dental's tooth, Day program's leaf, or the icon a new category was given) in the month's days and the week, and in the day's plan the icon and the category's name come first, with Appointment (or Event, Meeting) under them, then the title. Google events keep their dot.
 - **Connect Google Calendar**. Once connected: "Refresh Google" and "Google ✓ · Disconnect" (with two or more Google accounts, "Google ✓ · 2 accounts", which opens them in the settings). After a page load it may show "Checking Google Calendar…" for a few seconds.
-- The gear: calendar settings (see Page settings).
+- The gear: **Calendar settings** (see Calendar settings below).
 - **Add item** opens a menu:
   - **Appointment**: a client's visit
   - **Event or outing**
@@ -158,7 +158,7 @@ A table of clients: UCI, home, service, active meds, next appointment, standing 
 
 Titled with the client's UCI, then home, program and guardian. Standing alerts show in a red bar.
 
-- Header: **Report incident**, **Export record** (the full record in the print window; choose "Save as PDF"), **Delete client** (director), the gear (director).
+- Header: **Report incident**, **Export record** (the full record in the print window; choose "Save as PDF"), **Delete client** (director), the gear (Customize layout).
 - Tabs: **Overview, Care, Appointments, Files, Incidents, Directory.**
 
 **Overview**
@@ -173,7 +173,7 @@ Titled with the client's UCI, then home, program and guardian. Standing alerts s
 
 **Care.** The daily record, one day at a time. Pick a day on the small calendar (dots mark days with entries), or "Show the full history". **Record vitals** (blood pressure, heart rate, temperature, respiration, oxygen, weight, glucose, pain) and **Log an activity** (meals, fluids, bathing, toileting, dressing, mobility, sleep, activity, with the level of support). Click an entry to edit or delete it.
 
-Under them are the team's own **client logs** (a sleep log, a seizure log, anything the team tracks): each has its own button (＋ and the words the director chose, ＋ Add an entry by default) that opens its form, and a table of that day's entries (Time, each field, By, Notes; Date too with the full history). Staff and directors fill them in; click a row to edit or delete it. A log can be for every client or only some. Directors get **＋ New client log** at the bottom of the Care tab (and **Restore** for logs they removed). The button words on Record vitals, Log an activity and each client log are the team's: a director changes them in edit mode (see Page settings).
+Under them are the team's own **client logs** (a sleep log, a seizure log, anything the team tracks): each has its own button (＋ and the words the director chose, ＋ Add an entry by default) that opens its form, and a table of that day's entries (Time, each field, By, Notes; Date too with the full history). Staff and directors fill them in; click a row to edit or delete it. A log can be for every client or only some. Directors get **＋ New client log** at the bottom of the Care tab (and **Restore** for logs they removed). The button words on Record vitals, Log an activity and each client log are the team's: a director changes them in edit mode (see Customize layout).
 
 **Appointments.** This client's appointments with a week strip, All, Upcoming, Past week, Past month, a search box and **Add appointment**. Click one to see it beside the list.
 
@@ -201,7 +201,7 @@ Tiles for Trainings outstanding, Certifications current and Open staff tasks, th
 
 ### The staff page
 
-- Header: **Task**, **Shift**, **Client access** (All clients, or Only these clients), **Send reminder** (about a certification, a course or a task), the gear.
+- Header: **Task**, **Shift**, **Client access** (All clients, or Only these clients), **Send reminder** (about a certification, a course or a task), the gear (Customize layout).
 - Edit mode adds **Edit details**, **Invite to the portal**, and **My icon & color** (or "Set their icon & color").
 - Cards:
   - **Onboarding checklist** (once one is shared)
@@ -278,7 +278,7 @@ The blank forms the team works from, grouped as Agency binder templates, Medical
 - Click a row to open the template editor.
 - Row ⋯: Fill it in, Open the template, Rename, **Move to…**, Assign to staff, Print blank, Delete template. Library rows: Open (or Fill it in, Sign, Print), Rename, **Move to…**, Delete.
 - **Move to…** (directors): pick the binder and the subfolder. A template's signed copies then file there; a library PDF is listed there. Saved for the team.
-- In edit mode (the gear > Editing tool > Edit this page): drag a row by its ⠿ handle onto a subfolder, onto a binder's heading (outside any subfolder) or onto another form (to its binder and subfolder); two templates in the same subfolder reorder. Every tab shows as a subfolder to drop into, and **＋ Subfolder** adds a tab to that binder (Documents gets it too).
+- In edit mode (the gear, Customize layout): drag a row by its ⠿ handle onto a subfolder, onto a binder's heading (outside any subfolder) or onto another form (to its binder and subfolder); two templates in the same subfolder reorder. Every tab shows as a subfolder to drop into, and **＋ Subfolder** adds a tab to that binder (Documents gets it too).
 - **Incident protocols**: one per kind of incident, with first steps, who to call, the hours to report within, and which template is its report form. All protocols, New protocol.
 
 The two editors:
@@ -352,43 +352,56 @@ Click your name at the bottom of the sidebar for your **profile**: credentials (
 
 - **Profile**: name, sign-in email, role, time zone (Change).
 - **Security**: Change password.
-- **Notifications**: Notification settings (directors) or What reaches me (staff); "Run setup again" for the director who set up the team.
+- **Notifications** (Reminders, alerts and the daily summary for the team): for directors, a line summing up the reminders and the daily summary, then **Notification settings**; for staff, **What reaches me**. "Run setup again" for the director who set up the team.
 - **Team access** (director): everyone who can sign in, Remove for staff, **Invite a director**.
 - **Demo vs. Development** (director).
 - **Workspace data** (director): "Restore sample data", "Erase all data (clean slate)". Erasing is permanent for everyone.
 - **Lists** (director): Manage houses, Manage task categories.
 - **Demonstration view** (director).
-- **Colors** (director): Homes, Attention.
-- **Names** (director): Rename menus and binders.
+- **Dashboard page names** (director): **Rename pages** gives each page in the menu the team's own name (the family menu's pages are under their own heading). Binders are renamed on the Documents and Templates pages: click the gear, then click the binder's name.
 - **Certification reminders** (director): how many days ahead, and who is told.
 - **Session**: auto sign-out after 15 minutes, 30 minutes or 1 hour idle, or Never. Your setting only.
 - **Staff display** (director): Full names or Initials only.
 - **Switch view** (directors).
 
-### Page settings (the gear)
+### Customize layout (the gear)
 
-The gear opens a window titled **Settings** with up to three tabs. Staff reach it only from Calendar, and only see Calendar integrations.
+On every page you can rearrange (Tasks, Clients, a client's page, Staff, a staff page, Training & onboarding, Safety log, Accountability, Documents, Templates), the gear at the top right of the page header is **Customize layout**. Clicking it turns on edit mode for that page: rename titles and descriptions, drag sections to rearrange them, hide what you do not use, add your own notes, table or quick links. The layout is yours and follows your login. Staff have the gear on their pages too.
 
-- **Editing tool** (director): **Edit this page** (rename titles, drag sections, hide sections, add your own notes, table or quick links; the layout is yours and follows your login), **Rename menus and binders**, and on Tasks, **Task colors**. In edit mode a director can also type over the words of a log button (Record vitals, Log an activity, a client log's button, Log a drill, Add reading, Start inspection, Run now): they have a dashed outline and a ✎; Enter or clicking away keeps the new words, Esc undoes, an empty box puts the standard words back. The ＋ stays. Everyone on the team sees the new words. On a client's Care tab, Add a section also offers a **Client log** (directors), shared with the whole team.
-- **Display settings** (director): **Houses** (Add house), **Attention icons**, and on Calendar and Home, **Calendar colors and text**.
-- **Calendar integrations**: for directors, three sub-tabs:
-  - **Calendars**: Google Calendar (Connect, Refresh, Disconnect) and, once connected, Your Google calendars (the main one, and the others you added with ✎ and ✕). With two or more Google accounts it is **Your Google accounts**: each account with its calendars under it, **Main** on the one portal appointments go to, **Use for appointments** on the others, ✎ (a name and colour only you see) and **Disconnect** (that account only). Then **Portal calendars** (directors): the team's calendar, your own and the ones the team made. Click one to open its page: name, colour, icon, Private, **Who sees it** (Everyone on the team, or Only these staff), and **Delete calendar** on the ones the team made. Under it all, one **＋** (Add calendar) button: Add a Google calendar, Link another Google account (Connect Google Calendar when nothing is connected), Create a portal calendar (directors).
-  - **Appointment types** (director): each type's icon and colour; click one to change or remove it, **New type** to add one.
-  - **Clients** (director): each client by UCI with its colour; click one to pick a colour (or **Use the automatic color**). The colour shows on the board when appointments are colored by client (Display settings > Calendar colors and text).
-  - Staff see only the Calendars part: Google Calendar, their Google calendars and the ＋ (Add calendar).
-- A window opened from Settings (a calendar's page, Add a Google calendar, a type, a client colour) has **‹ Back** to return to Settings, and saving it goes back to Settings too.
+Edit mode shows **Done editing** and **Reset layout** in the page header (Reset layout puts the page back the way it came); the gear steps aside until you are done. On Tasks, Safety log, Accountability, Training & onboarding, Documents, Templates, Clients, the client page, Staff and the staff page, the Edit, ✎ and ✕ buttons stay hidden until edit mode is on.
 
-Edit mode shows **Done editing** and **Reset layout** at the top of the page, in its header (Reset layout puts the page back the way it came). On Tasks, Safety log, Accountability, Training & onboarding, Documents, Templates and the staff page, a **Customize layout** button at the bottom corner turns it on (staff see it on their pages too); while editing, the bottom corner is empty. On those pages and on Clients, the client page and Staff, the Edit, ✎ and ✕ buttons stay hidden until edit mode is on.
+In edit mode a director can also:
+- rename a binder: click its name on Documents, or its heading on Templates (shared with the team);
+- type over the words of a log button (Record vitals, Log an activity, a client log's button, Log a drill, Add reading, Start inspection, Run now): they have a dashed outline and a ✎; Enter or clicking away keeps the new words, Esc undoes, an empty box puts the standard words back. The ＋ stays. Everyone on the team sees the new words;
+- on a client's Care tab, add a **Client log** (Add a section), shared with the whole team.
+
+There is no separate Settings window on the pages any more. Page names are in your account settings (Dashboard page names), houses and attention icons in Customize your home page, and everything about calendars in Calendar settings.
+
+### Calendar settings (the Calendar page's gear)
+
+For directors, four tabs:
+
+- **Calendars**: Google Calendar (Connect, Refresh, Disconnect) and, once connected, Your Google calendars (the main one, and the others you added with ✎ and ✕). With two or more Google accounts it is **Your Google accounts**: each account with its calendars under it, **Main** on the one portal appointments go to, **Use for appointments** on the others, ✎ (a name and colour only you see) and **Disconnect** (that account only). Then **Portal calendars** (directors): the team's calendar, your own and the ones the team made, each of the team's with a ✕ to delete it. Click one to open its page: name, colour, icon, Private, **Who sees it** (Everyone on the team, or Only these staff), and **Delete calendar** on the ones the team made. Under it all, one **＋** (Add calendar) button: Add a Google calendar, Link another Google account (Connect Google Calendar when nothing is connected), Create a portal calendar (directors).
+- **Appointment types**: each type's icon and colour; click one to change or remove it, **New type** to add one.
+- **Clients**: each client by UCI with its colour; click one to pick a colour (or **Use the automatic color**). The colour shows on the board when appointments are colored by client (Colors and text).
+- **Colors and text**: what decides an appointment's colour (Appointment type, Client, House or Calendar; the one in use is ticked), how soft the bars look, and the label colour (Automatic, Always dark, Always light), with a preview. Each change is saved as you make it.
+
+Staff see only the Calendars part: Google Calendar, their Google calendars and the ＋ (Add calendar).
+
+A window opened from Calendar settings (a calendar's page, Add a Google calendar, a type, a client colour) has **‹ Back** to return to it, and saving it goes back there too.
 
 ### Customize your home page
 
-The gear on Home opens it.
+The gear on Home opens it (staff and families have it too; houses and attention icons are for directors).
 
 - **Look**: Clear agenda (light header, numbers in tiles) or Bold overview (green header, sections in a grid).
 - **Today's schedule**: List, Timeline or Month.
 - **Numbers at the top**: up to 4.
 - **Pin what's next at the top**.
 - **Sections**: tick, drag or use the arrows; **Add your own section**.
+- **Houses** (directors): each house with its colour and icon; click one to rename it, recolour it or remove it, **Add house** to add one. A house colour shows on every shift and beside each person on the home page.
+- **Attention icons** (directors): the icon and colour for each kind of item that needs attention; click one to change it.
+- A house or an icon opened from here has **‹ Back**, and saving it comes back here with your other changes still waiting to be saved.
 
 **Save** keeps it for you on every device. Directors also get "Team default for: Directors, Staff, Families", which sets what each role sees until each person sets up their own.
 
@@ -428,7 +441,7 @@ The gear on Home opens it.
 
 **8. See what staff or a family member see.** Your name > Settings > Switch view > Switch view > Care staff or Family member.
 
-**9. Rename a menu item or a binder.** Your name > Settings > Names > Rename (or any page's gear > Editing tool > Rename menus and binders). Type the team's own name, for example what the regional center calls the Agency binder, and click Save names. Blank keeps the standard name. Everyone sees the change. A single binder can also be renamed from its ⋯ > Rename binder on Documents.
+**9. Rename a menu item or a binder.** A page in the menu: your name > Settings > Dashboard page names > Rename pages > type the team's own name > Save names. Blank keeps the standard name. A binder: Documents (or Templates) > the gear (Customize layout) > click the binder's name > type the new name, for example what the regional center calls the Agency binder > Enter > Done editing. A binder can also be renamed from its ⋯ > Rename binder on Documents. Everyone sees the change.
 
 **10. Customize the home page.** Home > the gear > Look, Today's schedule, numbers, sections > Save.
 
@@ -440,17 +453,17 @@ The gear on Home opens it.
 
 For each, choose Who and How (In the portal, Email). Staff see their own under Settings > Notifications > What reaches me. SIR deadline alerts and the overdue digest go to the Team alerts email: your name (profile) > About > Team alerts > Add or edit.
 
-**12. Add a house or an appointment type.** Any page's gear > Display settings > Houses > Add house. For a type: the gear > Calendar integrations > Appointment types > New type. The + next to Type in the appointment form also adds a type.
+**12. Add a house or an appointment type.** A house: Home > the gear (Customize your home page) > Houses > Add house (or your name > Settings > Lists > Manage houses). For a type: Calendar > the gear (Calendar settings) > Appointment types > New type. The + next to Type in the appointment form also adds a type.
 
 ### People
 
 **13. Add a client.** Clients > Add client > Client ID (UCI, exactly 7 digits), Age, Home, Program, Guardian, Standing alerts (comma separated), How to support this person > Save client. A second window offers to add a progress note, IPP goals or the weekly checklist. A UCI already in use is refused.
 
-**14. Edit a client's details.** Open the client > the gear > Editing tool > Edit this page > Edit on the Profile card > Done editing. Director only.
+**14. Edit a client's details.** Open the client > the gear (Customize layout) > Edit on the Profile card > Done editing. Director only.
 
 **15. Add a staff member and invite them.** Staff > Add staff > fill in the form, including the work email, keep "Email them an invite to sign in" ticked > Add staff member.
 
-**16. Invite someone already on the roster.** Staff > their name > turn on edit mode (the gear > Editing tool > Edit this page, or Customize layout) > Invite to the portal (or Edit details > Invite) > check the email > Create invite link > Email the invite now. Copy link, Gmail draft and Mail app are there too.
+**16. Invite someone already on the roster.** Staff > their name > turn on edit mode (the gear, Customize layout) > Invite to the portal (or Edit details > Invite) > check the email > Create invite link > Email the invite now. Copy link, Gmail draft and Mail app are there too.
 
 **17. Invite another director.** Your name > Settings > Team access > Invite a director > Full name, Email, Title > Create invite link > Email the invite now.
 
@@ -550,25 +563,25 @@ Use the blank form, not a filled-in copy. "Find boxes" looks again later.
 
 **48. Ask Ask Spectrum something.** Top bar Ask Spectrum > type > Enter. Or click the chip under any page title. To talk instead: Talk (the sound-wave button) > allow the microphone > ask out loud; End to finish (if the bar shows Tap to hear Ask Spectrum, tap it to turn the sound on). Say clients by number ("Client 2"), as the bar lists them.
 
-**49. Connect Google Calendar.** Calendar > Connect Google Calendar (or the gear > Calendar integrations > Connect) > pick the Google account > allow. It stays connected until Disconnect. Each person connects their own account.
+**49. Connect Google Calendar.** Calendar > Connect Google Calendar (or Calendar > the gear (Calendar settings) > Connect) > pick the Google account > allow. It stays connected until Disconnect. Each person connects their own account.
 
-**49a. Show another of your Google calendars.** With Google connected: Calendar (or Home) > **＋** (Add calendar) > **Add a Google calendar**, or the gear > Calendar integrations > **＋** (Add calendar) > **Add a Google calendar**. Paste the calendar's ID: in Google Calendar, Settings > under "Settings for my calendars" click the calendar > Integrate calendar > Calendar ID (an embed link works too) > **Add calendar**. It gets its own chip and colour, and its events show on the Calendar page and Home, only to you. Only calendars you own can be added this way; one someone shared with you says "That calendar isn't yours". Rename, recolour (✎) or remove (✕) it under Your Google calendars; removing it changes nothing in Google. Portal appointments are still sent to your main Google calendar only.
+**49a. Show another of your Google calendars.** With Google connected: Calendar (or Home) > **＋** (Add calendar) > **Add a Google calendar**, or Calendar > the gear (Calendar settings) > **＋** (Add calendar) > **Add a Google calendar**. Paste the calendar's ID: in Google Calendar, Settings > under "Settings for my calendars" click the calendar > Integrate calendar > Calendar ID (an embed link works too) > **Add calendar**. It gets its own chip and colour, and its events show on the Calendar page and Home, only to you. Only calendars you own can be added this way; one someone shared with you says "That calendar isn't yours". Rename, recolour (✎) or remove (✕) it under Your Google calendars; removing it changes nothing in Google. Portal appointments are still sent to your main Google calendar only.
 
 **49b. Hide a calendar.** Click its chip on the Calendar page or over Home's schedule. Click again, or **Show all**, to bring it back. To hide all of one Google account's calendars at once, click the account's name in front of its chips (in the All view).
 
-**49c. Connect another Google account (a work and a personal one, say).** With Google connected: Calendar > **＋** (Add calendar) > **Link another Google account**, or the gear > Calendar integrations > **＋** (Add calendar) > **Link another Google account** > pick the other Google account in Google's window > allow. Its calendar shows next to the first one's, only to you, and both stay connected until disconnected. Up to 5 accounts. To disconnect just one: the gear > Calendar integrations > Your Google accounts > **Disconnect** on that account.
+**49c. Connect another Google account (a work and a personal one, say).** With Google connected: Calendar > **＋** (Add calendar) > **Link another Google account**, or Calendar > the gear (Calendar settings) > **＋** (Add calendar) > **Link another Google account** > pick the other Google account in Google's window > allow. Its calendar shows next to the first one's, only to you, and both stay connected until disconnected. Up to 5 accounts. To disconnect just one: Calendar > the gear (Calendar settings) > Your Google accounts > **Disconnect** on that account.
 
 **49d. Switch views.** Over Home's schedule or on the Calendar page: **View** > **All**, **Portal** (only the team's calendars), or one Google account (only its calendars). It holds while you stay on the page; Home and the Calendar page open on All each time.
 
-**49e. Choose which Google account gets portal appointments.** The gear > Calendar integrations > Your Google accounts > **Use for appointments** on that account. Appointments sent to Google from then on go there (the account marked **Main**), and its events can be edited from the portal. Appointments sent before stay in the account they went to, and changes to them still reach it.
+**49e. Choose which Google account gets portal appointments.** Calendar > the gear (Calendar settings) > Your Google accounts > **Use for appointments** on that account. Appointments sent to Google from then on go there (the account marked **Main**), and its events can be edited from the portal. Appointments sent before stay in the account they went to, and changes to them still reach it.
 
-**49f. Name a Google account.** The gear > Calendar integrations > Your Google accounts > ✎ > a name (such as Work) and a colour > Save. Only you see it, on the View bar, the chips and the tag on its events. Nothing changes in Google.
+**49f. Name a Google account.** Calendar > the gear (Calendar settings) > Your Google accounts > ✎ > a name (such as Work) and a colour > Save. Only you see it, on the View bar, the chips and the tag on its events. Nothing changes in Google.
 
-**49g. Make a calendar of the team's own (directors).** Calendar > **＋** (Add calendar) > **Create a portal calendar** (or the gear > Calendar integrations > **＋** (Add calendar) > **Create a portal calendar**) > a name (such as Therapy), a colour and an icon > Create calendar. Or, while adding an appointment, pick **＋ Create new calendar** at the bottom of its Calendar list and type the name.
+**49g. Make a calendar of the team's own (directors).** Calendar > **＋** (Add calendar) > **Create a portal calendar** (or Calendar > the gear (Calendar settings) > **＋** (Add calendar) > **Create a portal calendar**) > a name (such as Therapy), a colour and an icon > Create calendar. Or, while adding an appointment, pick **＋ Create new calendar** at the bottom of its Calendar list and type the name.
 
-**49h. Rename, recolour or delete a calendar, or choose who sees it (directors).** The gear > Calendar integrations > Calendars > Portal calendars > click the calendar. Change the name, colour or icon, tick **Private** (only you see it), or under **Who sees it** pick **Only these staff** and tick them (directors always see every calendar) > Save. **Delete calendar** (only on calendars the team made) asks first; so does the **✕** beside each of those calendars in the Portal calendars list; its appointments move to the team's calendar. The team's calendar and your own can't be deleted. There is no separate Contractors list any more.
+**49h. Rename, recolour or delete a calendar, or choose who sees it (directors).** Calendar > the gear (Calendar settings) > Calendars > Portal calendars > click the calendar. Change the name, colour or icon, tick **Private** (only you see it), or under **Who sees it** pick **Only these staff** and tick them (directors always see every calendar) > Save. **Delete calendar** (only on calendars the team made) asks first; so does the **✕** beside each of those calendars in the Portal calendars list; its appointments move to the team's calendar. The team's calendar and your own can't be deleted. There is no separate Contractors list any more.
 
-**49i. Give a client a colour (directors).** The gear > Calendar integrations > **Clients** > click the client's UCI > a colour > Save. It shows when the board is coloured by client (the gear > Display settings > Calendar colors and text > Client). **Use the automatic color** undoes it.
+**49i. Give a client a colour (directors).** Calendar > the gear (Calendar settings) > **Clients** > click the client's UCI > a colour > Save. It shows when the board is coloured by client (Calendar settings > Colors and text > Client). **Use the automatic color** undoes it.
 
 **49j. See one client's appointments.** Calendar > **All clients** (next to the search box) > the client's UCI. Pick All clients again to see everyone's.
 

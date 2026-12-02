@@ -259,7 +259,7 @@ const STOP = +(process.env.QA_STOP || 99);                        // development
     const page = D.page;
     await settings(page);
     const cards = await page.evaluate(() => [...document.querySelectorAll('#drawer section.card')].filter((s) => s.offsetParent).map((s) => (s.querySelector('h2') || {}).textContent));
-    const want = ['Profile', 'Security', 'Notifications', 'Team access', 'Demo vs. Development', 'Workspace data', 'Lists', 'Demonstration view', 'Colors', 'Names', 'Certification reminders', 'Session', 'Staff display', 'Switch view'];
+    const want = ['Profile', 'Security', 'Notifications', 'Team access', 'Demo vs. Development', 'Workspace data', 'Lists', 'Demonstration view', 'Dashboard page names', 'Certification reminders', 'Session', 'Staff display', 'Switch view'];
     check('Settings (director) has every card the guide lists: ' + want.join(', '), want.every((w) => cards.includes(w)), cards.join(', '));
     check('Notifications has Run setup again for the director who set up the team', (await card(page, 'Notifications').locator('button:has-text("Run setup again")').count()) === 1);
     // name and title
@@ -309,29 +309,32 @@ const STOP = +(process.env.QA_STOP || 99);                        // development
     const tc = B.relay.slice(r0).find((x) => x.action === 'email') || {};
     check('Email me a test copy goes to your own address only, as a summary (no task titles)', (tc.payload || {}).to === DIR.email && /digest|summary/.test((tc.payload || {}).kind || ''), JSON.stringify(tc).slice(0, 300));
     await page.evaluate(() => closeAll()); await settle(page, 600);
-    // names (how-to 9)
+    // names (how-to 9; v12.55: page names under Dashboard page names, a binder renamed on its page while editing)
     await settings(page);
-    await card(page, 'Names').locator('button:has-text("Rename")').click(); await settle(page, 300);
-    await page.fill('#modal input[data-lbl="clients"]', 'People we support'); await page.fill('#modal input[data-bnd="Agency"]', 'Alta binder');
+    await card(page, 'Dashboard page names').locator('button:has-text("Rename pages")').click(); await settle(page, 300);
+    await page.fill('#modal input[data-lbl="clients"]', 'People we support');
     await btn(page, '#modal', 'Save names').click(); await settle(page, 700);
     await go(page, 'templates');
+    await page.locator('#layGear').click(); await settle(page, 300);
+    await page.locator('#view .rn-live[data-rnk="binder:Agency"]').first().click(); await settle(page, 200);
+    await page.fill('#view .rn-inp', 'Alta binder'); await page.press('#view .rn-inp', 'Enter'); await settle(page, 700);
+    await btn(page, '#view', 'Done editing').click(); await settle(page, 400);
     const nm = await page.evaluate(() => ({ nav: [...document.querySelectorAll('#nav .nav-item')].map((b) => [...b.childNodes].filter((x) => x.nodeType === 3).map((x) => x.textContent).join('').trim()), docs: el('view').innerText }));
     check('Names: the menu and the binder show the team\'s words (sidebar, Documents)', nm.nav.includes('People we support') && /Alta binder/.test(nm.docs), nm.nav.join('|'));
-    // houses and appointment types (how-to 12) through the gear
+    // houses (how-to 12; v12.55: in Customize your home page) and appointment types (the Calendar page's gear)
+    await go(page, 'home');
+    await page.evaluate(() => closeAll()); await settle(page, 200); await page.locator('#view .hm-btn.icon[aria-label="Customize your home page"]').click(); await settle(page, 300);
+    await btn(page, '#modal', 'Add house').click(); await settle(page, 300);
+    check('Customize your home page > Houses > Add house opens New house', /New house/.test(await modal(page)), await modal(page));
+    await page.fill('#gpName', 'Pine House'); await page.locator('#mdFoot button:has-text("Add house")').click(); await settle(page, 500);
+    await page.evaluate(() => { HM.edit = null; closeAll(); render(); }); await settle(page, 200);
     await go(page, 'calendar');
     await page.evaluate(() => closeAll()); await settle(page, 200); await page.locator('#view button.gear').first().click(); await settle(page, 300);
-    await page.locator('#modal .set-tab:has-text("Display settings")').click(); await settle(page, 300);
-    await btn(page, '#modal', 'Add house').click(); await settle(page, 300);
-    check('gear > Display settings > Houses > Add house opens New house', /New house/.test(await modal(page)), await modal(page));
-    await page.fill('#gpName', 'Pine House'); await page.locator('#mdFoot button:has-text("Add house")').click(); await settle(page, 500);
-    await page.evaluate(() => closeAll()); await settle(page, 200); await page.locator('#view button.gear').first().click(); await settle(page, 300);
-    await page.locator('#modal .set-tab:has-text("Calendar integrations")').click(); await settle(page, 200);   // v12.46: types moved to the calendar tab
     await page.locator('#modal .seg button:has-text("Appointment types")').click(); await settle(page, 200);
     await btn(page, '#modal', 'New type').click(); await settle(page, 300);
     await page.fill('#gpName', 'Hydrotherapy'); await page.locator('#mdFoot button:has-text("Create type")').click(); await settle(page, 500);
-    // calendars: a new calendar (Calendar integrations)
+    // calendars: a new calendar (Calendar settings)
     await page.evaluate(() => closeAll()); await settle(page, 200); await page.locator('#view button.gear').first().click(); await settle(page, 300);
-    await page.locator('#modal .set-tab:has-text("Calendar integrations")').click(); await settle(page, 200);
     await btn(page, '#modal', 'Add calendar').click(); await settle(page, 200);   // v12.46: one Add calendar button
     await page.locator('#cxMenu .cx-mi:has-text("Create a portal calendar")').click(); await settle(page, 300);
     await page.fill('#gpName', 'Day program'); await page.locator('#mdFoot button:has-text("Create calendar")').click(); await settle(page, 500);
@@ -340,11 +343,14 @@ const STOP = +(process.env.QA_STOP || 99);                        // development
     await card(page, 'Lists').locator('button:has-text("Manage task categories")').click(); await settle(page, 300);
     await page.fill('#lmNew', 'Meds'); await btn(page, '#modal', 'Add').click(); await settle(page, 300);
     await page.evaluate(() => closeAll());
-    // attention colours
-    await settings(page);
-    await card(page, 'Colors').locator('button:has-text("Attention")').click(); await settle(page, 300);
-    await page.evaluate(() => { const i = el('ac_incident'); i.value = '#123456'; i.dispatchEvent(new Event('input', { bubbles: true })); });
-    await btn(page, '#modal', 'Save colors').click(); await settle(page, 600);
+    // attention colours (v12.55: Home > Customize your home page > Attention icons)
+    await go(page, 'home');
+    await page.evaluate(() => closeAll()); await page.locator('#view .hm-btn.icon[aria-label="Customize your home page"]').click(); await settle(page, 300);
+    await page.locator('#modal #hmAttn + .v1255-gp .gp-row:has-text("Incidents")').click(); await settle(page, 300);
+    await page.evaluate(() => gpSet('color', '#123456')); await settle(page, 100);
+    await page.locator('#mdFoot button:has-text("Save")').last().click(); await settle(page, 600);
+    check('an attention icon saved from Customize your home page comes back there', /Customize your home page/.test(await modal(page)), await modal(page));
+    await page.evaluate(() => { HM.edit = null; closeAll(); render(); });
     await page.waitForTimeout(1500);
     await go(page, 'profile');
     const about = await page.evaluate(() => [...document.querySelectorAll('#view tr')].map((r) => r.innerText.replace(/\s+/g, ' ').trim()).filter((t) => /^(Phone|Permission|Role|Sign-in email)/.test(t)));
@@ -358,16 +364,16 @@ const STOP = +(process.env.QA_STOP || 99);                        // development
     check('after a reload: Notification settings kept (appointments 48 h ahead, message nudges off, a weekly summary)', +a.remind.appt.lead === 48 && a.remind.msg.on === false && a.dig === 'weekly', JSON.stringify([a.remind.appt, a.remind.msg, a.dig]));
     check('after a reload: the renamed menu and binder, the new house, appointment type, calendar, task category and attention colour', a.labels.clients === 'People we support' && a.folder === 'Alta binder' && a.homes.includes('Pine House') && a.cats.includes('Hydrotherapy') && a.cals.includes('Day program') && a.tcats.includes('Meds') && a.attn === '#123456', JSON.stringify([a.labels, a.folder, a.homes, a.cats, a.cals, a.tcats, a.attn]));
     check('Preferences > Time format 24-hour is saved but changes nothing: times still read 1:30 PM (Theme and Language are the same)', a.prefs !== '24-hour' || a.hm === '13:30', a.prefs + ' -> ' + a.hm);
-    // un-renaming: a blank field gives the standard name back
+    // un-renaming: a blank field gives the standard name back (v12.55: page names only; binders are renamed on their pages)
     await settings(page);
-    await card(page, 'Names').locator('button:has-text("Rename")').click(); await settle(page, 300);
-    const bv = await page.evaluate(() => ({ v: document.querySelector('#modal input[data-bnd="Agency"]').value, ph: document.querySelector('#modal input[data-bnd="Agency"]').placeholder, note: el('mdBody').innerText }));
-    await page.fill('#modal input[data-lbl="clients"]', ''); await page.fill('#modal input[data-bnd="Agency"]', '');
+    await card(page, 'Dashboard page names').locator('button:has-text("Rename pages")').click(); await settle(page, 300);
+    const bv = await page.evaluate(() => document.querySelectorAll('#modal input[data-bnd]').length);
+    await page.fill('#modal input[data-lbl="clients"]', '');
     await btn(page, '#modal', 'Save names').click(); await settle(page, 1200);
     await reload(page);
     const un = await page.evaluate(() => ({ lbl: LABELS.clients || '', folder: FOLDER_NAMES.Agency, nav: [...document.querySelectorAll('#nav .nav-item')].map((b) => [...b.childNodes].filter((x) => x.nodeType === 3).map((x) => x.textContent).join('').trim()) }));
-    check('Names: a blank menu field gives the standard name back (Clients)', !un.lbl && un.nav.includes('Clients'), JSON.stringify(un));
-    check('Names: a blank binder field gives the standard name back ("Leave a field blank to keep the standard name"), but the binder stays "Alta binder"', un.folder === 'Agency binder', un.folder + ' (field held ' + JSON.stringify(bv.v) + ', placeholder ' + bv.ph + ')');
+    check('Dashboard page names: a blank field gives the standard name back (Clients)', !un.lbl && un.nav.includes('Clients'), JSON.stringify(un));
+    check('Dashboard page names has no binder fields, and saving it leaves the binder as "Alta binder"', !bv && un.folder === 'Alta binder', un.folder + ' (binder fields: ' + bv + ')');
     // time zone (Settings > Profile > Change): saved, then put back to automatic
     await settings(page);
     await card(page, 'Profile').locator('button:has-text("Change")').click(); await settle(page, 300);
@@ -439,9 +445,7 @@ const STOP = +(process.env.QA_STOP || 99);                        // development
     // how-to 16: Invite someone already on the roster: Staff > their name > edit mode > Invite to the portal
     await go(page, 'team'); await page.locator('#view :text("' + STF.name + '")').first().click(); await settle(page, 500);
     check('the staff page has no Invite to the portal until edit mode is on', !(await page.locator('#view button:has-text("Invite to the portal")').count()));
-    await page.locator('#view button.gear').first().click(); await settle(page, 300);
-    await page.locator('#modal .set-tab:has-text("Editing tool")').click(); await settle(page, 200);
-    await page.locator('#modal .set-row:has-text("Edit this page")').click(); await settle(page, 500);
+    await page.locator('#layGear').click(); await settle(page, 500);   // v12.55: the header gear edits the page
     await btn(page, '#view', 'Invite to the portal').click(); await settle(page, 300);
     check('Invite to the portal: their work email is filled in', (await page.inputValue('#ivEmail')) === STF.email);
     await btn(page, '#modal', 'Create invite link').click(); await settle(page, 700);
@@ -548,14 +552,13 @@ const STOP = +(process.env.QA_STOP || 99);                        // development
     check('Lists > Manage task categories > Rename ("Renaming updates existing tasks"): the task in Meds is in Medication after a reload', tc.task === 'Medication', JSON.stringify({ inPage: tc.task, saved: row.category, cats: tc.cats }));
   }
   {
-    // renaming a house moves everyone in it (gear > Display settings > Houses > the house)
+    // renaming a house moves everyone in it (Customize your home page > Houses > the house; v12.55)
     const page = D.page;
-    await go(page, 'calendar');
-    await page.evaluate(() => closeAll()); await page.locator('#view button.gear').first().click(); await settle(page, 300);
-    await page.locator('#modal .set-tab:has-text("Display settings")').click(); await settle(page, 200);
+    await go(page, 'home');
+    await page.evaluate(() => closeAll()); await page.locator('#view .hm-btn.icon[aria-label="Customize your home page"]').click(); await settle(page, 300);
     await page.locator('#modal .gp-row:has-text("Pine House")').click(); await settle(page, 300);
     await page.fill('#gpName', 'Pine Lodge'); await page.locator('#mdFoot button:has-text("Save")').last().click(); await settle(page, 1200);
-    await page.evaluate(() => closeAll());
+    await page.evaluate(() => { HM.edit = null; closeAll(); render(); });
     await reload(page);
     const hm = { homes: await page.evaluate(() => HOMES.slice()), client: (B.rows('np_demo_clients').find((c) => c.uci === UCI) || {}).home, staff: (B.rows('np_demo_staff').find((x) => x.id === sid) || {}).home };
     check('renaming a house saves it for everyone in it: the client and staff records move to Pine Lodge', hm.homes.includes('Pine Lodge') && !hm.homes.includes('Pine House') && hm.client === 'Pine Lodge' && hm.staff === 'Pine Lodge', JSON.stringify(hm));
@@ -568,7 +571,7 @@ const STOP = +(process.env.QA_STOP || 99);                        // development
     await reload(sp);
     await settings(sp);
     const sc = await sp.evaluate(() => [...document.querySelectorAll('#drawer section.card')].filter((s) => s.offsetParent).map((s) => (s.querySelector('h2') || {}).textContent));
-    const dirOnly = ['Team access', 'Demo vs. Development', 'Workspace data', 'Lists', 'Demonstration view', 'Colors', 'Names', 'Certification reminders', 'Staff display', 'Switch view'];
+    const dirOnly = ['Team access', 'Demo vs. Development', 'Workspace data', 'Lists', 'Demonstration view', 'Dashboard page names', 'Certification reminders', 'Staff display', 'Switch view'];
     check('staff Settings: Profile, Security, Notifications, Session and the signed agreement, none of the director\'s cards', ['Profile', 'Security', 'Notifications', 'Session', 'Signed agreement'].every((c) => sc.includes(c)) && !dirOnly.some((c) => sc.includes(c)), sc.join(', '));
     await card(sp, 'Notifications').locator('button:has-text("What reaches me")').click(); await settle(sp, 300);
     check('staff: Notifications > What reaches me shows their own, not the team settings', (await modal(sp)) === 'Your notifications');
@@ -576,11 +579,11 @@ const STOP = +(process.env.QA_STOP || 99);                        // development
     check('staff: the team Notification settings cannot be opened (it shows theirs instead)', (await modal(sp)) === 'Your notifications');
     await sp.evaluate(() => { closeAll(); setMode('demo'); }); await settle(sp, 300);
     check('staff: Demo vs. Development cannot be switched', /Only a director/.test((await toastOf(sp)).text) && await sp.evaluate(() => state.hideSample === true));
-    // the gear, for staff: only on Calendar, only Calendar integrations
+    // the Calendar gear, for staff: Calendar settings, their own calendars only (v12.55)
     await go(sp, 'calendar');
-    await sp.locator('#view button.gear').first().click(); await settle(sp, 300);
-    const stabs = await sp.evaluate(() => [...document.querySelectorAll('#modal .set-tab')].map((b) => b.textContent.trim()));
-    check('staff: the Calendar gear opens Settings with Calendar integrations only', (await modal(sp)) === 'Settings' && stabs.join('|') === 'Calendar integrations', stabs.join('|'));
+    await sp.locator('#view .page-hd button.gear').first().click(); await settle(sp, 300);
+    const stabs = await sp.evaluate(() => [...document.querySelectorAll('#modal .set-tab, #modal .v1246-seg button')].map((b) => b.textContent.trim()));
+    check('staff: the Calendar gear opens Calendar settings with no tabs', (await modal(sp)) === 'Calendar settings' && !stabs.length, stabs.join('|'));
     await sp.evaluate(() => closeAll());
     // pages limited to the director, opened directly
     const pages = { directory: 'Directory', changelog: 'Change log', team: 'Staff', trainhub: 'Training & onboarding', forms: 'Templates', templates: 'Documents', newclient: 'Add a client' };
@@ -638,10 +641,9 @@ const STOP = +(process.env.QA_STOP || 99);                        // development
     await dp.check('#modal input[name=acMode][value=some]'); await dp.locator('#modal .acC').first().uncheck(); await btn(dp, '#modal', 'Save access').click(); await settle(dp, 300);
     check('Client access: "Only these clients" with none ticked is refused', /Pick at least one client/.test((await toastOf(dp)).text));
     await dp.evaluate(() => closeAll());
-    // the team's calendars: one only for listed staff (gear > Calendar integrations > the calendar > Who sees it; v12.46, was Access)
+    // the team's calendars: one only for listed staff (the Calendar gear > Calendar settings > the calendar > Who sees it; v12.46, was Access)
     await go(dp, 'calendar');
     await dp.evaluate(() => closeAll()); await dp.locator('#view button.gear').first().click(); await settle(dp, 300);
-    await dp.locator('#modal .set-tab:has-text("Calendar integrations")').click(); await settle(dp, 200);
     await dp.locator('#modal .gp-row:has-text("Day program")').first().click(); await settle(dp, 300);
     await dp.check('#modal input[name="gpWho"][value="listed"]'); await dp.locator('#gpWhoL input[type=checkbox]').evaluateAll((xs) => xs.forEach((x) => { if (x.checked) x.click(); }));
     await dp.locator('#mdFoot .btn.navy').click(); await settle(dp, 1200);
@@ -649,7 +651,6 @@ const STOP = +(process.env.QA_STOP || 99);                        // development
     const c1 = await sp.evaluate(() => calDefs().map((c) => c.name));
     check('calendar access: a calendar for listed staff only is hidden from staff not on the list (after a reload)', !c1.includes('Day program') && await dp.evaluate(() => calDefs().some((c) => c.name === 'Day program')), c1.join(', '));
     await dp.evaluate(() => closeAll()); await dp.locator('#view button.gear').first().click(); await settle(dp, 300);
-    await dp.locator('#modal .set-tab:has-text("Calendar integrations")').click(); await settle(dp, 200);
     await dp.locator('#modal .gp-row:has-text("Day program")').first().click(); await settle(dp, 300);
     await dp.locator('#gpWhoL input[type=checkbox][value="' + sid + '"]').check();
     await dp.locator('#mdFoot .btn.navy').click(); await settle(dp, 1200);

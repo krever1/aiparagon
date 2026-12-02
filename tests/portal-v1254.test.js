@@ -105,8 +105,8 @@ function check(label, ok, detail) {
     await page.evaluate(() => settingsHub('cal', 'calendar')); await page.waitForTimeout(250);
     await page.click('#modal .v1254-del'); await page.waitForTimeout(250);
     await page.click('#modal .btn.danger'); await page.waitForTimeout(400);
-    const after = await page.evaluate(() => ({ gone: !CONTRACTORS.some((c) => c.id === 'zz1'), cal: (APPTS.find((a) => a.id === 'zzA') || {}).cal, settings: el('modal').classList.contains('on') && /Settings/.test(el('mdTitle').textContent), rows: [...document.querySelectorAll('#modal .gp-row-t')].map((x) => x.textContent) }));
-    check('Delete removes it, its appointment goes to the team calendar, and Settings stays open without it', after.gone && after.cal === 'company' && after.settings && !after.rows.some((t) => /Misc/.test(t)), JSON.stringify(after));
+    const after = await page.evaluate(() => ({ gone: !CONTRACTORS.some((c) => c.id === 'zz1'), cal: (APPTS.find((a) => a.id === 'zzA') || {}).cal, settings: el('modal').classList.contains('on') && /Calendar settings/.test(el('mdTitle').textContent), rows: [...document.querySelectorAll('#modal .gp-row-t')].map((x) => x.textContent) }));
+    check('Delete removes it, its appointment goes to the team calendar, and Calendar settings stays open without it', after.gone && after.cal === 'company' && after.settings && !after.rows.some((t) => /Misc/.test(t)), JSON.stringify(after));
     await ctx.close();
   }
 

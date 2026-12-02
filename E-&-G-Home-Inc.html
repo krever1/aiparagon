@@ -3504,6 +3504,10 @@ button.v1254-ib.v1254-ib:hover{background:#E1E5E3;border-color:#D3D8D5}
 button.v1254-ib.v1254-ib:focus-visible{outline:2px solid #2A5245;outline-offset:2px}
 button.v1254-ib.v1254-ib svg{display:block;flex:none}
 .tabs>button.v1254-ib.v1254-ib{align-self:center}
+.v1255-gp{display:flex;flex-direction:column;gap:6px;margin:4px 0 8px}
+.md-b .seg.v1246-seg{flex-wrap:wrap;overflow-x:visible}                 /* v12.55: Calendar settings' four tabs wrap on a phone instead of scrolling out of sight */
+.hm-cust .v1255-gp .gp-row{width:100%}
+button.v1254-ib.v1255-pal svg{width:16px;height:16px}
 .v1254-sr{position:absolute!important;width:1px!important;height:1px!important;padding:0!important;margin:-1px!important;overflow:hidden!important;clip:rect(0 0 0 0)!important;white-space:nowrap!important;border:0!important}
 .v1254-calrow{display:flex;align-items:center;gap:6px}
 .v1254-calrow>.gp-row{flex:1;min-width:0}
@@ -6951,14 +6955,13 @@ function labelsSave(){ sbUpsert('np_demo_program',{key:'labels',value:{map:LABEL
 function navLabel(n){ return LABELS[n.id]||n.t; }
 function navLbl(id,def){ return LABELS[id]||def; }                   // v12.22: a renamed menu names its page too
 function labelsForm(){
-  const items=[]; const seen={};
-  Object.values(NAV).forEach(list=>list.forEach(n=>{ if(n.id&&!seen[n.id]){ seen[n.id]=1; items.push(n); } }));
-  openModal('Rename menus and binders',`
-    <div class="tiny muted" style="margin-bottom:10px">Call things what your team calls them. Leave a field blank to keep the standard name. Binder names apply to the Documents and Templates pages and every filing picker.</div>
-    <div class="tiny muted" style="font-weight:800;text-transform:uppercase;letter-spacing:.06em;margin:6px 0">Menus</div>
-    ${items.map(n=>`<div class="field" style="display:grid;grid-template-columns:150px 1fr;gap:8px;align-items:center"><label style="margin:0">${n.i||''} ${esc(n.t)}</label><input class="inp" data-lbl="${n.id}" value="${esc(LABELS[n.id]||'')}" placeholder="${esc(n.t)}"></div>`).join('')}
-    <div class="tiny muted" style="font-weight:800;text-transform:uppercase;letter-spacing:.06em;margin:12px 0 6px">Binders</div>
-    ${binderKeys().map(k=>`<div class="field" style="display:grid;grid-template-columns:150px 1fr;gap:8px;align-items:center"><label style="margin:0">🗀 ${esc(k)}</label><input class="inp" data-bnd="${k}" value="${esc(FOLDER_NAMES[k]||'')}" placeholder="${esc(k)} binder"></div>`).join('')}`,
+  const items=[]; const seen={}; const fam=[];
+  ['director','staff','family'].forEach(r=>NAV[r].forEach(n=>{ if(n.id&&!seen[n.id]){ seen[n.id]=1; (r==='family'?fam:items).push(n); } }));   // v12.55: the family menu's own pages under their own heading
+  const row=n=>`<div class="field" style="display:grid;grid-template-columns:150px 1fr;gap:8px;align-items:center"><label style="margin:0">${n.i||''} ${esc(n.t)}</label><input class="inp" data-lbl="${n.id}" value="${esc(LABELS[n.id]||'')}" placeholder="${esc(n.t)}"></div>`;
+  openModal('Dashboard page names',`
+    <div class="tiny muted" style="margin-bottom:10px">Call the pages what your team calls them. The name shows in the menu and at the top of the page, for everyone on the team. Leave a field blank to keep the standard name. Binders are renamed on the Documents and Templates pages: click the gear, then click a binder\u2019s name.</div>
+    ${items.map(row).join('')}
+    ${fam.length?`<div class="tiny muted" style="font-weight:800;text-transform:uppercase;letter-spacing:.06em;margin:12px 0 6px">Family menu</div>${fam.map(row).join('')}`:''}`,
     `<button class="btn ghost" onclick="closeAll()">Cancel</button><button class="btn navy" onclick="labelsApply()">Save names</button>`);
 }
 function labelsApply(){
@@ -6966,9 +6969,9 @@ function labelsApply(){
   document.querySelectorAll('input[data-lbl]').forEach(i=>{ const v=(i.value||'').trim(); if(v) LABELS[i.getAttribute('data-lbl')]=v; });
   document.querySelectorAll('input[data-bnd]').forEach(i=>{ const k=i.getAttribute('data-bnd'), v=(i.value||'').trim();
     if(v) FOLDER_NAMES[k]=v; else if(FOLDER_STD[k]) FOLDER_NAMES[k]=FOLDER_STD[k]; });   // v12.42: blank gives the standard name back
-  labelsSave(); if(typeof bindersSave==='function') bindersSave(); else sbUpsert('np_demo_program',{key:'binders',value:{names:FOLDER_NAMES,order:BINDER_ORDER||[],hidden:BINDER_HIDDEN||[]},updated_by:auditActor()});
-  logAudit('Renamed menus or binders','');
-  closeAll(); renderNav(); render(); toast('Names saved — they show for everyone in the workspace.');
+  labelsSave();
+  logAudit('Renamed dashboard pages','');
+  closeAll(); renderNav(); render(); toast('Page names saved. They show for everyone on the team.');
 }
 function renderNav(){
   renderTbSample();
@@ -7733,12 +7736,12 @@ function editBtn(sz){
 const SET_PAGE_LBL={home:'this dashboard',client:'this client page',clients:'the clients page',trainhub:'the training page',
   safety:'the safety log',tasks:'the tasks page',acct:'the accountability page',calendar:'the calendar',team:'the staff page',
   staffpage:'this staff page',forms:'the Templates page',templates:'the Documents page'};
-function pageSettings(page){ return settingsHub('display',page); }
-function homeSettings(){ return settingsHub('display','home'); }
-function calendarSettings(){ return settingsHub('display','calendar'); }
+function pageSettings(page){ return settingsHub('edit',page); }        // v12.55: the page gear starts editing
+function homeSettings(){ return hmCustomize(); }                      // v12.55: houses and attention icons are in Customize your home page
+function calendarSettings(){ return settingsHub('cal','calendar'); }  // v12.55: Calendar settings
 function pageEditStart(){
   if(state.view==='home'&&!state.client){ closeAll(); return hmCustomize(); }   // v12.24
-  closeAll(); state.layoutEdit=true; render();
+  closeAll(); state.layoutEdit=true; docEditSync(); render();
   toast('Editing this page. Click a title or description to rename it, drag sections to rearrange them. Tap Done when you are happy.');
 }
 function setRow(ic,t,d,fn){                                          // a settings row: what it is, what it does, and a way in
@@ -7753,6 +7756,11 @@ function settingsHub(tab,page,sub){
   /* staff only reach this from the calendar's cog: their own calendars and Google connection. Houses,
      types, icons and page layouts are the director's to change, as before. */
   tab=!dir?'cal':(['edit','display','cal'].includes(tab)?tab:'display');
+  if(tab==='edit'){                                                    // v12.55: no Editing tool tab, the gear edits the page
+    /* opened as itself, not as this window, so Back from a house returns to Customize your home page with its draft */
+    const d=MD_DEPTH, p=MD_PEND; MD_DEPTH=0; MD_PEND=null;
+    try{ return page==='home'?hmCustomize():pageEditStart(); } finally{ MD_DEPTH=d; MD_PEND=p; }
+  }
   const tabBtn=(k,l)=>`<button type="button" role="tab" aria-selected="${tab===k}" class="set-tab ${tab===k?'on':''}" onclick="settingsHub('${k}','${page}')">${l}</button>`;
   let body='';
   if(tab==='edit'){
@@ -7778,21 +7786,23 @@ function settingsHub(tab,page,sub){
     }
     body=`<div class="seg" style="margin-bottom:12px">${segBtn('homes','Houses')}${segBtn('attn','Attention icons')}</div>
       ${inner}
-      ${(page==='calendar'||page==='home')&&dir?`<div style="margin-top:14px">${setRow('palette','Calendar colors and text','What decides an appointment\u2019s color, how soft the bars look, light or dark labels','calLookForm()')}</div>`:''}`;
+      <div class="tiny muted" style="margin-top:14px">Appointment types and calendar colors are in the Calendar page\u2019s settings (its gear).</div>`;
   } else {
     /* v12.46: one page for calendars, with sub-tabs like Display settings: every calendar and one Add calendar
        button (no Contractors, no separate Access, no Calendars and filters page), the appointment types, the clients */
-    const cs=dir&&['cals','types','clients'].includes(sub)?sub:'cals';
+    const cs=dir&&['cals','types','clients','look'].includes(sub)?sub:'cals';
     _setHub=[tab,page,cs];
     const segC=(k,l)=>`<button type="button" class="${cs===k?'active':''}" aria-pressed="${cs===k}" onclick="settingsHub('cal','${page}','${k}')">${l}</button>`;
     let inner='';
-    if(cs==='types'){
+    if(cs==='look'){                                                  // v12.55: Colors and text, in Calendar settings
+      inner=calLookBody(`settingsHub('cal','${page}','look')`,true);
+    } else if(cs==='types'){
       inner=`<div class="tiny muted" style="margin-bottom:10px">An appointment type's icon and color follow it everywhere: the calendar, the home page and anything needing attention. Click one to rename it, change it or delete it.</div>
         ${Object.keys(APPT_CATS).map(k=>gpRow(k,catOf(k).color,catOf(k).icon||catOf(k).emoji,`closeAll();catForm('${esc(k)}')`)).join('')}
         <button class="btn ghost sm" style="margin-top:4px" onclick="closeAll();catForm(null)">\uff0b New type</button>`;
     } else if(cs==='clients'){
       const cl=visibleClients();
-      inner=`<div class="tiny muted" style="margin-bottom:10px">Give each client a color. It shows on the board when appointments are colored by client.${CAL_COLOR_BY==='client'?'':` <button type="button" class="v1246-lnk" onclick="closeAll();calLookForm()">Turn that on</button>`} Clients show by UCI only.</div>
+      inner=`<div class="tiny muted" style="margin-bottom:10px">Give each client a color. It shows on the board when appointments are colored by client.${CAL_COLOR_BY==='client'?'':` <button type="button" class="v1246-lnk" onclick="settingsHub('cal','${page}','look')">Turn that on</button>`} Clients show by UCI only.</div>
         ${cl.map(c=>gpRow(c.uci+(CLIENT_COLORS[c.id]?'':' · automatic color'),clientColor(c.id),'heart',`closeAll();clientColorForm('${c.id}')`)).join('')||'<div class="empty">No clients yet.</div>'}`;
     } else {
       const g=gcalReady()?(GCAL.connected
@@ -7814,12 +7824,10 @@ function settingsHub(tab,page,sub){
           return c.key.indexOf('ct:')===0?`<div class="v1254-calrow">${row}<button type="button" class="v1254-del" title="Delete ${esc(c.name)}" aria-label="Delete ${esc(c.name)}" onclick="calDelAsk('${esc(c.key)}')">\u2715</button></div>`:row; }).join('')}`:''}
         ${calAddOpts('set').length?`<div class="v1246-addw"><button type="button" class="v1254-ib cx-add-b v1246-add" title="Add calendar" aria-haspopup="menu" aria-expanded="false" onclick="calAddMenu(this,'set')">${icPlus()}${icName('Add calendar')}</button></div>`:''}`;
     }
-    body=`${dir?`<div class="seg v1246-seg" role="group" aria-label="Calendar settings" style="margin-bottom:12px">${segC('cals','Calendars')}${segC('types','Appointment types')}${segC('clients','Clients')}</div>`:''}
+    body=`${dir?`<div class="seg v1246-seg" role="group" aria-label="Calendar settings" style="margin-bottom:12px">${segC('cals','Calendars')}${segC('types','Appointment types')}${segC('clients','Clients')}${segC('look','Colors and text')}</div>`:''}
       ${inner}`;
   }
-  openModal('Settings',`
-    <div class="set-tabs" role="tablist">${dir?tabBtn('edit','Editing tool')+tabBtn('display','Display settings'):''}${tabBtn('cal','Calendar integrations')}</div>
-    ${body}`,
+  openModal(tab==='cal'?'Calendar settings':'Houses and attention icons',body,
     `<button class="btn navy" onclick="closeAll()">Done</button>`);
 }
 /* v9.92: one place for how the board reads — what drives the colour, how soft the bars are
@@ -7876,27 +7884,31 @@ function gpRow(label,color,icon,onclick,extra){
     <span class="go-sq">›</span>${extra||''}</button>`;
 }
 function calLookForm(){
-  const opt=(v,l,d)=>`<button class="checkrow" style="width:100%;cursor:pointer;text-align:left;border-color:${CAL_COLOR_BY===v?'var(--navy-deep)':'var(--line)'};margin-bottom:6px"
-    onclick="CAL_COLOR_BY='${v}';calColorBySave();calLookForm();render()">
-    <div class="cb">${CAL_COLOR_BY===v?'◉':'○'}</div><div class="ct"><b>${l}</b><div class="tiny muted">${d}</div></div></button>`;
-  openModal('Colors and text',`
+  openModal('Colors and text',calLookBody('calLookForm()',false),
+    `<button class="btn ghost" onclick="closeAll()">Cancel</button>
+     <button class="btn navy" onclick="calLookSave();closeAll();render();toast('Calendar colors saved.')">Save</button>`);
+}
+function calLookBody(re,auto){                                         // v12.55: auto saves each change (the Calendar settings tab)
+  const opt=(v,l,d)=>`<button type="button" class="checkrow" aria-pressed="${CAL_COLOR_BY===v}" style="width:100%;cursor:pointer;text-align:left;border-color:${CAL_COLOR_BY===v?'var(--navy-deep)':'var(--line)'};margin-bottom:6px"
+    onclick="CAL_COLOR_BY='${v}';calColorBySave();${re};render()">
+    <div class="cb${CAL_COLOR_BY===v?' on':''}">\u2713</div><div class="ct"><b>${l}</b><div class="tiny muted">${d}</div></div></button>`;   // v12.55: the picked one is ticked (◉ was drawn invisible)
+  return `
     <div class="tiny muted" style="margin-bottom:8px">What decides an appointment's color</div>
     ${opt('type','Appointment type','Dental, medical, day program and so on')}
     ${opt('client','Client','Each person keeps their own color across the board')}
     ${opt('house','House','Maple, Cedar, Birch — matches the shift colors')}
     ${opt('calendar','Calendar','The team\u2019s, your own or one the team made')}
     <div class="tiny muted" style="margin:14px 0 6px">How soft the bars look</div>
-    <input type="range" min="0" max="80" value="${CAL_SOFT}" style="width:100%"
-      oninput="CAL_SOFT=+this.value;el('clkPrev').innerHTML=calLookPreview()">
+    <input type="range" id="clkSoft" aria-label="How soft the bars look" min="0" max="80" value="${CAL_SOFT}" style="width:100%"
+      oninput="CAL_SOFT=+this.value;el('clkPrev').innerHTML=calLookPreview()"${auto?` onchange="calLookSave();render()"`:''}>
     <div class="tiny muted" style="margin:12px 0 6px">Label color</div>
     <div style="display:flex;gap:6px;flex-wrap:wrap">
       ${[['auto','Automatic'],['dark','Always dark'],['light','Always light']]
-        .map(([v,l])=>`<button class="btn ${CAL_TEXT===v?'navy':'ghost'} sm" onclick="CAL_TEXT='${v}';calLookForm()">${l}</button>`).join('')}
+        .map(([v,l])=>`<button type="button" class="btn ${CAL_TEXT===v?'navy':'ghost'} sm" aria-pressed="${CAL_TEXT===v}" onclick="CAL_TEXT='${v}';${auto?'calLookSave();':''}${re};${auto?'render()':''}">${l}</button>`).join('')}
     </div>
     <div class="tiny muted" style="margin:14px 0 6px">Preview</div>
-    <div id="clkPrev" style="display:flex;gap:8px;flex-wrap:wrap">${calLookPreview()}</div>`,
-    `<button class="btn ghost" onclick="closeAll()">Cancel</button>
-     <button class="btn navy" onclick="calLookSave();closeAll();render();toast('Calendar colors saved.')">Save</button>`);
+    <div id="clkPrev" style="display:flex;gap:8px;flex-wrap:wrap">${calLookPreview()}</div>
+    ${auto?'<div class="tiny muted" style="margin-top:10px">Each change is saved as you make it.</div>':''}`;
 }
 function calLookPreview(){
   const c=visibleClients()[0];
@@ -7920,26 +7932,26 @@ function layHeadBtns(page){
   const r=document.createElement('button'); r.type='button'; r.className='btn ghost sm'; r.setAttribute('data-layhd',''); r.dataset.keep='1';
   r.textContent='↺ Reset layout'; r.title='Put this page back the way it came'; r.onclick=()=>layReset(); done.after(r);
 }
+/* v12.55: Customize layout is a gear at the top right of the page header (Erica, Dec 1). The floating button at the
+   bottom went, and so did the Settings window each page's gear used to open. Home keeps its own gear (Customize your
+   home page); the Calendar page's gear is its calendar settings. */
+function layGear(page){
+  const v=el('view'); if(!v) return;
+  v.querySelectorAll('[data-laygear]').forEach(n=>n.remove());
+  if(!page||page==='home'||state.layoutEdit) return;
+  const hd=v.querySelector('.page-hd,.page-h'); if(!hd) return;
+  let acts=[...hd.children].find(n=>n.classList.contains('page-acts')||n.classList.contains('right'));
+  if(!acts){ acts=document.createElement('div'); acts.className=hd.classList.contains('page-hd')?'page-acts':'right'; acts.setAttribute('data-laygear',''); hd.appendChild(acts); }
+  const g=document.createElement('button'); g.type='button'; g.id='layGear'; g.className='gear v1255-gear'; g.setAttribute('data-laygear',''); g.dataset.keep='1';
+  g.title='Customize layout'; g.setAttribute('aria-label','Customize layout'); g.innerHTML=ico('settings',17);
+  g.onclick=()=>pageEditStart(); acts.appendChild(g);
+}
 function layoutFab(page){
   let f=el('layFab'), f2=el('layFab2');
-  if(!page||!el('app').classList.contains('on')){ if(f) f.remove(); if(f2) f2.remove(); state.layoutEdit=false; return; }
-  layHeadBtns(page);
-  if(state.layoutEdit){ if(f) f.remove(); if(f2) f2.remove(); addSectionTiles(page); return; }   // v12.47: the header has Done editing and Reset layout
-  if(!f){ f=document.createElement('button'); f.id='layFab'; document.body.appendChild(f); }
-  if(!state.layoutEdit&&(page==='home'||page==='clients'||page==='client'||page==='team')){ if(f) f.remove(); if(f2) f2.remove(); return; }   // these pages use their settings button
-  f.className='btn '+(state.layoutEdit?'gold':'ghost')+' sm';
-  f.innerHTML=state.layoutEdit
-    ? '<span class="fab-ic">✓</span><span class="fab-lbl">Done — layout saved</span>'
-    : '<span class="fab-ic">⠿</span><span class="fab-lbl">Customize layout</span>';
-  f.title=state.layoutEdit?'Done — layout saved':'Customize layout';
-  f.onclick=()=>{ state.layoutEdit=!state.layoutEdit; render(); if(!state.layoutEdit) toast('Saved to your account — this layout follows your login on every device.'); };
-  if(state.layoutEdit){
-    if(!f2){ f2=document.createElement('div'); f2.id='layFab2'; document.body.appendChild(f2); }
-    f2.innerHTML=`<button class="btn ghost sm" title="Reset layout" onclick="layReset()"><span class="fab-ic">↺</span><span class="fab-lbl">Reset layout</span></button>`;
-  } else if(f2) f2.remove();
-  /* v10.1: Add section used to hide in the bottom corner, far from the sections it adds to.
-     It sits at the end of each column now, where the new section will actually appear. */
-  addSectionTiles(page);
+  if(f) f.remove(); if(f2) f2.remove();                                // v12.55: no floating buttons
+  if(!page||!el('app').classList.contains('on')){ state.layoutEdit=false; return; }
+  layHeadBtns(page); layGear(page);
+  addSectionTiles(page);                                             // v10.1: at the end of each column, where the new section appears
 }
 /* ── my own sections: notes, custom tables, quick links ── */
 function customSectionHtml(page,cs){
@@ -8054,7 +8066,7 @@ setTimeout(()=>['settingsHub','calControls','labelsForm',
   'calLookForm','dirIconForm','dirCatForm','safetySettings','noteCatsForm','manageTasksConfig','protoHub','protoForm',
   'catForm','homeForm','glyphPicker','staffColorForm','notifSettings','homeColorForm','calMetaForm','attnForm',
   'setTempLimit','orgSettings','accountSettings','calAddForm',
-  'gcalAddForm','gcalIdForm','gcalPicker','calAccessForm','clientColorForm','catPick'].forEach(mdWrap),0);   // v12.46: Back on these too
+  'gcalAddForm','gcalIdForm','gcalPicker','calAccessForm','clientColorForm','catPick','hmCustDraw'].forEach(mdWrap),0);   // v12.55: Back to Customize your home page   // v12.46: Back on these too
 function tlFit(D){                                                   // widen the day so nothing lands on the edge
   let lo=0, hi=1440;                                                 // the whole day — drag a shift anywhere in it
   const push=(a,b)=>{ if(isFinite(a)&&a<lo) lo=Math.floor(a/60)*60; if(isFinite(b)&&b>hi) hi=Math.ceil(b/60)*60; };
@@ -8776,7 +8788,12 @@ function hmCustDraw(){
         ${own?`<button type="button" class="hm-secdel" onclick="hmCustDelOwn('${esc(s.slice(3))}')">Remove</button>`:''}
         <span class="hm-mv"><button type="button" aria-label="Move ${esc(hmSecName(s))} up" ${i?'':'disabled'} onclick="hmCustMove('${sid}',-1)">${hmI('up',16)}</button><button type="button" aria-label="Move ${esc(hmSecName(s))} down" ${i<c.order.length-1?'':'disabled'} onclick="hmCustMove('${sid}',1)">${hmI('down',16)}</button></span></li>`; }).join('')}</ol>
       ${me?`<button type="button" class="btn ghost sm" onclick="hmCustAddOwn()">＋ Add your own section</button>`:''}
-      ${dir?`<p class="hm-cust-note" style="margin-top:14px">House colors, appointment types and attention icons are under <a href="#" onclick="event.preventDefault();HM.edit=null;closeAll();render();homeSettings()">Settings</a>.</p>`:''}
+      ${dir?`<h3 id="hmHouses">Houses <span>A house color shows on every shift and beside each person on the home page</span></h3>
+      <div class="v1255-gp">${HOMES.map(h=>gpRow(h,homeColor(h),homeIcon(h),`homeForm('${esc(h)}')`)).join('')||'<div class="empty">No houses yet.</div>'}</div>
+      <button type="button" class="btn ghost sm" onclick="homeForm(null)">\uff0b Add house</button>
+      <h3 id="hmAttn">Attention icons <span>Icons and colors for the items that need attention</span></h3>
+      <div class="v1255-gp">${ATTN_KINDS.map(([k,ic,l])=>gpRow(l,attnColor(k),attnIconKey(k),`attnForm('${k}')`)).join('')}</div>
+      <p class="hm-cust-note" style="margin-top:12px">Appointment types and calendar colors are in the Calendar page\u2019s settings (its gear).</p>`:''}
     </div>`,
     `<span class="hm-foot-l">${me&&c.own?`<button class="btn ghost" onclick="hmCustReset()">${c.agency?'Use the team default':'Back to the standard layout'}</button>`:''}
       ${!me&&c.agency?`<button class="btn ghost" onclick="hmCustDefReset()">Back to the standard layout</button>`:''}</span>
@@ -8889,7 +8906,7 @@ function viewClients(){
   <div class="page-h">
     <div><h1>${esc(navLbl('clients','Clients'))}${aiTag('clients')}</h1><div class="sub">${cl.length} people in service · click any column to sort</div>
       <div style="margin-top:8px">${tblFilter('clients','Filter clients…')}</div></div>
-    <div class="right">${(state.role==='director'&&state.layoutEdit)?`<button class="btn gold" onclick="pageEdit()" style="margin-right:6px">✓ Done editing</button>`:''}${state.role==='director'?`<button class="gear" title="Settings" onclick="pageSettings('clients')" style="margin-right:6px">${ico('settings',17)}</button>`:''}${state.role==='director'?`<button class="btn navy" onclick="openClientForm()">＋ Add client</button>`:''}</div>
+    <div class="right">${(state.role==='director'&&state.layoutEdit)?`<button class="btn gold" onclick="pageEdit()" style="margin-right:6px">✓ Done editing</button>`:''}${state.role==='director'?`<button class="btn navy" onclick="openClientForm()">＋ Add client</button>`:''}</div>
   </div>
   <section class="card">
     <div class="card-b flush">
@@ -8931,7 +8948,6 @@ function viewClient(id){
     </div>
     <div class="right">
       ${state.layoutEdit?`<button class="btn gold" onclick="pageEdit()">✓ Done editing</button>`:''}
-      ${state.role==='director'?`<button class="gear" title="Settings" onclick="pageSettings('client')">${ico('settings',17)}</button>`:''}
       <button class="btn ghost" onclick="openIncidentForm('${c.id}')">Report incident</button>
       <button class="btn navy" onclick="exportOne('${c.id}')">Export record</button>
       ${state.role==='director'?`<button class="btn danger" onclick="delClient('${c.id}')">Delete client</button>`:''}
@@ -10706,7 +10722,6 @@ function viewTasks(){
       ${/* v10.1: Configure sat on the page as its own button. It is one of the things the
             cog is for, so that is where it lives now. */''}
       ${(state.role==='director'&&state.layoutEdit)?`<button class="btn gold sm" onclick="pageEdit()" style="margin-right:6px">✓ Done editing</button>`:''}
-      ${state.role==='director'?`<button class="gear" title="Settings" onclick="pageSettings('tasks')" style="margin-right:6px">${ico('settings',17)}</button>`:''}
       <button class="btn navy" onclick="openAssign()">＋ ${state.role==='director'?'Assign task':'Add task'}</button></div>
   </div>
 
@@ -10734,7 +10749,7 @@ function viewTasks(){
 
   <div class="tabs" style="margin-bottom:12px">
     ${['',...TASK_CATS].map(cta=>`<button class="${(state.taskCat||'')===cta?'active':''}" onclick="state.taskCat='${cta}';render()">${cta||'All categories'}</button>`).join('')}
-    ${state.role==='director'?`<button type="button" class="v1254-ib" title="Edit categories" onclick="manageTaskCats()" style="margin-left:auto">${icPencil()}${icName('Edit categories')}</button>`:''}
+    ${state.role==='director'?`<button type="button" class="v1254-ib" title="Edit categories" onclick="manageTaskCats()" style="margin-left:auto">${icPencil()}${icName('Edit categories')}</button><button type="button" class="v1254-ib v1255-pal" title="Task colors" onclick="manageTasksConfig('due')">${ico('palette',16)}${icName('Task colors')}</button>`:''}
   </div>
   <div style="margin-bottom:12px">
     <input class="inp" style="max-width:320px" placeholder="Search tasks…" value="${esc(state.taskQ||'')}"
@@ -10937,8 +10952,7 @@ function viewTrainHub(){
     <div class="title-ic lilac">${ico('graduation-cap',20)}</div>
     <div class="title-copy"><h1>Training &amp; onboarding</h1><p>Courses, readiness guides and onboarding checklists — open one to see everything about it</p></div>
     ${state.role==='director'?`<div class="page-acts">
-      ${state.layoutEdit?`<button class="btn gold sm" onclick="pageEdit()">✓ Done editing</button>`:''}
-      <button class="gear" title="Settings" onclick="pageSettings('trainhub')">${ico('settings',17)}</button></div>`:''}
+      ${state.layoutEdit?`<button class="btn gold sm" onclick="pageEdit()">✓ Done editing</button>`:''}</div>`:''}
   </div>
   <section class="card">
     <div class="sec-head soft-lilac"><h2>Training library</h2><span class="hd-n">${TRAINING.filter(t=>!hid('course',t.id)).length}</span><p>courses with links, documents and notes</p>
@@ -11084,8 +11098,7 @@ function trainDetail(tid){
       <button class="btn ghost sm" onclick="courseRemind('${t.id}')">Remind outstanding</button>
       <button class="btn gold sm" data-keep="1" onclick="courseForm('${t.id}')">✎ Edit</button>
       <button class="btn ghost sm" data-keep="1" onclick="delCourse('${t.id}')">✕ Delete</button>
-      ${state.layoutEdit?`<button class="btn gold sm" onclick="pageEdit()">✓ Done editing</button>`:''}
-      <button class="gear" title="Settings" onclick="pageSettings('trainhub')">${ico('settings',17)}</button></div>`:''}
+      ${state.layoutEdit?`<button class="btn gold sm" onclick="pageEdit()">✓ Done editing</button>`:''}</div>`:''}
   </div>
   <div class="grid2">
     <section class="card">
@@ -11170,7 +11183,6 @@ function viewTeam(){
     <div><h1>${esc(navLbl('team','Staff'))}</h1><div class="sub">${visibleStaff().length} staff · training status and onboarding</div></div>
     <div class="right">
       ${(state.role==='director'&&state.layoutEdit)?`<button class="btn gold" onclick="pageEdit()">✓ Done editing</button>`:''}
-      ${state.role==='director'?`<button class="gear" title="Settings" onclick="pageSettings('team')" style="margin-right:6px">${ico('settings',17)}</button>`:''}
       ${state.role==='director'?`<button class="btn ghost" onclick="openShiftForm()">＋ Add shift</button>
       <button class="btn navy" onclick="openStaffForm()">＋ Add staff</button>`:''}</div>
   </div>
@@ -11397,7 +11409,6 @@ function viewStaffPage(){
       ${state.role==='director'?`<button class="btn ghost ed-only" onclick="openStaffForm('${sid}')">✎ Edit details</button>`:''}
       ${state.role==='director'?`<button class="btn ghost" onclick="accessForm('${sid}')">Client access</button>`:''}
       ${(state.role==='director'&&state.layoutEdit)?`<button class="btn gold" onclick="pageEdit()">✓ Done editing</button>`:''}
-      ${state.role==='director'?`<button class="gear" title="Settings" onclick="pageSettings('staffpage')">${ico('settings',17)}</button>`:''}
       <button class="btn navy" onclick="reminderForm('${sid}')">Send reminder</button></div></div>
   ${staffPageBody(sid)}`;
 }
@@ -13513,7 +13524,6 @@ function viewForms(){
     <div class="title-copy"><h1>Templates</h1><p>The blank forms the team works from — open one to fill it in, assign it or print it</p>${phoneNote()}</div>
     ${state.role==='director'?`<div class="page-acts">
       ${state.layoutEdit?`<button class="btn gold sm" onclick="pageEdit()">✓ Done editing</button>`:''}
-      <button class="gear" title="Settings" onclick="pageSettings('forms')">${ico('settings',17)}</button>
       <span class="tpl-head-acts"><button class="btn ghost" onclick="openTplEditor()" title="Build a form from scratch, block by block">＋ Create new template</button>
       <button class="btn navy" onclick="ovUploadStart()" title="Upload your own form. AI reads it and puts the fill-in boxes on top, and it stays exactly as it looks">${aiIc(15,'on-dark')} Upload a form</button></span></div>`:''}
   </div>
@@ -14978,7 +14988,6 @@ function viewSafety(){
       <div class="seg">${[['','This week'],['hist','History (3 months)']].map(([v,l])=>`<button class="${(state.safeRange||'')===v?'active':''}" onclick="state.safeRange='${v}';render()">${l}</button>`).join('')}</div>
       ${(state.role==='director'&&state.layoutEdit)?`<button class="btn gold sm" onclick="pageEdit()">✓ Done editing</button>`:''}
       ${state.role==='director'?`<button class="btn ghost sm" onclick="openInspTemplateForm()">＋ New log or inspection</button>`:''}
-      ${state.role==='director'?`<button class="gear" title="Settings" onclick="pageSettings('safety')">${ico('settings',17)}</button>`:''}
     </div>
   </div>
 
@@ -15231,7 +15240,6 @@ function viewTemplates(){
     <div><h1>Documents${aiTag('templates')}</h1><div class="sub">Your binders — completed and filed paperwork, organized the way licensing expects</div></div>
     <div class="right">
       ${(state.role==='director'&&state.layoutEdit)?`<button class="btn gold" onclick="pageEdit()">✓ Done editing</button>`:''}
-      ${state.role==='director'?`<button class="gear" title="Settings" onclick="pageSettings('templates')" style="margin-right:6px">${ico('settings',17)}</button>`:''}
       ${state.role==='director'?`<button class="btn ghost" onclick="binderForm()">＋ New binder</button>`:''}<button class="btn navy" onclick="libUpload('Agency','forms')">＋ Upload document</button></div>
   </div>
 
@@ -21162,9 +21170,10 @@ function openSettings(){
       <button class="btn ghost sm" onclick="closeAll();openCredentials()">🔑 ${realSession()?'Change password':(authReady()?'Sign-in credentials':'Set up sign-in')}</button>
       <div class="sec-note"><span>🔒</span><div><b>Auto sign-out</b>${IDLE_MIN?'You are signed out after '+IDLE_MIN+' minutes without activity on this account.':'Off for your account. Turn it on for shared workstations from the idle timer setting.'}</div></div>
     </div></section>
-    <section class="card"><div class="card-h"><h2>Notifications</h2><div class="sub">${state.role==='director'?'Reminders, alerts and the daily summary for the team':'The reminders and alerts that reach you'}</div></div><div class="card-b">
+    <section class="card"><div class="card-h"><h2>Notifications</h2><div class="sub">${state.role==='director'?'Reminders, alerts and the daily summary for the team: who is told, and how':'The reminders and alerts that reach you'}</div></div><div class="card-b">
+      ${state.role==='director'?`<div class="tiny muted" style="margin-bottom:10px">${[NOTIF_REMIND.appt.on?'Appointments '+NOTIF_REMIND.appt.lead+'h ahead':'',NOTIF_REMIND.task.on?'new tasks':'',NOTIF_REMIND.msg.on?'messages waiting':'',NOTIF_REMIND.dlog.on?'daily logs':''].filter(Boolean).join(' \u00b7 ')||'No reminders on'}
+        \u00b7 ${NOTIF_DIGEST.freq==='off'?'no summary email':(NOTIF_DIGEST.freq==='weekly'?'weekly':'daily')+' summary at '+hm12(String(NOTIF_DIGEST.hour).padStart(2,'0')+':00')}</div>`:''}
       <button class="btn ghost sm" onclick="closeAll();${state.role==='director'?"notifSettings('rem')":'notifMine()'}">\u2699 ${state.role==='director'?'Notification settings':'What reaches me'}</button>
-      ${realSession()?'':`<button class="btn ghost sm" onclick="closeAll();openCredentials()">🔑 ${authReady()?'Sign-in credentials':'Set up sign-in'}</button>`}
       ${(!realSession()||(state.role==='director'&&isAgencyOwner()))?'<button class="btn ghost sm" onclick="restartOnboarding()">↻ Run setup again</button>':''}
     </div></section>
     ${state.role==='director'&&realSession()?`
@@ -21189,12 +21198,6 @@ function openSettings(){
       </div>
     </div></section>`:''}
     ${state.role==='director'?`
-    <section class="card"><div class="card-h"><h2>Notification settings</h2><div class="sub">Reminders, alerts and the daily summary: who is told, and how</div>
-      <div class="right"><button class="btn navy sm" onclick="closeAll();notifSettings('rem')">Open</button></div></div><div class="card-b">
-      <div class="tiny muted">${[NOTIF_REMIND.appt.on?'Appointments '+NOTIF_REMIND.appt.lead+'h ahead':'',NOTIF_REMIND.task.on?'new tasks':'',NOTIF_REMIND.msg.on?'messages waiting':'',NOTIF_REMIND.dlog.on?'daily logs':''].filter(Boolean).join(' \u00b7 ')||'No reminders on'}
-        \u00b7 ${NOTIF_DIGEST.freq==='off'?'no summary email':(NOTIF_DIGEST.freq==='weekly'?'weekly':'daily')+' summary at '+hm12(String(NOTIF_DIGEST.hour).padStart(2,'0')+':00')}</div>
-    </div></section>`:''}
-    ${state.role==='director'?`
     <section class="card"><div class="card-h"><h2>Lists</h2><div class="sub">Houses and task categories — rename or remove</div></div><div class="card-b">
       <div style="display:flex;gap:8px;flex-wrap:wrap">
         <button class="btn ghost sm" onclick="closeAll();manageHouses()">Manage houses</button>
@@ -21204,8 +21207,7 @@ function openSettings(){
       <button class="btn ghost sm" onclick="openDemoView()">⤢ Open the demo dashboard with sample data</button>
       <div class="tiny muted" style="margin-top:8px">Opens in a new tab, clearly marked as test data. Your real workspace is untouched — nothing done in the demo is saved.</div>
     </div></section>
-    <section class="card"><div class="card-h"><h2>Colors</h2><div class="sub">Home colors on shifts; a color per kind of item that needs attention</div><div class="right"><button class="btn ghost sm" onclick="homeColorForm()">🏠 Homes</button><button class="btn ghost sm" onclick="attnColorForm()">⚠ Attention</button></div></div></section>
-    <section class="card"><div class="card-h"><h2>Names</h2><div class="sub">Rename menus and binders to match what your team says — "Alta binder", "House log", anything</div><div class="right"><button class="btn ghost sm" onclick="labelsForm()">✎ Rename</button></div></div></section>
+    <section class="card"><div class="card-h"><h2>Dashboard page names</h2><div class="sub">Call the pages in the menu what your team calls them: "House log", anything</div><div class="right"><button class="btn ghost sm" onclick="labelsForm()">✎ Rename pages</button></div></div></section>
     <section class="card"><div class="card-h"><h2>Certification reminders</h2><div class="sub">${certWindow()} days ahead · ${CERT_REMIND.who==='both'?'staff member and director':CERT_REMIND.who==='staff'?'staff member only':'director only'}</div><div class="right"><button class="btn ghost sm" onclick="certRemindForm()">✎ Edit</button></div></div></section>`:''}
     <section class="card"><div class="card-h"><h2>Session</h2><div class="sub">Sign out automatically after a period of inactivity — your setting only, teammates keep theirs</div></div><div class="card-b">
       <select class="inp" style="max-width:240px" onchange="setIdle(this.value)">
@@ -21403,7 +21405,7 @@ function saveTplAssign(tid){
    The director sets their own email + password — either on the welcome screen or later
    from Account settings. Real Supabase Auth when the project is configured;
    a clearly-labelled local credential otherwise so the pilot still works. */
-const APP_VERSION='v12.54 beta';                                     // v12.22: the one build label, on the sign-in screen and in the sidebar
+const APP_VERSION='v12.55 beta';                                     // v12.22: the one build label, on the sign-in screen and in the sidebar
 try{ const vs=document.getElementById('verStamp'); if(vs) vs.textContent=APP_VERSION; }catch(e){}
 let AUTH={ email:'', session:null, mode:'none' };   // mode: supabase | local | none
 /* ── v9.28: per-user layer ─────────────────────────────────────────────
@@ -22273,7 +22275,7 @@ function homeForm(h){
     name:isNew?'':h, color:isNew?PICK_COLORS[(HOMES.length)%PICK_COLORS.length]:homeColor(h), icon:isNew?'house':homeIcon(h),
     note:'The color paints every shift at this house on the calendar and the floor view.',
     saveLabel:isNew?'Add house':'Save',
-    onDelete:isNew?null:()=>{ closeAll(); dsHomeDel(h); },
+    onDelete:isNew?null:()=>{ const back=MD_STACK.length&&MD_STACK[MD_STACK.length-1].name==='hmCustDraw'; closeAll(); dsHomeDel(h,back); },
     onSave:g=>{
       const n=g.name;
       if(isNew){ if(HOMES.includes(n)) return toast('There is already a house called '+n+'.'); HOMES.push(n); }
@@ -22285,7 +22287,7 @@ function homeForm(h){
       HOME_COLORS[n]=g.color; HOME_ICONS[n]=g.icon;
       homesSave(); homeColorsSave(); homeIconsSave();
       logAudit(isNew?'Added house':'Edited house',n);
-      closeAll(); render(); toast(isNew?'House added.':'House saved.');
+      if(!mdReturn()) closeAll(); render(); toast(isNew?'House added.':'House saved.');   // v12.55: back to where it was opened
     }
   });
 }
@@ -22994,15 +22996,15 @@ function attnForm(k){
     color:attnColor(k), icon:attnIconKey(k),
     note:'Used on the home page wherever this kind of item needs someone\u2019s attention.',
     onSave:g=>{ ATTN_ICONS[k]=g.icon; ATTN_COLORS[k]=g.color; attnIconsSave(); attnColorsSave();
-      logAudit('Edited attention icon',d[2]); closeAll(); render(); toast('Saved.'); }
+      logAudit('Edited attention icon',d[2]); if(!mdReturn()) closeAll(); render(); toast('Saved.'); }
   });
 }
 function attnIconsSave(){ sbUpsert('np_demo_program',{key:'attnicons',value:{map:ATTN_ICONS},updated_by:auditActor()}); }
 function dsHomeAdd(){ const n=prompt('Name the house:'); if(!n||!n.trim()) return; HOMES.push(n.trim()); homesSave(); displaySettings('homes'); }
-function dsHomeDel(h){                                               // v12.22: asks first, and says what happens to the people in it
+function dsHomeDel(h,back){                                               // v12.22: asks first, and says what happens to the people in it
   const n=CLIENTS.filter(c=>c.home===h&&!hid('client',c.id)).length+STAFF.filter(x=>x.home===h&&!hid('staff',x.id)).length;
   askDelete('Remove '+esc(h)+'?',n?` ${n} ${n===1?'person still has':'people still have'} ${esc(h)} as their house. They keep it until you change it on their record.`:' Nobody has it as their house.',()=>{
-    HOMES=HOMES.filter(x=>x!==h); delete HOME_COLORS[h]; homesSave(); homeColorsSave(); logAudit('Removed house',h); displaySettings('homes'); },'Remove house');
+    HOMES=HOMES.filter(x=>x!==h); delete HOME_COLORS[h]; homesSave(); homeColorsSave(); logAudit('Removed house',h); if(back&&HM.edit) hmCustDraw(); else displaySettings('homes'); },'Remove house');
 }
 function dsCatDel(k){ delete APPT_CATS[k]; catSave(); displaySettings('cats'); }
 function dsApply(t){
@@ -25272,8 +25274,8 @@ function cxPage(p){
         :gcalChecking()?`<button class="btn ghost sm" disabled title="Looking for a Google Calendar connection you made earlier">Checking Google Calendar…</button>`   /* v12.40 */
         :`<button class="btn gold sm" onclick="gcalConnect()">${GCAL.loading?'Connecting…':'Connect Google Calendar'}</button>`):''}
       ${seg}
-      <button class="gear" title="Settings — calendars, categories, colors and names" onclick="calendarSettings()">${ico('settings',17)}</button>
       ${cxAddBtn(p,'')}
+      <button type="button" class="gear v1255-gear" title="Calendar settings" aria-label="Calendar settings" onclick="calendarSettings()">${ico('settings',17)}</button>
     </div>
   </div>`:`
   <div class="page-hd">
@@ -25282,7 +25284,6 @@ function cxPage(p){
     ${!fam?`<div class="page-acts">
       ${state.layoutEdit?`<button class="btn gold sm" onclick="pageEdit()">✓ Done editing</button>`:''}
       ${seg}
-      ${state.role==='director'?`<button class="gear" title="Settings" onclick="pageSettings('acct')">${ico('settings',17)}</button>`:''}
       ${cxAddBtn(p,'')}</div>`:''}
   </div>`;
   if(p==='acct'&&fam) return head;
