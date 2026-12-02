@@ -85,3 +85,13 @@ scored post. `compose_p11.py` uses `rec-p11` and `wav-v11`: the v10 lines plus a
 one of three takes in the same voice, trimmed 0.08 s and resampled to 24 kHz mono as `wav-v11/02.wav`). Line 2 gets two
 subtitle cues, split where the take pauses.
 
+## Pipeline v12 (Dec 2)
+`pipeline8/record-p12.cjs`: no pointer on the left rail (`railGo` changes page through the dashboard's own `nwGo`, a
+cut), and Content Transformation picks one of the organic brief's insights (Use on "Decisions, not headcount"), clicks
+Write it from this, opens Drafts while the request shows as Writing, and opens the draft when it lands. The writing
+workflow is a stand-in: the recorder catches the request id on the `e3-content-run` call, marks the request done and
+puts a made-up draft in the store; the page finds it on its own 5-second poll. `compose_p12.py` uses `rec-p12` and
+`wav-v12` (the v11 lines plus a new line 1 naming marketing campaigns, `voice12/line01-take.mp3`, trimmed 0.08 s and
+resampled to 24 kHz mono), cuts instead of rail moves, and a soft highlight (`hl(..., soft=True)`) on the draft's post
+for about 2 s. Needs dashboard v169 (a draft from the picks named after the first pick).
+
