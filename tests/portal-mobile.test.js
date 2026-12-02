@@ -452,7 +452,8 @@ const SCREENS = [
   { id: 'win:settings', roles: DSF, open: ev(() => openSettings()), core: true },
   { id: 'win:pagesettings', roles: D, open: ev(() => { go('calendar'); settingsHub('display', 'calendar'); }) },
   { id: 'win:pagesettings:cal', roles: DS, open: ev(() => { go('calendar'); settingsHub('cal', 'calendar'); }) },
-  { id: 'win:pagesettings:edit', roles: D, open: ev(() => { go('tasks'); settingsHub('edit', 'tasks'); }) },
+  { id: 'win:calsettings:look', roles: D, open: ev(() => { go('calendar'); settingsHub('cal', 'calendar', 'look'); }) },   // v12.55: the Editing tool tab went; Colors and text is in Calendar settings
+  { id: 'win:homecust', roles: D, open: ev(() => { go('home'); hmCustomize(); }) },
   { id: 'win:notifsettings', roles: D, open: ev(() => notifSettings()), core: true },
   { id: 'win:labels', roles: D, open: ev(() => labelsForm()) },
   { id: 'win:access', roles: D, open: ev(() => { openStaffPage(visibleStaff()[0].id); accessForm(visibleStaff()[0].id); }) },
@@ -485,7 +486,7 @@ const KNOWN = [
     test: (f) => /btn/.test(f.el) && !/cal-day|cx-wev|md-f|mdFoot/.test(f.el) && /^(page|edit):/.test(f.screen) },
   { id: 'headact', sev: 'major', kinds: ['wide', 'past'], label: 'above 900 px the Fire drill / Water temperature log toolbar (Select all … Close) wraps under its title instead of running out of its card and making the whole page scroll sideways',
     test: (f) => f.size === '1024x768' && (f.kind === 'wide' || /head-act/.test(f.el)) },
-  { id: 'askfab', sev: 'major', kinds: ['covered'], label: 'with Ask Spectrum open, the Customize layout button never sits on its input (Tasks, Safety log, Accountability, Training, Documents, Templates, a staff page)',
+  { id: 'askfab', sev: 'major', kinds: ['covered'], label: 'with Ask Spectrum open, the Customize layout button (a header gear since v12.55) never sits on its input (Tasks, Safety log, Accountability, Training, Documents, Templates, a staff page)',
     test: (f) => /askInput/.test(f.el) && /layFab/.test(f.by) },
   { id: 'gcalcheck', sev: 'major', kinds: ['bigCheck', 'covered'], label: 'tick boxes in windows keep their size up to 900 px wide ("Also send to Google Calendar" in Add appointment / event / meeting, "Make this editable in-app" in Upload a document), so the words beside them read normally',
     test: (f) => /apGcal|libEditable|np_/.test(f.el) || (f.kind === 'covered' && /checkrow/.test(f.el) && /Google Calendar/.test(f.el)) },

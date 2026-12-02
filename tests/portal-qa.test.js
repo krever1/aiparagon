@@ -6,7 +6,7 @@
 // first row; a printed word read unsurely is not taken for writing; clearing above a cell's line leaves the letters
 // of the row above. A photo of a sheet cut off by the frame keeps its shape; a see-through PNG is a white page. A
 // name says the kind of box by whole words ("Confirmation number" is no signature). A saved template keeps its
-// language. The top bar fits from 901 px wide, the Customize layout button sits clear of the sidebar and goes away
+// language. The top bar fits from 901 px wide, the Customize layout gear sits clear of the sidebar and goes away
 // under an open window, Copy the address says whether it worked, and a library row with no file ending shows its
 // link's file type. Reader data (eng, spa, rus, tgl, chi_sim, kor) is served from tests/.cache. Demo view, so
 // nothing is saved. See tests/README.md.
@@ -323,15 +323,16 @@ function photoGen() {
   {
     const { ctx, page } = await open();
     await page.evaluate(() => go('tasks')); await page.waitForTimeout(300);
-    const r = await page.evaluate(() => { const f = el('layFab'), s = el('sidebar').getBoundingClientRect(); const b = f.getBoundingClientRect();
-      const hit = document.elementFromPoint(b.left + 2, b.top + b.height / 2); return { sb: Math.round(s.right), fab: Math.round(b.left), own: hit === f || f.contains(hit) }; });
-    check('Customize layout sits clear of the sidebar', r.fab >= r.sb + 8 && r.own, JSON.stringify(r));
+    // v12.55: Customize layout is a gear at the top right of the page header (it used to float at the bottom left)
+    const r = await page.evaluate(() => { const f = el('layGear'), s = el('sidebar').getBoundingClientRect(); const b = f.getBoundingClientRect();
+      const hit = document.elementFromPoint(b.left + b.width / 2, b.top + b.height / 2); return { sb: Math.round(s.right), fab: Math.round(b.left), own: hit === f || f.contains(hit), floating: !!el('layFab') }; });
+    check('Customize layout (the header gear) sits clear of the sidebar and nothing floats', r.fab >= r.sb + 8 && r.own && !r.floating, JSON.stringify(r));
     await page.click('#view button:has-text("Edit categories")'); await page.waitForTimeout(400);
-    const u = await page.evaluate(() => { const f = el('layFab'), b = f.getBoundingClientRect(); const hit = document.elementFromPoint(b.left + b.width / 2, b.top + b.height / 2);
-      return { vis: getComputedStyle(f).visibility, under: !(hit === f || f.contains(hit)) }; });
-    check('and it goes away while a window is open over the page (it cannot be clicked through)', u.vis === 'hidden' && u.under, JSON.stringify(u));
+    const u = await page.evaluate(() => { const f = el('layGear'), b = f.getBoundingClientRect(); const hit = document.elementFromPoint(b.left + b.width / 2, b.top + b.height / 2);
+      return { under: !(hit === f || f.contains(hit)) }; });
+    check('and a window open over the page covers it (it cannot be clicked through)', u.under, JSON.stringify(u));
     await page.evaluate(() => closeAll()); await page.waitForTimeout(300);
-    check('and comes back when the window closes', await page.evaluate(() => getComputedStyle(el('layFab')).visibility === 'visible'));
+    check('and it is clickable again when the window closes', await page.evaluate(() => { const f = el('layGear'), b = f.getBoundingClientRect(); const hit = document.elementFromPoint(b.left + b.width / 2, b.top + b.height / 2); return hit === f || f.contains(hit); }));
 
     // Copy the address: the browser refuses (no permission here), then allows it
     const to = await page.evaluate(() => { supportCompose(); return (el('modal').textContent.match(/[\w.+-]+@[\w.-]+\.\w+/) || [''])[0]; });

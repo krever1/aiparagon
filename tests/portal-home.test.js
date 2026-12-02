@@ -194,8 +194,8 @@ const at = (hm) => new Date(DAY + 'T' + hm + ':00');
     await page.evaluate(() => pageEditStart());
     check('customize: Edit this page on the home page opens Customize', (await modalOn(page)) === 'Customize your home page' && !(await page.evaluate(() => state.layoutEdit)));
     await shut(page);
-    await page.evaluate(() => settingsHub('edit', 'home'));
-    check('customize: the settings window offers Customize your home page', await page.evaluate(() => /Customize your home page/.test(el('mdBody').textContent)));
+    await page.evaluate(() => settingsHub('edit', 'home'));   // v12.55: no Editing tool tab; the old way in opens Customize itself
+    check('customize: the old settings way in opens Customize your home page', (await modalOn(page)) === 'Customize your home page');
     await shut(page);
     // the tour skips what someone hid
     await page.evaluate(() => { HM.edit = Object.assign(hmDraft(hmCfg(true)), { hidden: ['attention', 'ask'] }); hmCustSave(); tourStart(); });
