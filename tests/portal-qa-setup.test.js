@@ -343,11 +343,14 @@ const STOP = +(process.env.QA_STOP || 99);                        // development
     await card(page, 'Lists').locator('button:has-text("Manage task categories")').click(); await settle(page, 300);
     await page.fill('#lmNew', 'Meds'); await btn(page, '#modal', 'Add').click(); await settle(page, 300);
     await page.evaluate(() => closeAll());
-    // attention colours
-    await settings(page);
-    await card(page, 'Colors').locator('button:has-text("Attention")').click(); await settle(page, 300);
-    await page.evaluate(() => { const i = el('ac_incident'); i.value = '#123456'; i.dispatchEvent(new Event('input', { bubbles: true })); });
-    await btn(page, '#modal', 'Save colors').click(); await settle(page, 600);
+    // attention colours (v12.55: Home > Customize your home page > Attention icons)
+    await go(page, 'home');
+    await page.evaluate(() => closeAll()); await page.locator('#view .hm-btn.icon[aria-label="Customize your home page"]').click(); await settle(page, 300);
+    await page.locator('#modal #hmAttn + .v1255-gp .gp-row:has-text("Incidents")').click(); await settle(page, 300);
+    await page.evaluate(() => gpSet('color', '#123456')); await settle(page, 100);
+    await page.locator('#mdFoot button:has-text("Save")').last().click(); await settle(page, 600);
+    check('an attention icon saved from Customize your home page comes back there', /Customize your home page/.test(await modal(page)), await modal(page));
+    await page.evaluate(() => { HM.edit = null; closeAll(); render(); });
     await page.waitForTimeout(1500);
     await go(page, 'profile');
     const about = await page.evaluate(() => [...document.querySelectorAll('#view tr')].map((r) => r.innerText.replace(/\s+/g, ' ').trim()).filter((t) => /^(Phone|Permission|Role|Sign-in email)/.test(t)));
@@ -361,16 +364,16 @@ const STOP = +(process.env.QA_STOP || 99);                        // development
     check('after a reload: Notification settings kept (appointments 48 h ahead, message nudges off, a weekly summary)', +a.remind.appt.lead === 48 && a.remind.msg.on === false && a.dig === 'weekly', JSON.stringify([a.remind.appt, a.remind.msg, a.dig]));
     check('after a reload: the renamed menu and binder, the new house, appointment type, calendar, task category and attention colour', a.labels.clients === 'People we support' && a.folder === 'Alta binder' && a.homes.includes('Pine House') && a.cats.includes('Hydrotherapy') && a.cals.includes('Day program') && a.tcats.includes('Meds') && a.attn === '#123456', JSON.stringify([a.labels, a.folder, a.homes, a.cats, a.cals, a.tcats, a.attn]));
     check('Preferences > Time format 24-hour is saved but changes nothing: times still read 1:30 PM (Theme and Language are the same)', a.prefs !== '24-hour' || a.hm === '13:30', a.prefs + ' -> ' + a.hm);
-    // un-renaming: a blank field gives the standard name back
+    // un-renaming: a blank field gives the standard name back (v12.55: page names only; binders are renamed on their pages)
     await settings(page);
-    await card(page, 'Names').locator('button:has-text("Rename")').click(); await settle(page, 300);
-    const bv = await page.evaluate(() => ({ v: document.querySelector('#modal input[data-bnd="Agency"]').value, ph: document.querySelector('#modal input[data-bnd="Agency"]').placeholder, note: el('mdBody').innerText }));
-    await page.fill('#modal input[data-lbl="clients"]', ''); await page.fill('#modal input[data-bnd="Agency"]', '');
+    await card(page, 'Dashboard page names').locator('button:has-text("Rename pages")').click(); await settle(page, 300);
+    const bv = await page.evaluate(() => document.querySelectorAll('#modal input[data-bnd]').length);
+    await page.fill('#modal input[data-lbl="clients"]', '');
     await btn(page, '#modal', 'Save names').click(); await settle(page, 1200);
     await reload(page);
     const un = await page.evaluate(() => ({ lbl: LABELS.clients || '', folder: FOLDER_NAMES.Agency, nav: [...document.querySelectorAll('#nav .nav-item')].map((b) => [...b.childNodes].filter((x) => x.nodeType === 3).map((x) => x.textContent).join('').trim()) }));
-    check('Names: a blank menu field gives the standard name back (Clients)', !un.lbl && un.nav.includes('Clients'), JSON.stringify(un));
-    check('Names: a blank binder field gives the standard name back ("Leave a field blank to keep the standard name"), but the binder stays "Alta binder"', un.folder === 'Agency binder', un.folder + ' (field held ' + JSON.stringify(bv.v) + ', placeholder ' + bv.ph + ')');
+    check('Dashboard page names: a blank field gives the standard name back (Clients)', !un.lbl && un.nav.includes('Clients'), JSON.stringify(un));
+    check('Dashboard page names has no binder fields, and saving it leaves the binder as "Alta binder"', !bv && un.folder === 'Alta binder', un.folder + ' (binder fields: ' + bv + ')');
     // time zone (Settings > Profile > Change): saved, then put back to automatic
     await settings(page);
     await card(page, 'Profile').locator('button:has-text("Change")').click(); await settle(page, 300);
