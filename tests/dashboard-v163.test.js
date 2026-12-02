@@ -197,7 +197,7 @@ const GOLD = 'rgb(207, 176, 117)', ON = 'rgb(241, 223, 185)', RING = 'rgb(224, 1
     check('Catalyst opens a flyout: a button with aria-expanded and aria-controls', aria.join() === 'BUTTON,true,v163Fly' && f && f.shown, JSON.stringify(aria));
     check('to the right of the rail, on top of the page', f.left >= f.side && f.left - f.side <= 12 && f.onTop, JSON.stringify(f));
     check('its name and line, then its pages as links, Calls marked as the page you are on', f.head.join('|') === 'Catalyst|Clients, contacts & calls' &&
-      f.links.join() === 'Overview|/dashboard/engine-1,Lead pipeline|/dashboard/lead-pipeline,HubSpot contacts|/dashboard/hubspot,Calls|/dashboard/calls|current', JSON.stringify(f.links));
+      f.links.join() === 'Overview|/dashboard/engine-1,Lead pipeline|/dashboard/lead-pipeline,HubSpot contacts|/dashboard/hubspot,Calls|/dashboard/calls|current,Client files|/dashboard/client-files'/* v166 */, JSON.stringify(f.links));
     check('no tooltip while its flyout is open', (await tip(page)) === null);
     await page.hover('#nwNav [data-prod="atlas"]'); await page.waitForTimeout(150);
     check('nor on another icon, over the open flyout', (await tip(page)) === null && !!(await fly(page)));
@@ -254,7 +254,7 @@ const GOLD = 'rgb(207, 176, 117)', ON = 'rgb(241, 223, 185)', RING = 'rgb(224, 1
     await page.keyboard.press('ArrowLeft'); await page.waitForTimeout(200);
     check('ArrowRight opens Catalyst at its first page, ArrowLeft closes it back to the icon', r1 === 'e1overview' && (await focused(page)) === 'cat' && (await expanded(page, 'cat')) === 'false', r1);
     await page.keyboard.press('Enter'); await page.waitForTimeout(150);
-    for (let i = 0; i < 5; i++) await page.keyboard.press('Tab');
+    for (let i = 0; i < 6; i++) await page.keyboard.press('Tab');   // v166: Catalyst has five pages
     check('Tab past its last link goes on to the next icon (Canvas) and closes the flyout', (await focused(page)) === 'canvas' && (await fly(page)) === null && (await expanded(page, 'cat')) === 'false', await focused(page));
     const tt = await tip(page);
     check('and Canvas\'s tooltip shows', !!tt && /^Canvas/.test(tt.text), JSON.stringify(tt));
@@ -323,7 +323,7 @@ const GOLD = 'rgb(207, 176, 117)', ON = 'rgb(241, 223, 185)', RING = 'rgb(224, 1
     check('collapse: the same rail, kept in this browser', b.col && b.rail === 9 && b.w <= 72 && b.mainLeft === b.w && saved === '1' && !b.sideways, JSON.stringify([b, saved]));
     await page.click('#nwNav [data-prod="cat"]'); await page.waitForTimeout(250);
     const f = await fly(page);
-    check('its flyouts work there too', f && f.shown && f.links.length === 4 && f.left >= f.side, JSON.stringify(f));
+    check('its flyouts work there too', f && f.shown && f.links.length === 5 && f.left >= f.side, JSON.stringify(f));
     await page.keyboard.press('Escape');
     await page.reload({ waitUntil: 'load' }); await H.settled(page, 'app'); await page.waitForTimeout(2500);
     const c = await state(page);
