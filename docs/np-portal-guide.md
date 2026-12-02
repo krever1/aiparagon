@@ -352,7 +352,7 @@ Click your name at the bottom of the sidebar for your **profile**: credentials (
 
 - **Profile**: name, sign-in email, role, time zone (Change).
 - **Security**: Change password.
-- **Notifications**: for directors, a line summing up the reminders and the daily summary, then **Notification settings**; for staff, **What reaches me**. "Run setup again" for the director who set up the team.
+- **Notifications** (Reminders, alerts and the daily summary for the team): for directors, a line summing up the reminders and the daily summary, then **Notification settings**; for staff, **What reaches me**. "Run setup again" for the director who set up the team.
 - **Team access** (director): everyone who can sign in, Remove for staff, **Invite a director**.
 - **Demo vs. Development** (director).
 - **Workspace data** (director): "Restore sample data", "Erase all data (clean slate)". Erasing is permanent for everyone.
