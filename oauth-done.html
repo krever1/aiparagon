@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Connecting · AI Paragon</title>
+<style>
+:root{--bg:#f6f4ef;--card:#fff;--ink:#172c3c;--ink2:#4a5866;--line:#e4e0d6;--good:#397661;--bad:#a25747;--gold:#cfb075;color-scheme:light}
+@media (prefers-color-scheme:dark){:root{--bg:#0f1a24;--card:#172633;--ink:#eef2f5;--ink2:#b4c0ca;--line:#2a3b4a;--good:#7fcaa9;--bad:#eaa08f;color-scheme:dark}}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;display:grid;place-items:center;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif;padding:16px}
+main{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:28px 26px;max-width:420px;width:100%;text-align:center}
+.mark{width:44px;height:44px;border-radius:50%;display:grid;place-items:center;margin:0 auto 12px;font:700 22px/1 system-ui;color:#fff;background:var(--ink2)}
+.ok .mark{background:var(--good)}.no .mark{background:var(--bad)}
+h1{font-size:20px;margin:0 0 6px}
+p{margin:0 0 14px;color:var(--ink2)}
+a,button{font:600 15px system-ui;color:var(--ink);background:none;border:1px solid var(--line);border-radius:9px;padding:9px 16px;cursor:pointer;text-decoration:none;display:inline-block}
+a:focus-visible,button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+</style>
+</head>
+<body>
+<main id="box"><div class="mark" id="mk" aria-hidden="true">…</div><h1 id="t">Connecting…</h1><p id="m"></p><div id="act"></div></main>
+<script>
+/* Where Asana's (or another app's) sign-in comes back to, through n8n (Integrations · Asana Connect). It says how it
+   went, tells the dashboard window that opened it (postMessage: only the app's name and ok or the error code, nothing
+   secret), and closes; in the same tab it goes back to the dashboard page it came from. Only AI Paragon addresses. */
+(function () {
+  var q = new URLSearchParams(location.search);
+  var prov = String(q.get('provider') || '').replace(/[^a-z]/g, '').slice(0, 20);
+  var ok = q.get('ok') === '1';
+  var err = String(q.get('error') || '').replace(/[^a-z_]/g, '').slice(0, 40);
+  var why = String(q.get('why') || '').replace(/[^a-z_0-9]/g, '').slice(0, 40);
+  var mode = q.get('mode') === 'tab' ? 'tab' : 'popup';
+  var back = String(q.get('back') || '');
+  var BACK = /^(https:\/\/(aiparagon|aiparagon-dashboard)(-[a-z0-9-]+-kaesers-projects)?\.vercel\.app|http:\/\/(localhost|127\.0\.0\.1):\d{2,5})(\/[^\s#]*)?$/;
+  var name = { asana: 'Asana', notion: 'Notion' }[prov] || 'The app';
+  var MSG = {
+    denied: 'You chose not to connect ' + name + '. Nothing was changed.',
+    expired: 'That sign-in took too long or was already used. Go back to the dashboard and click Connect again.',
+    not_set_up: 'Connect with ' + name + ' isn’t set up yet.'
+  };
+  var box = document.getElementById('box'), t = document.getElementById('t'), m = document.getElementById('m'), act = document.getElementById('act'), mk = document.getElementById('mk');
+  box.className = ok ? 'ok' : 'no';
+  mk.textContent = ok ? '✓' : '!';
+  t.textContent = ok ? name + ' is connected' : name + ' didn’t connect';
+  m.textContent = ok ? 'You can go back to the dashboard.' : (MSG[err] || name + ' didn’t finish connecting' + (why ? ' (' + why.replace(/_/g, ' ') + ')' : '') + '. Go back and try again.');
+  document.title = (ok ? name + ' connected' : name + ' didn’t connect') + ' · AI Paragon';
+  var data = { type: 'ap-oauth', provider: prov, ok: ok, error: err, why: why };
+  var told = false;
+  try { if (window.opener && !window.opener.closed) { window.opener.postMessage(data, '*'); told = true; } } catch (e) {}
+  if (mode === 'tab' && BACK.test(back)) {
+    var u = new URL(back);
+    u.searchParams.set('ap_oauth', prov); if (ok) u.searchParams.set('ok', '1'); else u.searchParams.set('error', err || 'failed');
+    location.replace(u.toString());
+    return;
+  }
+  if (told) {
+    m.textContent += ' This window closes by itself.';
+    setTimeout(function () { try { window.close(); } catch (e) {} }, ok ? 900 : 4000);
+  }
+  var b = document.createElement('button'); b.type = 'button'; b.textContent = 'Close this window';
+  b.onclick = function () { try { window.close(); } catch (e) {} };
+  act.appendChild(b);
+  if (!told && BACK.test(back)) { var a = document.createElement('a'); a.href = back; a.textContent = 'Back to the dashboard'; a.style.marginLeft = '8px'; act.appendChild(a); }
+})();
+</script>
+</body>
+</html>
