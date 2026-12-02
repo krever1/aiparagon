@@ -62059,6 +62059,13 @@ NW_PAGES['home.clientfiles']=function(m,again){
 .v167-go:disabled{opacity:.8;cursor:progress}
 .v167-go:focus-visible{outline:3px solid #cfb075;outline-offset:2px}
 .v167-go svg{width:20px;height:20px;flex:none}
+.ap-int-card>.meta.v167-two{white-space:normal;overflow:visible}
+.ap-int-card .meta .v167-line{display:flex;gap:8px;align-items:baseline;min-width:0}
+.ap-int-card .meta .v167-line+.v167-line{margin-top:4px}
+.ap-int-card .meta .v167-line b{flex:none;min-width:44px;font-weight:600;color:var(--rd-ink,#172c3c)}
+.ap-int-card .meta .v167-line span{min-width:0;overflow-wrap:anywhere}
+.v167-teamnote .v167-own{background:none;border:0;padding:0;color:inherit;font:inherit;font-weight:600;text-decoration:underline;cursor:pointer}
+.v167-teamnote .v167-own:focus-visible{outline:3px solid #cfb075;outline-offset:2px}
 .v167-how{margin:0;font:400 13.5px/1.5 var(--nw-body);color:var(--nw-ink-3,#5b6170);max-width:60ch}
 .v167-cancel{border:0;background:none;padding:0;margin-left:6px;color:var(--nw-ink,#1b2333);text-decoration:underline;font:inherit;cursor:pointer}
 .v167-pat{margin-top:4px;border-top:1px solid var(--nw-line,#e5e7eb);padding-top:10px}
@@ -62192,16 +62199,59 @@ async function v167Check(){
     else toast(V167_ERR[ret.error]||'Asana didn’t finish connecting. Try Connect with Asana again.');}
   return r;
 };})();
-/* Integrations: who is connected, and Disconnect ends this teammate's Asana login for every computer */
+/* Integrations: the Asana card shows both ways in, yours and the team's. Yours can be connected even while the team's
+   works (it sends as you), and ended here; the team's login lives in n8n. Fathom gets Disconnect on its card too. */
 (function(){const _ri=apRenderIntegrations;apRenderIntegrations=async function(){
   try{await v167Ensure();}catch(e){}
   const r=await _ri.apply(this,arguments);
-  try{const c=document.querySelector('.ap-int-card[data-k="asana"]');const m=c&&c.querySelector('.meta');
-    if(m){if(V167.conn&&!v167Pat()&&/^Connected in this browser as /.test(m.textContent))m.textContent=m.textContent.replace(/^Connected in this browser as /,'Connected as ')+' · your own Asana, on any computer';
-      else if(/personal access token/.test(m.textContent))m.textContent='Sign in with Asana and click Allow. It’s your own connection, and it works on any computer you sign in on.';}}
-  catch(e){console.warn('v167 asana card',e.message);}
+  try{await v167Card();}catch(e){console.warn('v167 asana card',e.message);}
+  try{v167FtCard();}catch(e){console.warn('v167 fathom card',e.message);}
   return r;
 };})();
+async function v167Card(){
+  const c=document.querySelector('.ap-int-card[data-k="asana"]');if(!c)return;
+  const m=c.querySelector('.meta'),a=c.querySelector('.acts'),st=c.querySelector('.st');if(!m||!a)return;
+  const was=String(m.textContent||''),pat=!!v167Pat(),own=V167.conn&&!pat;
+  const patName=(was.match(/^Connected in this browser as ([^·]+)/)||[])[1]||'';
+  let team=null;
+  try{team=await apXTimed(apX(AP_HOOKS.asana,{action:'status'},'Integrations · Asana Proxy'),15000);}catch(e){team={ok:false,code:e.code||'',message:e.message||''};}
+  if(!c.isConnected)return;
+  const tOk=!!(team&&team.ok!==false&&team.connected),tName=tOk?String(team.name||team.email||'the n8n Asana login'):'';
+  const mine=own?'Connected as '+(V167.name||'you')+' · your own Asana, on any computer'
+    :pat?'Connected in this browser with a token'+(patName?' ('+patName.trim()+')':'')
+    :'Not connected. Sign in with Asana and click Allow to send as you.';
+  const theirs=tOk?'Connected as '+tName+' · used when yours isn’t, kept in n8n'
+    :'Not connected · kept in n8n (Integrations · Asana Proxy)';
+  m.classList.add('v167-two');
+  m.innerHTML='<div class="v167-line"><b>Yours</b><span>'+esc(mine)+'</span></div><div class="v167-line"><b>Team</b><span>'+esc(theirs)+'</span></div>';
+  if(st){const on=own||pat||tOk;st.textContent=own||pat?'Connected':tOk?'Team connected':'Not connected';st.classList.toggle('ok',on);st.classList.toggle('warn',!on);}
+  a.innerHTML=(own||pat?'':'<button class="rd-btn sm pri" onclick="v143AsConnect(function(){apRenderIntegrations();})">Connect Asana</button>')+
+    (own||pat||tOk?'<button class="rd-btn sm'+(own||pat?' pri':'')+'" onclick="apGo(\'tasks\')">Open Tasks</button><button class="rd-btn sm" onclick="apAsanaModal()">Browse projects</button>':'')+
+    (own||pat?'<button class="rd-btn sm v143-dis" onclick="v143AsDisconnect()">Disconnect</button>':'');
+}
+/* Send to Asana through the team's login: say so, and offer to connect your own (it sends as you, with an assignee) */
+function v167TeamNote(bodyId,reopen){
+  if(v167Pat()||V167.conn)return;
+  const b=document.getElementById(bodyId);if(!b||!b.querySelector('select')||b.querySelector('.v167-teamnote'))return;
+  b.querySelectorAll('p.help').forEach(function(x){if(/An assignee can be picked once Asana is connected/.test(x.textContent))x.remove();});
+  b.insertAdjacentHTML('afterbegin','<p class="help v167-teamnote">Sending with the team’s Asana login. <button type="button" class="v167-own">Connect your own Asana</button> to send as you and pick an assignee.</p>');
+  const x=b.querySelector('.v167-own');if(x)x.onclick=reopen;
+}
+(function(){const _f=apCxAsana;apCxAsana=async function(id,only){
+  const r=await _f.apply(this,arguments);
+  try{v167TeamNote('cxAsBody',function(){apModalClose('apCxAsM');v143AsConnect(function(){apCxAsana(id,only);});});}catch(e){}
+  return r;};})();
+(function(){const _f=v151Asana;v151Asana=async function(){
+  const r=await _f.apply(this,arguments);
+  try{v167TeamNote('v151AsB',function(){apModalClose('v151AsM');v143AsConnect(function(){v151Asana();});});}catch(e){}
+  return r;};})();
+/* Fathom: Disconnect on the card (it was only inside Manage key); it removes the team's key, so it asks first */
+function v167FtCard(){
+  const c=document.querySelector('.ap-int-card[data-k="calls"]');if(!c)return;
+  const a=c.querySelector('.acts');if(!a||a.querySelector('.v167-ftdis'))return;
+  if(!/onclick="apFathomModal\(\)">Manage key/.test(a.innerHTML))return;
+  a.insertAdjacentHTML('beforeend','<button class="rd-btn sm v167-ftdis" onclick="apFtDisconnect(this)">Disconnect</button>');
+}
 v143AsDisconnect=async function(){
   const pat=!!v167Pat(),oa=V167.conn;
   if(!confirm(oa&&!pat?'Disconnect your Asana? The dashboard stops sending to Asana as you, on every computer. Tasks already sent stay in Asana.':'Disconnect Asana in this browser? Tasks already sent stay in Asana.'))return;

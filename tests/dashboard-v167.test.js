@@ -64,7 +64,8 @@ const HOOK = 'https://n8n.aiparagonconsulting.com/webhook/asana-oauth';
   async function open(addr, S, opts) {
     opts = opts || {};
     const store = makeStore(opts.tables || FX.tables());
-    const { ctx, page } = await H.newPage(browser, BASE, { seed: true, rest: store, hooks: connectStub(S), bucket: errors, fixed: false });
+    const base = connectStub(S), hooks = (u, m, b) => (opts.extra && opts.extra(u, m, b)) || base(u, m, b);
+    const { ctx, page } = await H.newPage(browser, BASE, { seed: true, rest: store, hooks, bucket: errors, fixed: false });
     const log = [];
     await asanaStub(ctx, log, opts.good || [S.token, 'good-pasted-token-1234567']);
     // messages shown while the page boots (before the suite can wrap toast): watch the toast's text from the start
@@ -114,7 +115,7 @@ const HOOK = 'https://n8n.aiparagonconsulting.com/webhook/asana-oauth';
     check('Done: says Asana connected as the person', /Asana connected as Pat QA/.test(await toast(page)), await toast(page));
     await page.waitForTimeout(1500);
     const m2 = await card(page).locator('.meta').textContent();
-    check('Card: connected as Pat QA, your own Asana on any computer (not "in this browser")', /^Connected as Pat QA/.test(m2) && /your own Asana, on any computer/.test(m2) && !/in this browser/.test(m2), m2);
+    check('Card: connected as Pat QA, your own Asana on any computer (not "in this browser")', /^Yours\s*Connected as Pat QA/.test(m2) && /your own Asana, on any computer/.test(m2) && !/in this browser/.test(m2), m2);
     check('Card: offers Disconnect', await card(page).locator('.v143-dis').count() === 1);
     check('Browser path: Asana is called with the teammate’s own token', log.some((x) => x.p === '/users/me' && x.auth === 'Bearer oauth-qa-token-1'), JSON.stringify(log.slice(0, 3)));
     check('Nothing kept in this browser: no asana_pat', !(await page.evaluate(() => localStorage.getItem('asana_pat'))));
@@ -233,6 +234,58 @@ const HOOK = 'https://n8n.aiparagonconsulting.com/webhook/asana-oauth';
     await page.setViewportSize({ width: 360, height: 700 });
     await page.goto(BASE + '/oauth-done.html?mode=popup&provider=asana&error=denied');
     check('Return page: fits a phone', await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth));
+    await ctx.close();
+  }
+
+  // 6b. The team's Asana works: the card still offers your own, shows both, and each Disconnect is on its card
+  if (want('team')) {
+    const S = fresh(); const F = { connected: true, off: 0 };
+    const extra = (u, method, body) => {
+      let b = {}; try { b = JSON.parse(body || '{}'); } catch (e) {}
+      if (/\/webhook\/asana-proxy/.test(u)) {
+        if (b.action === 'status') return { body: { ok: true, connected: true, name: 'Team Bot', email: 'bot@example.com', workspaces: [{ gid: 'w1', name: 'QA Workspace' }] } };
+        if (b.action === 'projects') return { body: { ok: true, workspace: { gid: 'w1', name: 'QA Workspace' }, projects: [{ gid: 'p9', name: 'Team project' }] } };
+      }
+      if (/\/webhook\/fathom-proxy/.test(u)) {
+        if (b.action === 'status') return { body: F.connected ? { ok: true, connected: true, hint: 'q4a1' } : { ok: true, connected: false, code: 'not_connected' } };
+        if (b.action === 'disconnect') { F.off++; F.connected = false; return { body: { ok: true } }; }
+      }
+      return null;
+    };
+    const { ctx, page } = await open('/dashboard/integrations', S, { extra });
+    const meta = () => card(page).locator('.meta').textContent();
+    const m1 = await meta();
+    check('Team connected: the card shows yours (not connected) and the team’s login', /Yours\s*Not connected\. Sign in with Asana/.test(m1) && /Team\s*Connected as Team Bot/.test(m1), m1);
+    check('Team connected: Connect Asana is still offered, and no Disconnect for the team’s login', await card(page).locator('button', { hasText: 'Connect Asana' }).count() === 1 && await card(page).locator('.v143-dis').count() === 0);
+    check('Team connected: the status says Team connected', /Team connected/.test(await card(page).locator('.st').textContent()));
+    await card(page).locator('button', { hasText: 'Connect Asana' }).click(); await page.waitForTimeout(300);
+    const [pop] = await Promise.all([page.waitForEvent('popup'), page.click('#v143cOA')]);
+    await pop.waitForURL(/oauth_authorize/, { timeout: 8000 }).catch(() => {});
+    S.connected = true;
+    await pop.evaluate((u) => { location.href = u; }, BASE + '/oauth-done.html?mode=popup&provider=asana&ok=1');
+    await page.waitForFunction(() => /Yours\s*Connected as Pat QA/.test((document.querySelector('.ap-int-card[data-k="asana"] .meta') || {}).textContent || ''), null, { timeout: 10000 }).catch(() => {});
+    const m2 = await meta();
+    check('Your own connected: the card says so, keeps the team line, and offers Disconnect', /Yours\s*Connected as Pat QA/.test(m2) && /Team\s*Connected as Team Bot/.test(m2) && await card(page).locator('.v143-dis').count() === 1 && await card(page).locator('button', { hasText: 'Connect Asana' }).count() === 0, m2);
+    page.once('dialog', (d) => d.accept());
+    await card(page).locator('.v143-dis').click();
+    await page.waitForFunction(() => /Yours\s*Not connected/.test((document.querySelector('.ap-int-card[data-k="asana"] .meta') || {}).textContent || ''), null, { timeout: 10000 }).catch(() => {});
+    const m3 = await meta();
+    check('Disconnect yours: back to Connect Asana, the team line stays', !S.connected && /Yours\s*Not connected/.test(m3) && /Team\s*Connected as Team Bot/.test(m3) && await card(page).locator('button', { hasText: 'Connect Asana' }).count() === 1, m3);
+    // Fathom: Disconnect right on its card, asking first
+    const fc = page.locator('.ap-int-card[data-k="calls"]');
+    check('Fathom: Disconnect is on the card', await fc.locator('.v167-ftdis').count() === 1, (await fc.textContent()).slice(0, 200));
+    let fd = '';
+    page.once('dialog', (d) => { fd = d.message(); d.accept(); });
+    await fc.locator('.v167-ftdis').click();
+    await page.waitForFunction(() => /Connect Fathom/.test((document.querySelector('.ap-int-card[data-k="calls"] .acts') || {}).textContent || ''), null, { timeout: 10000 }).catch(() => {});
+    check('Fathom: Disconnect asks first (the whole team), then the card offers Connect Fathom', /whole team/.test(fd) && F.off === 1 && await fc.locator('button', { hasText: 'Connect Fathom' }).count() === 1 && await fc.locator('.v167-ftdis').count() === 0, fd);
+    // Send to Asana through the team's login says so and offers your own
+    await page.evaluate(() => apGo('tasks')); await page.waitForTimeout(1500);
+    await page.evaluate(() => apCxAsana('fathom-qa-1')); await page.waitForTimeout(1500);
+    const note = page.locator('#cxAsBody .v167-teamnote');
+    check('Send through the team: the window says it uses the team’s login, with Connect your own Asana', await note.isVisible() && /team’s Asana login/.test(await note.textContent()), await page.locator('#cxAsBody').textContent().catch(() => ''));
+    await note.locator('.v167-own').click(); await page.waitForTimeout(400);
+    check('Connect your own Asana opens Connect with Asana', await page.locator('#v143cOA').isVisible() && !(await page.locator('#apCxAsM').isVisible().catch(() => false)));
     await ctx.close();
   }
 
