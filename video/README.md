@@ -76,3 +76,12 @@ ffmpeg -i wav-v8/03.wav -t 4.21 wav-v8/03a.wav && ffmpeg -ss 4.21 -i wav-v8/03.w
 ```
 
 The voice can read the bracketed style notes at the top of the prompt aloud (all three v8 takes did, about 3 s). Check where the first line really starts (shot by matching it against an earlier take of the same words) before cutting.
+
+## Pipeline v11 (Dec 2)
+`pipeline8/record-p11.cjs` records on the dashboard as it is now: the navy icon rail, whose products open their pages
+in a flyout (`railGo` clicks the product, shoots `<label>_fly`, then picks the page), month-first dates and the new
+colours. The Intel Tracker section adds its Following tab (themes, then topics, technologies and industries) and a
+scored post. `compose_p11.py` uses `rec-p11` and `wav-v11`: the v10 lines plus a new line 2 (`voice11/line02-take.mp3`,
+one of three takes in the same voice, trimmed 0.08 s and resampled to 24 kHz mono as `wav-v11/02.wav`). Line 2 gets two
+subtitle cues, split where the take pauses.
+
