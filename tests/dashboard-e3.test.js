@@ -217,6 +217,9 @@ const J = (v) => (typeof v === 'string' ? JSON.parse(v) : v);
     await page.click('.v111-ins-foot button:has-text("Write it from")'); await wait(page, 1500);
     const r = store.db.content_requests[0];
     check('with no material yet, the picks become the idea it is written from', r && r.start_mode === 'idea' && r.content_type === 'event' && /from what the market briefs found/.test(r.thesis) && r.setup.insights.length === 1, r && JSON.stringify({ m: r.start_mode, t: r.content_type }));
+    const pickT = await ev(page, (id) => document.querySelector('#v111InsB_ct .v111-in[data-id="' + id + '"] .v111-in-t').textContent, id);
+    check('…named after the first pick, not the lead line (v169)', r && pickT && r.title === pickT.slice(0, 90) && !/The point I want to make/.test(r.title), r && r.title);
+    check('…and the side follows it as it is written (v169)', (await ev(page, () => (document.querySelector('#nwCtSideB .nw-watch') || {}).textContent || '')).indexOf(pickT.slice(0, 40)) >= 0);
     // v142: Paid ad left Content Transformation (ads are made on Marketing Generation); the carousel and ad type picks
     // that lived on its tile are checked on Marketing Generation's ad campaign in the suites that cover it
     check('Content Transformation offers no Paid ad (v142)', (await page.locator('#nwCtForm .nw-tile[data-k="adcopy"]').count()) === 0);

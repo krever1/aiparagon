@@ -37539,7 +37539,7 @@ const V101_SUB={
   'Every document in the workspace: what the agents wrote, what the team uploaded, and pages saved from Notion. Put any of them in the knowledge base so the agents and the assistant can read it.':'Every document in the workspace, and what the agents can read.',
   'Every outside tool the dashboard talks to, in one place. Open one to work with it, or manage its connection.':'Every outside tool the dashboard talks to.',
   'Your Fathom recordings with the video, summary, transcript and action items. Any call can become the source for a new draft.':'Your Fathom recordings, ready to watch or turn into a draft.',
-  'Browse the databases shared with the AI Paragon Notion connection, read any page and add entries without leaving the dashboard.':'The Notion databases shared with the team.',
+  'Browse the databases shared with the AI Paragon Notion connection, read any page and add entries without leaving the dashboard.':'The Notion databases the dashboard can read.',
   'Every prospect that entered Engine 1, stage by stage, with each document linked.':'Every prospect, stage by stage.',
   'Everything the agents and the assistant can read. Add documents from Files, upload new ones here, or save a Notion page.':'Everything the agents and the assistant can read.',
   'Structures Content Transformation follows. Pick one in Content Transformation and the draft is built section by section in that shape.':'The shapes Content Transformation drafts follow.',
@@ -47458,6 +47458,8 @@ function v111Dress(page,b){
       b.thesis=th.replace(/\n{3,}/g,'\n\n').trim();
       if(/^From the organic brief of /.test(b.title||''))b.title=nwClip(picks[0].text,90);
     }else if(b.start_mode!=='idea')rules.push('Build it on these findings the team picked from the market briefs (they frame it; the facts come from our material): '+picks.map(function(x){return nwClip(x.text,120);}).join('; ')+'.');
+    /* v169: written from the picks alone, it is named after the first pick, not the lead line */
+    if(b.start_mode==='idea'&&typeof b.thesis==='string'&&b.thesis.indexOf(V111_PICKED_LEAD)===0)b.title=nwClip(picks[0].text,90);
   }
   const off=v111StOffNames('org');
   if(off.length)rules.push('Leave these parts of the organic brief out: '+off.join(', ')+'.');
@@ -62265,6 +62267,215 @@ v143AsDisconnect=async function(){
   toast(oa&&!pat?'Asana disconnected.':'Asana disconnected in this browser.');apRenderIntegrations();
 };
 /*@@v167end*/
+</script>
+<style id="v168css">
+/* ===================== v168 · Connect with Notion ===================== */
+.v168-con .v167-go{background:#fff;color:#111;border-color:#111}
+.v168-con .v167-go:hover{background:#f4f4f2}
+.v168-or{margin:12px 0 4px}
+.v168-own{background:none;border:0;padding:0;color:inherit;font:inherit;font-weight:600;text-decoration:underline;cursor:pointer}
+.v168-own:focus-visible{outline:3px solid #cfb075;outline-offset:2px}
+</style>
+<script id="v168js">
+/* ===================== v168 · Connect with Notion ===================== */
+/* Notion's own sign-in, like Connect with Asana (v167). Connect with Notion opens Notion's sign-in in a small window (the
+   same tab when the browser blocks windows), where the teammate picks the pages and databases the dashboard may use.
+   Integrations · Notion Connect (n8n, /webhook/notion-oauth) keeps that login (oauth_connections, by their dashboard
+   email), and Dashboard · Notion Proxy uses it for that teammate, else the team's n8n Notion connection as before. The
+   browser never holds a Notion token: it only asks whether the teammate is connected (action status). Notion's sign-in
+   comes back to oauth-done.html, which tells this window (postMessage) or brings the tab back (?ap_oauth=notion); the
+   window also asks n8n every 4 seconds, for 4 minutes. */
+const V168_HOOK=AP_N8N+'notion-oauth',V168_NAME='Integrations · Notion Connect';
+const V168={conn:false,name:'',set:true,since:0,at:0,busy:null,ret:null,reopen:null};
+const V168W={on:false,t:0,timer:null,h:null,box:null,next:null,checking:false,since:0};
+const V168_ICON='<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="3.5" width="17" height="17" rx="3.2" fill="#fff" stroke="#111" stroke-width="1.6"/><path d="M8.6 16.4V7.6l6.8 8.8V7.6" fill="none" stroke="#111" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+const V168_ERR={denied:'You chose not to connect Notion. Nothing was changed.',expired:'That Notion sign-in took too long or was already used. Click Connect with Notion to try again.',not_set_up:'Connect with Notion isn’t set up yet. Share a database with the team’s Notion connection for now.'};
+(function(){try{const q=new URLSearchParams(location.search);if(q.get('ap_oauth')!=='notion')return;
+  V168.ret={ok:q.get('ok')==='1',error:String(q.get('error')||'').replace(/[^a-z_]/g,'').slice(0,40)};
+  ['ap_oauth','provider','ok','error','why'].forEach(function(k){q.delete(k);});const s=q.toString();
+  history.replaceState(history.state,'',location.pathname+(s?'?'+s:'')+location.hash);}catch(e){}})();
+/* whether this teammate has their own Notion connected (asked at most every 30 s unless forced) */
+function v168Status(force){
+  if(!force&&V168.at&&Date.now()-V168.at<30000)return Promise.resolve();
+  if(V168.busy)return V168.busy;
+  V168.busy=(async function(){
+    try{const j=await apXTimed(apX(V168_HOOK,{action:'status'},V168_NAME),15000);
+      if(j&&j.ok!==false){V168.conn=!!j.connected;V168.name=String(j.name||'');V168.set=j.set_up!==false;V168.since=Number(j.since)||0;}}
+    catch(e){}finally{V168.at=Date.now();}
+  })().finally(function(){V168.busy=null;});
+  return V168.busy;
+}
+function v168Forget(){try{AP_NT.dbs=null;AP_NT.entries={};AP_NT.blocks={};AP_NT.found=null;}catch(e){}try{if(V144&&V144.nt)V144.nt.dbs=null;}catch(e){}}
+/* the button and its line; again=true when the teammate is connected and wants to pick other pages */
+function v168Box(again){
+  const how=again?'Notion shows the dashboard only the pages you picked when you connected. Pick pages again to add one: sign in if it asks, tick the pages and databases, then click <b>Allow access</b>.'
+    :'Notion’s sign-in opens in a new window. Sign in if it asks, pick the pages and databases the dashboard may use, then click <b>Allow access</b>. It’s your own Notion, and it works on any computer you sign in on.';
+  return '<div class="v167-con v168-con" data-again="'+(again?1:0)+'"><button type="button" class="v167-go v168-go" onclick="v168Start(this)">'+V168_ICON+'<span>'+(again?'Pick pages again':'Connect with Notion')+'</span></button>'+
+    '<p class="v167-how">'+how+'</p><div class="v143-err" role="alert"></div></div>';
+}
+function v168Label(box){return box&&box.dataset.again==='1'?'Pick pages again':'Connect with Notion';}
+function v168Connect(next,again){
+  apModal('v168C','<h3 class="ap-m89h">'+(again?'Pick Notion pages':'Connect Notion')+'</h3><p class="help">'+(again?'Change which Notion pages and databases the dashboard may use.':'Send tasks and client files to your own Notion, and browse the pages you pick.')+'</p>'+v168Box(!!again),620);
+  V168.reopen=function(){apModalClose('v168C');if(typeof next==='function')next();};
+  setTimeout(function(){try{const b=document.querySelector('#v168C .v168-go');if(b)b.focus();}catch(e){}},90);
+}
+function v168Done(mode){
+  const o=V167_ORIG.test(location.origin)?location.origin:'https://aiparagon.vercel.app';
+  const back=/^https?:$/.test(location.protocol)?'&back='+encodeURIComponent(location.origin+location.pathname):'';
+  return o+'/oauth-done.html?mode='+mode+back;
+}
+function v168Fail(box,msg){
+  v168Stop();if(!box)return;
+  const b=box.querySelector('.v168-go'),m=box.querySelector('.v167-how'),e=box.querySelector('.v143-err');
+  if(b){b.disabled=false;b.innerHTML=V168_ICON+'<span>'+v168Label(box)+'</span>';}
+  if(m&&m.dataset.was){m.innerHTML=m.dataset.was;delete m.dataset.was;}
+  if(e){e.textContent=msg||'';e.classList.toggle('on',!!msg);}
+}
+async function v168Start(btn,next){
+  const box=btn&&btn.closest('.v168-con');if(!box)return;
+  next=next||V168.reopen;
+  const e=box.querySelector('.v143-err');if(e){e.textContent='';e.classList.remove('on');}
+  let pop=null;
+  try{const w=560,h=720,l=Math.max(0,Math.round((window.screenX||0)+((window.outerWidth||w)-w)/2)),t=Math.max(0,Math.round((window.screenY||0)+((window.outerHeight||h)-h)/2));
+    pop=window.open('about:blank','apNotionConnect','popup=yes,width='+w+',height='+h+',left='+l+',top='+t);}catch(x){pop=null;}
+  if(pop){try{pop.focus();}catch(x){}try{pop.document.title='Connecting Notion…';pop.document.body.innerHTML='<p style="font:15px/1.5 system-ui,sans-serif;padding:28px;color:#172c3c">Opening Notion…</p>';}catch(x){}}
+  btn.disabled=true;btn.innerHTML=V168_ICON+'<span>Opening Notion…</span>';
+  let j;
+  try{j=await apXTimed(apX(V168_HOOK,{action:'start',return_to:v168Done(pop?'popup':'tab')},V168_NAME),15000);}
+  catch(x){j={ok:false,code:x.code||'',message:x.code==='off'?'Connect with Notion is switched off in n8n (“'+V168_NAME+'”). Share a database with the team’s Notion connection for now.':(x.message||'n8n did not answer.')};}
+  if(!j||j.ok===false||!/^https:\/\/api\.notion\.com\/v1\/oauth\/authorize\?/.test(String(j.url||''))){
+    if(pop){try{pop.close();}catch(x){}}
+    v168Fail(box,V168_ERR[j&&j.code]||(j&&j.message)||'Couldn’t start the Notion sign-in.');return;
+  }
+  if(!pop){try{sessionStorage.setItem('ap.v168.tab','1');}catch(x){}location.assign(j.url);return;}
+  try{pop.location.href=j.url;}catch(x){location.assign(j.url);return;}
+  btn.innerHTML=V168_ICON+'<span>Waiting for Notion…</span>';
+  const m=box.querySelector('.v167-how');
+  if(m){m.dataset.was=m.innerHTML;m.innerHTML='Finish in the Notion window: sign in if it asks, pick the pages, then click <b>Allow access</b>.<button type="button" class="v167-cancel">Cancel</button>';
+    const cx=m.querySelector('.v167-cancel');if(cx)cx.onclick=function(){try{pop.close();}catch(x){}v168Fail(box,'');};}
+  v168Wait(box,next);
+}
+function v168Stop(){V168W.on=false;if(V168W.timer)clearInterval(V168W.timer);V168W.timer=null;if(V168W.h)window.removeEventListener('message',V168W.h);V168W.h=null;}
+function v168Wait(box,next){
+  v168Stop();V168W.on=true;V168W.t=Date.now();V168W.box=box;V168W.next=next;V168W.since=V168.conn?V168.since:0;
+  V168W.h=function(ev){
+    const d=ev&&ev.data;if(!d||d.type!=='ap-oauth'||d.provider!=='notion'||!(V167_ORIG.test(String(ev.origin||''))||ev.origin===location.origin))return;
+    if(d.ok)v168Check();else v168Fail(V168W.box,V168_ERR[d.error]||'Notion didn’t finish connecting'+(d.why?' ('+String(d.why).replace(/_/g,' ')+')':'')+'. Try again.');
+  };
+  window.addEventListener('message',V168W.h);
+  V168W.timer=setInterval(v168Check,4000);
+}
+async function v168Check(){
+  if(!V168W.on||V168W.checking)return;
+  if(Date.now()-V168W.t>4*60000){v168Fail(V168W.box,'Notion didn’t finish in time. Click Connect with Notion to try again.');return;}
+  V168W.checking=true;
+  try{const j=await apX(V168_HOOK,{action:'status'},V168_NAME);
+    /* connected, and (when already connected before, as for Pick pages again) a login saved since the window opened */
+    if(V168W.on&&j&&j.ok!==false&&j.connected&&!(V168W.since&&!(Number(j.since)>V168W.since))){
+      const box=V168W.box,next=V168W.next,again=box&&box.dataset.again==='1';
+      v168Stop();
+      V168.conn=true;V168.name=String(j.name||'');V168.since=Number(j.since)||0;V168.at=Date.now();v168Forget();
+      toast(again?'Notion pages updated.':'Notion connected to '+(V168.name||'your workspace')+'.');
+      const b=box&&box.querySelector('.v168-go');if(b){b.disabled=false;b.innerHTML=V168_ICON+'<span>'+v168Label(box)+'</span>';}
+      if(typeof next==='function')next();}}
+  catch(e){}finally{V168W.checking=false;}
+}
+/* back from Notion in the same tab (a browser that blocks windows) */
+(function(){const _al=apAfterLogin;apAfterLogin=async function(){
+  const r=await _al.apply(this,arguments);
+  if(V168.ret){const ret=V168.ret;V168.ret=null;
+    if(ret.ok){v168Forget();v168Status(true).then(function(){toast(V168.conn?'Notion connected to '+(V168.name||'your workspace')+'.':'Notion didn’t finish connecting. Try Connect with Notion again.');});}
+    else toast(V168_ERR[ret.error]||'Notion didn’t finish connecting. Try Connect with Notion again.');}
+  return r;
+};})();
+async function v168Disconnect(){
+  if(!confirm('Disconnect your Notion? The dashboard goes back to the team’s Notion connection, on every computer. Entries already sent stay in Notion.'))return;
+  try{const j=await apX(V168_HOOK,{action:'disconnect'},V168_NAME);if(j&&j.ok===false)throw new Error(j.message||'n8n said no.');}
+  catch(e){toast('Couldn’t disconnect Notion: '+(e.message||e));return;}
+  V168.conn=false;V168.name='';V168.at=Date.now();v168Forget();
+  toast('Notion disconnected.');
+  if(state.view==='integrations')apRenderIntegrations();else if(state.view==='notion')render();
+}
+/* Integrations: the Notion card shows both ways in, yours and the team's */
+(function(){const _ri=apRenderIntegrations;apRenderIntegrations=async function(){
+  const st=v168Status(true);
+  const r=await _ri.apply(this,arguments);
+  try{await st;v168Card();}catch(e){console.warn('v168 notion card',e.message);}
+  return r;
+};})();
+function v168Card(){
+  const c=document.querySelector('.ap-int-card[data-k="notion"]');if(!c)return;
+  const m=c.querySelector('.meta'),a=c.querySelector('.acts'),st=c.querySelector('.st'),p=c.querySelector(':scope>p');if(!m||!a)return;
+  const was=String(m.textContent||''),own=V168.conn;
+  const n=(was.match(/^(\d+) databases? shared/)||[])[1]||'';
+  const err=/^(\d+) databases? shared|^Share a database/.test(was)?'':was;
+  const mine=own?'Connected to '+(V168.name||'your Notion')+(n?' · '+n+' database'+(n==='1'?'':'s')+' picked':'')+' · your own Notion, on any computer'
+    :'Not connected. Sign in with Notion and pick the pages the dashboard may use.';
+  const theirs=own?'Used when yours isn’t, kept in n8n'
+    :err?'Needs attention · '+err:n?n+' database'+(n==='1'?'':'s')+' shared · kept in n8n':'Nothing shared with it yet · kept in n8n';
+  if(p)p.textContent='Send tasks and client files to Notion, browse databases, read pages and add entries. Your own Notion when you connect it, else the team’s connection in n8n.';
+  m.classList.add('v167-two');
+  m.innerHTML='<div class="v167-line"><b>Yours</b><span>'+esc(mine)+'</span></div><div class="v167-line"><b>Team</b><span>'+esc(theirs)+'</span></div>';
+  if(st){const on=own||!!n;st.textContent=own?'Connected':n?'Team connected':err?'Needs attention':'Not connected';st.classList.toggle('ok',on);st.classList.toggle('warn',!on);}
+  a.innerHTML=(own?'':'<button class="rd-btn sm pri" onclick="v168Connect(function(){apRenderIntegrations();})">Connect Notion</button>')+
+    '<button class="rd-btn sm'+(own?' pri':'')+'" onclick="apGo(\'notion\')">Open Notion</button>'+
+    (own?'<button class="rd-btn sm" onclick="v168Connect(function(){apRenderIntegrations();},true)">Pick pages</button><button class="rd-btn sm v168-dis" onclick="v168Disconnect()">Disconnect</button>':'');
+}
+/* Send to Notion (Tasks and the client workspace): connect your own Notion from the window */
+function v168Dress(bodyId,reopen){
+  const b=document.getElementById(bodyId);if(!b||b.querySelector('.v168-con,.v168-via'))return;
+  const own=V168.conn,sel=b.querySelector('select');
+  if(!sel){
+    const h=b.querySelector('p.help');if(!h)return;
+    if(/shares no databases/.test(h.textContent)){
+      const ol=b.querySelector('ol.v143-steps');
+      if(own){h.textContent='Your Notion connection has no databases yet.';h.insertAdjacentHTML('afterend',v168Box(true));if(ol)ol.remove();}
+      else{h.insertAdjacentHTML('afterend',v168Box(false)+(ol?'<p class="help v168-or">Or share a database with the team’s Notion connection in n8n:</p>':''));}
+    }else if(/Connect Notion again/.test(h.textContent)){h.insertAdjacentHTML('afterend',v168Box(false));}
+    return;
+  }
+  b.insertAdjacentHTML('afterbegin',own?'<p class="help v168-via">Sending with your own Notion ('+esc(V168.name||'your workspace')+').</p>'
+    :'<p class="help v168-via">Sending through the team’s Notion connection in n8n. <button type="button" class="v168-own">Connect your own Notion</button> to pick the pages yourself.</p>');
+  const x=b.querySelector('.v168-own');if(x)x.onclick=function(){v168Connect(reopen);};
+  if(own){const d=b.querySelector('details.v144-nt-miss');if(d){const ol=d.querySelector('ol.v143-steps');if(ol)ol.outerHTML=v168Box(true);}}
+}
+(function(){const _f=v144Notion;v144Notion=async function(id,only){
+  const reopen=function(){apModalClose('v168C');apModalClose('v144NtM');v168Forget();v144Notion(id,only);};
+  V168.reopen=reopen;
+  const st=v168Status();
+  const r=await _f.apply(this,arguments);
+  try{await st;v168Dress('v144NtB',reopen);}catch(e){}
+  return r;};})();
+(function(){const _f=v151Notion;v151Notion=async function(){
+  const reopen=function(){apModalClose('v168C');apModalClose('v151NtM');v168Forget();v151Notion();};
+  V168.reopen=reopen;
+  const st=v168Status();
+  const r=await _f.apply(this,arguments);
+  try{await st;v168Dress('v151NtB',reopen);}catch(e){}
+  return r;};})();
+/* the Notion page: says whose Notion it reads, and offers Connect when nothing is shared */
+(function(){const _f=apRenderNotion;apRenderNotion=async function(){
+  const st=v168Status();
+  const r=await _f.apply(this,arguments);
+  try{await st;v168NotionPage();}catch(e){}
+  return r;};})();
+function v168NotionPage(){
+  const main=document.getElementById('main');if(!main||state.view!=='notion')return;
+  const own=V168.conn;
+  const w=document.createTreeWalker(document.getElementById('apChrome')||main,NodeFilter.SHOW_TEXT);let t;
+  while((t=w.nextNode())){
+    if(own&&t.nodeValue==='Uses the team’s Notion connection in n8n')t.nodeValue='Uses your own Notion ('+(V168.name||'your workspace')+')';
+    else if(own&&/^Only pages and databases shared with that connection show up here/.test(t.nodeValue))t.nodeValue='Only the pages and databases you picked when you connected show up here.';
+  }
+  const conn=main.querySelector('.ap-call-conn');
+  if(conn&&!conn.querySelector('.v168-con')&&!conn.querySelector('.ap-call-err')){
+    const h3=conn.querySelector('h3'),p=conn.querySelector(':scope>p');if(!h3)return;
+    V168.reopen=function(){apModalClose('v168C');v168Forget();render();};
+    if(own){h3.textContent='Your Notion has no databases yet';h3.insertAdjacentHTML('afterend',v168Box(true));if(p)p.remove();}
+    else{h3.textContent='Connect your Notion';h3.insertAdjacentHTML('afterend',v168Box(false)+'<p class="help v168-or">Or share a database with the team’s Notion connection in n8n:</p>');}
+  }
+}
+/*@@v168end*/
 </script>
 
 
