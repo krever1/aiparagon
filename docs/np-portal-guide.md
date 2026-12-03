@@ -248,15 +248,18 @@ Where each client was, who they were with and why, on the same calendar as Calen
 
 ### Documents (director)
 
-The binders: completed and filed paperwork, organized the way licensing expects. Blank forms are on Templates.
+The binders: completed and filed paperwork, organized the way licensing expects. Blank forms are on Templates. Documents opens on the **Binder shelf**, in this order:
 
-- **Client binders**: one row per client. Click one to open that client's binders here (the same files as their Files tab), with New from template and Link a document.
-- **Staff binder**: one row per staff member, with forms assigned to them and how many are still to acknowledge.
+- **Search, Sort, Undo and Redo** at the top. Search looks through every document's name, binder, tab and note. Sort: Custom order, Name, Last updated. ↶ Undo and ↷ Redo take back or redo a move or a rename (also Ctrl+Z, and Ctrl+Shift+Z or Ctrl+Y), up to 20 steps; the message after a move has its own **Undo** button. A delete cannot be undone (it asks first).
 - **Agency binders**: the team's own, as a shelf of binder cards. The stock ones are the Agency binder (face sheet, emergency info, insurance, IPP, SIR), the Medical binder and the Daily Logs binder. Each card says how many files and tabs it has; click it (or **Open**) to open the binder on its own page.
-  - A binder's page: a crumb back ("All binders › Medical binder"), **Add a document**, its tabs as folder cards (each says how many documents), every document in the binder (each saying its tab), its Resources and guidelines, and "Forms that file here". Click a tab card to open that tab on its own page ("All binders › Medical binder › Dental") with only its documents.
+- **Recent documents**: the newest filed documents across every binder, in a table (Name with where it is filed, Type, Updated). While searching it shows the matches instead.
+- **Client binders**: a card per client. Click one to open that client's binders here (the same files as their Files tab), with New from template and Link a document.
+- **Staff binders**: a card per staff member, with how many forms are assigned, how many documents they have and how many are still to acknowledge.
+- **A binder's page**: a crumb back ("All binders › Medical binder"), **Add a document**, its tabs as folder cards (each says how many documents; "Click a tab to open it."), every document in the binder in one table, its Resources and guidelines, and "Forms that file here". Click a tab card to open that tab on its own page ("All binders › Medical binder › Dental") with only its documents.
   - Binder ⋯: Open binder, Add a document, Add a tab, Rename binder, Export binder, Delete binder. Tab ⋯: Open, Add a document to this tab, Export this tab, Rename tab, Delete tab.
-  - A filed document shows "✓ Signed" with who and when, or a **Sign** button. Its ⋯: Open, Rename, Move to another binder or tab, Export, Delete.
-  - In edit mode, drag a binder card or a tab card to reorder them; **＋ Add a tab** is the last card on a binder's page.
+  - A filed document shows "✓ Signed" with who and when, or a **Sign** button. Its ⋯: Open, Rename, **Move to…**, Export, Delete.
+- **Moving documents** (directors, no edit mode needed): drag a document onto a tab card, a binder card or the binder in the path at the top (that takes it out of its tab). Tick several and drag one of them to move them all. Or tick them and use the bar: **Move to…** (pick the binder and tab), **Delete**, Clear. A document keeps its name, signature and stored file when it moves. Dragging near the top or bottom of the window scrolls the page.
+- In edit mode (the gear), drag a binder card or a tab card by its ⠿ to reorder them; **＋ Add a tab** is the last card on a binder's page.
 - **Recent activity**: documents and templates added, changed, signed, assigned or deleted.
 
 Buttons:
@@ -266,14 +269,13 @@ Buttons:
   - "Blank forms (the Templates page)": a blank form, optionally "Make it a form to fill in on screen"
   - "Resources & guidelines": a reference document
   - a tab: a filed document
-- **Edit binders**: drag to reorder, rename in place.
 
 ### Templates (director)
 
 The blank forms the team works from. Two tabs at the top: **Template library** and **In progress**.
 
 - **The shelf**: a card for each binder (Agency, Medical, Daily Logs, and Other templates for forms that file outside the binders), each saying how many templates and folders it holds. Click a card (or **Open**) to open that binder on its own page.
-- **All templates**: every template in one table, with search. Each row: the badge, the name, how many fields and signatures, where it sits; its **Status** (Ready; Needs setup for an uploaded form with no boxes yet; Print and file for a plain PDF or Word file); **Completed copies file to** (the binder and tab its signed copies go to); and **Fill out** (or **Set up fields**, or **Open** for a file).
+- **All templates**: every template in one table, with search and Sort (Custom order or Name); ↶ Undo and ↷ Redo sit next to Sort, as on Documents. Each row: the badge, the name, how many fields and signatures, where it sits; its **Status** (Ready; Needs setup for an uploaded form with no boxes yet; Print and file for a plain PDF or Word file); **Completed copies file to** (the binder and tab its signed copies go to); and **Fill out** (or **Set up fields**, or **Open** for a file).
 - **A binder's page**: a crumb back ("All template binders › Daily Logs binder"), the binder's **subfolders** (its own tabs: Medical has Lab Works, Physician Visit, Dental…) as folder cards with a count, then the templates in that binder. Click a folder card to open that subfolder on its own page.
 - **Pick several** (directors): tick the box on each row, then **Move to…** moves them together.
 - **In progress**: every form started from a template and saved as a draft, not signed yet, with where it is filed. **Resume** opens it to carry on; its ⋯ has Open where it is filed and Delete draft.
@@ -285,7 +287,7 @@ The blank forms the team works from. Two tabs at the top: **Template library** a
 - Click a row to open the template editor. **Fill out** opens the fill-in form, which shows its three steps along the top: 1 Fill out, 2 Sign, 3 Save to Documents.
 - Row ⋯: Fill it in, Open the template, Rename, **Move to…**, Assign to staff, Print blank, Delete template. Library rows: Open (or Fill it in, Sign, Print), Rename, **Move to…**, Delete.
 - **Move to…** (directors): pick the binder and the subfolder. A template's signed copies then file there; a library PDF is listed there. Saved for the team.
-- In edit mode (the gear, Customize layout): drag a row by its ⠿ handle onto a folder card, onto a binder's card on the shelf (outside any subfolder) or onto another form (to its binder and subfolder); two templates in the same subfolder reorder. **＋ Subfolder** (the last card on a binder's page) adds a tab to that binder (Documents gets it too).
+- **Dragging** (directors, edit mode or not): drag a row onto a folder card, onto a binder's card on the shelf (outside any subfolder), onto the binder in the path at the top, or onto another form (to its binder and subfolder); two templates in the same subfolder reorder. Tick several and drag one to move them all. Moves, the order and renames can be undone (Ctrl+Z or ↶). In edit mode each row also shows a ⠿ handle. **＋ Subfolder** (the last card on a binder's page) adds a tab to that binder (Documents gets it too).
 - **Incident protocols**: one per kind of incident, with first steps, who to call, the hours to report within, and which template is its report form. All protocols, New protocol.
 
 The two editors:

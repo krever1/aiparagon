@@ -130,7 +130,7 @@ const SECRET = [/Maria/, /Gonzalez/, /\bMG\b/, /T\.K\./, /R\.P\./, /(?<!\d)\d{7}
     await doc().locator('.rm-dot').click(); await p.waitForTimeout(120);
     const dm = await p.evaluate(() => [...document.querySelectorAll('#rmPop button')].map((b) => b.innerText.replace(/^\W+/, '').trim()));
     await p.evaluate(() => rmClose());
-    check('a filed document’s ⋯ has Open, Rename, Move to another binder or tab, Export, Delete (guide)', ['Open', 'Rename', 'Move to another binder or tab', 'Export', 'Delete'].every((x) => dm.includes(x)), dm.join(', '));
+    check('a filed document’s ⋯ has Open, Rename, Move to…, Export, Delete (guide)', ['Open', 'Rename', 'Move to…', 'Export', 'Delete'].every((x) => dm.includes(x)), dm.join(', '));
     // Sign: a refused attempt, then a real one
     await doc().locator('button', { hasText: 'Sign' }).click(); await p.waitForTimeout(200);
     const act0 = await p.evaluate(() => JSON.stringify(DOC_ACT[0] || null));
@@ -141,7 +141,7 @@ const SECRET = [/Maria/, /Gonzalez/, /\bMG\b/, /T\.K\./, /R\.P\./, /(?<!\d)\d{7}
     check('a refused signature is not recorded as “signed” in Recent activity (and in the database’s activity log)', (await p.evaluate(() => JSON.stringify(DOC_ACT[0] || null))) === act0, JSON.stringify(act1));
     await p.fill('#sgName', 'Rosa Castillo'); await p.locator('#modal button', { hasText: 'Sign document' }).click(); await p.waitForTimeout(300);
     check('Sign with a name: the row shows ✓ Signed with who and when, and no Sign button', /✓ Signed — Rosa Castillo/.test(await doc().innerText()) && !(await doc().locator('button', { hasText: 'Sign' }).count()));
-    await menu(p, doc(), 'Move to another binder or tab');
+    await menu(p, doc(), 'Move to…');
     const mv = await p.evaluate(() => ({ t: el('mdTitle').innerText, b: el('fpBinder').value, sb: el('fpSub').value }));
     check('Move starts at where it is now (Medical binder, Labs)', mv.t === 'Move document' && mv.b === 'Medical' && mv.sb === 'Labs', JSON.stringify(mv));
     await p.selectOption('#fpBinder', 'Daily'); await p.waitForTimeout(150); await p.selectOption('#fpSub', 'Vital Signs');
