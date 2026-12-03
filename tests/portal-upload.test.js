@@ -81,7 +81,8 @@ const FORM = path.join(H.FORMS, 'alta-medication-reason-for-use.pdf');
     const act = await page.evaluate(() => ({ row: (COMPLETED.Medical || [])[0].sub, a: DOC_ACT[0] && { k: DOC_ACT[0].k, w: DOC_ACT[0].w } }));
     check('...its binder row and Recent activity say uploaded and name the binder, never "Agency" (v12.38.2)', /^Uploaded by \S/.test(act.row) && act.a && act.a.k === 'uploaded' && act.a.w === `Medical binder / ${sub}`, JSON.stringify(act));
     await page.evaluate(() => { closeAll(); go('templates'); }); await page.waitForTimeout(400);
-    check('...it shows in the Medical binder on the Documents page', await page.evaluate(() => [...document.querySelectorAll('#view section')].some((s) => /Agency binders/.test(s.textContent) && /Medication reason, Dr\. Chen signed/.test(s.innerText))));
+    await page.click('#view [data-binder-row="Medical"] .v1256-open'); await page.waitForTimeout(300);   // v12.56: a binder opens on its own page
+    check('...it shows in the Medical binder on the Documents page', await page.evaluate(() => /Medical binder/.test(document.querySelector('#view h1').textContent) && /Medication reason, Dr\. Chen signed/.test(el('view').innerText)));
     // a client's file: the client must be picked
     await start();
     await page.selectOption('#ovDoneWhere', 'client'); await page.waitForTimeout(100);
@@ -213,7 +214,7 @@ const FORM = path.join(H.FORMS, 'alta-medication-reason-for-use.pdf');
     await page.waitForFunction(() => /Found \d+ places/.test((document.querySelector('.ov-intro') || {}).textContent || ''), null, { timeout: 120000 });
     await page.waitForTimeout(500);
     const tid = await page.evaluate(() => { const id = ovT().id; ovSave(); return id; }); await page.waitForTimeout(600);
-    const inTemplates = () => page.evaluate((nm) => { closeAll(); go('forms'); const sec = document.querySelector('#view section[data-binder="Agency"]'); return sec ? sec.innerText.split(nm).length - 1 : -1; }, NAME);
+    const inTemplates = () => page.evaluate((nm) => { closeAll(); go('forms'); v1256TplGo('Agency', ''); const sec = el('v1256Rows'); return sec ? sec.innerText.split(nm).length - 1 : -1; }, NAME);   // v12.56: the Agency binder's own page
     const inDocuments = () => page.evaluate((nm) => { closeAll(); state.docFocus = null; go('templates'); state.openBinder = 'Agency'; state.openSubs = subsOf('Agency').map((g) => subKey('Agency', g)).concat([subKey('Agency', '')]); render();
       return [...document.querySelectorAll('#view .comp-line')].filter((x) => x.textContent.includes(nm)).length; }, NAME);
     let s = await page.evaluate((id) => ({ n: TEMPLATES5.length, dest: tplById(id).dest }), tid);

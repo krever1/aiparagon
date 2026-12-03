@@ -66,8 +66,8 @@ const SECRET = [/Maria/, /Gonzalez/, /\bMG\b/, /T\.K\./, /R\.P\./, /(?<!\d)\d{7}
   // ---------------- 1. Templates: the built-in templates ----------------
   await section('built-in templates', async () => {
     await goView(p, 'forms');
-    const secs = await p.evaluate(() => [...document.querySelectorAll('#view section.card .sec-head h2')].map((h) => h.textContent));
-    check('Templates groups the blank forms as Agency, Medical and Daily Logs binder templates and Other templates', ['Agency binder templates', 'Medical binder templates', 'Daily Logs binder templates', 'Other templates'].every((s) => secs.includes(s)), secs.join(' | '));
+    const secs = await p.evaluate(() => [...document.querySelectorAll('#view .v1256-shelf .v1256-bc h3')].map((h) => h.textContent.trim()));   // v12.56: the Binder Shelf
+    check('Templates puts the blank forms on a shelf: the Agency, Medical and Daily Logs binders and Other templates', ['Agency binder', 'Medical binder', 'Daily Logs binder', 'Other templates'].every((s) => secs.includes(s)), secs.join(' | '));
     await p.evaluate(() => { if (typeof TPL_SF_OPEN !== 'undefined') { document.querySelectorAll('#view .v1247-sf').forEach((x) => TPL_SF_OPEN.add(x.dataset.tsf)); render(); } });   // v12.47: forms sit in subfolders
     const row = p.locator('#view .tpl-line', { hasText: 'Face sheet' }).first();
     await row.locator('.rm-dot').click(); await p.waitForTimeout(120);
@@ -118,13 +118,13 @@ const SECRET = [/Maria/, /Gonzalez/, /\bMG\b/, /T\.K\./, /R\.P\./, /(?<!\d)\d{7}
     await p.selectOption('#libKey', 'Medical'); await p.waitForTimeout(100); await p.selectOption('#libSec', 'tab:Lab Works');
     check('...and it says a tab means a filed document', /A filed document: it goes in the Lab Works subfolder of Medical binder/.test(await p.evaluate(() => el('libWhere').textContent)));
     await p.locator('#libGo').click(); await p.waitForTimeout(700);
-    const tabRow = (n) => p.locator('#view .tab-row', { hasText: n }).first();
+    const tabRow = (n) => p.locator('#view .v1256-fc', { hasText: n }).first();   // v12.56: a binder's tabs are folder cards on its own page
     check('it is filed in Medical binder / Lab Works, opened on the page', (await p.evaluate(() => el('toastTxt').textContent)) === 'Uploaded and filed in Medical binder / Lab Works.' && /1 document/.test(await tabRow('Lab Works').innerText()));
     await menu(p, tabRow('Lab Works'), 'Export this tab');
     check('Export this tab prints the tab’s documents', /Medical binder \/ Lab Works 1 document.*cbc\.pdf/.test(flat(await printed(p))));
     await menu(p, tabRow('Lab Works'), 'Rename tab');
     await p.locator('.rn-inp').fill('Labs'); await p.locator('.rn-inp').press('Enter'); await p.waitForTimeout(300);
-    check('Rename tab keeps its documents under the new name', /1 document/.test(await tabRow('Labs').innerText()) && !(await p.locator('#view .tab-row', { hasText: 'Lab Works' }).count()));
+    check('Rename tab keeps its documents under the new name', /1 document/.test(await tabRow('Labs').innerText()) && !(await p.locator('#view .v1256-fc', { hasText: 'Lab Works' }).count()));
     if (!(await p.locator('#view .comp-line', { hasText: 'cbc' }).count())) { await tabRow('Labs').click(); await p.waitForTimeout(200); }
     const doc = () => p.locator('#view .comp-line', { hasText: 'cbc' }).first();
     await doc().locator('.rm-dot').click(); await p.waitForTimeout(120);
@@ -250,6 +250,7 @@ const SECRET = [/Maria/, /Gonzalez/, /\bMG\b/, /T\.K\./, /R\.P\./, /(?<!\d)\d{7}
     await dp.locator('#modal button', { hasText: 'Create binder' }).click(); await dp.waitForTimeout(400);
     binderKey = await dp.evaluate(() => (CUSTOM_BINDERS.find((b) => b.name === 'Vehicle records') || {}).key);
     const up = async (file, sec, title) => {
+      await goView(dp, 'templates');   // v12.56: an upload opens its binder's own page; Upload document is on the shelf
       await dp.locator('#view .page-h button', { hasText: 'Upload document' }).click(); await dp.waitForTimeout(200);
       await dp.setInputFiles('#libFile', { name: file, mimeType: 'application/pdf', buffer: PDF(file) });
       if (title) await dp.fill('#libTitle', title);
@@ -301,7 +302,7 @@ const SECRET = [/Maria/, /Gonzalez/, /\bMG\b/, /T\.K\./, /R\.P\./, /(?<!\d)\d{7}
     tplId = t && t.id;
     check('after a reload the new template is there with every kind of field', !!t && want.every((k) => t.kinds.includes(k)), JSON.stringify(t));
     await goView(dp, 'forms');
-    check('...in the section picked: Medical binder templates', await dp.evaluate(() => /QA every kind/.test((document.querySelector('#view section[data-binder="Medical"]') || {}).innerText || '')));
+    check('...in the binder picked: on the Medical binder’s own page', await dp.evaluate(() => { v1256TplGo('Medical', ''); return /QA every kind/.test(el('v1256Rows').innerText); }));
     await menu(dp, dp.locator('#view .tpl-line', { hasText: 'QA every kind' }).first(), 'Rename');
     await dp.locator('.rn-inp').fill('QA every kind v2'); await dp.locator('.rn-inp').press('Enter'); await dp.waitForTimeout(500);
     await menu(dp, dp.locator('#view .tpl-line', { hasText: 'QA every kind v2' }).first(), 'Delete template');
@@ -393,7 +394,7 @@ const SECRET = [/Maria/, /Gonzalez/, /\bMG\b/, /T\.K\./, /R\.P\./, /(?<!\d)\d{7}
     check('Save template stores the original form and the template', Object.keys(B.files).some((k) => /templates\/.+med-typed\.pdf$/.test(k)) && B.rows('np_demo_templates').some((r) => r.name === 'QA medication form' && (r.fields || []).length === n));
     await reload(dp); await goView(dp, 'forms');
     const row = dp.locator('#view .tpl-line', { hasText: 'QA medication form' }).first();
-    check('after a reload it is on Templates as an original form with its boxes', new RegExp('Original form ' + n + ' boxes · files to Medical binder').test((await row.innerText()).replace(/\s+/g, ' ')));
+    check('after a reload it is on Templates as an original form with its boxes', new RegExp(n + ' boxes · \\d+ signatures? · uploaded form .*Medical binder').test((await row.innerText()).replace(/\s+/g, ' ')), (await row.innerText()).replace(/\s+/g, ' '));
     await menu(dp, row, 'Fill it in'); await dp.waitForTimeout(1200);
     const fo = await dp.evaluate(() => ({ t: el('mdTitle').innerText, pages: document.querySelectorAll('#mdBody canvas, #mdBody img').length, missing: !!document.querySelector('#mdBody .ov-missing') }));
     check('Fill it in opens the original page, loaded from storage', fo.t === 'Fill in — QA medication form' && fo.pages > 0 && !fo.missing, JSON.stringify(fo));
