@@ -4,8 +4,11 @@
 // A director drags a document (or every picked one) onto a tab, a binder card or the path at the top, edit mode or not;
 // Move to… and Delete work on the picked ones. Templates drag the same way, without the gear. Moves and renames undo
 // and redo (the toast's Undo, the buttons, Ctrl+Z, Ctrl+Shift+Z). Every drag here is a real mouse drag.
+// Section 5 signs in to a made-up team whose Supabase is kept in memory (lib/portal-store.js) and reloads after each
+// move, so a drag, an undone drag and a template drag are checked as saved, not only as drawn.
 // Usage: node tests/portal-v1257.test.js [baseline.html]
 const H = require('./lib/portal-harness');
+const { makeStore } = require('./lib/portal-store');
 
 let pass = 0, fail = 0;
 const failures = [];
@@ -205,6 +208,62 @@ function check(label, ok, detail) {
       await page.evaluate(fn); await page.waitForTimeout(300);
       check('phone (390): ' + label + ' fits, nothing scrolls sideways', await page.evaluate(() => document.scrollingElement.scrollWidth <= innerWidth + 1));
     }
+    await ctx.close();
+  }
+
+  // ---------------- 5. signed in: every move is saved (read back after a reload) ----------------
+  {
+    const DIR = 'jordan@example.org';
+    const PDF = (t) => Buffer.from(`%PDF-1.4\n1 0 obj<</Type/Catalog/Pages 2 0 R>>endobj 2 0 obj<</Type/Pages/Kids[3 0 R]/Count 1>>endobj 3 0 obj<</Type/Page/Parent 2 0 R/MediaBox[0 0 612 792]>>endobj\n% ${t}\ntrailer<</Root 1 0 R>>\n%%EOF`);
+    const store = makeStore({ np_demo_clients: [{ id: 'cl-a', uci: '1234567', init: 'A.B.', home: 'Maple House' }] });
+    const S = { email: DIR, password: 'qa-pass-1234', role: 'director', program: [
+      { key: 'users', value: { map: { [DIR]: { name: 'Jordan Lee', role: 'director', title: 'Executive Director' } } } },
+      { key: 'pilot', value: { signatures: { ['u:' + DIR]: { by: 'Jordan Lee', at: 'Oct 1, 2026', role: 'Director' } } } },
+      { key: 'hidesample', value: { v: true } }] };
+    const { ctx, page } = await H.newPage(env, { session: S, rest: store.rest, viewport: { width: 1440, height: 2200 }, bucket: errors });
+    await store.route(ctx);
+    page.on('dialog', (d) => d.accept());
+    const ready = async () => { await page.waitForFunction(() => typeof realSession === 'function' && realSession() && el('app').classList.contains('on') && HYDRATED, null, { timeout: 20000 }); await page.waitForTimeout(500); };
+    const reload = async () => { await page.waitForTimeout(800); await page.reload({ waitUntil: 'load' }); await page.waitForFunction(() => !document.documentElement.classList.contains('np-boot'), null, { timeout: 15000 }); await ready(); };
+    const run = async (fn, arg, ms) => { await page.evaluate(fn, arg); await page.waitForTimeout(ms == null ? 300 : ms); };
+    const saved = (re) => JSON.stringify(store.rows('np_demo_documents').filter((r) => re.test(r.n)).map((r) => [r.n, r.cat, r.sub_binder]));
+    await page.goto(env.BASE + '/portal.html', { waitUntil: 'load' });
+    await page.waitForFunction(() => !document.documentElement.classList.contains('np-boot'), null, { timeout: 15000 });
+    await page.fill('#liEmail', DIR); await page.fill('#liPw', S.password); await page.click('#liGo'); await ready();
+    const ok = await has(page);
+    for (const [f, t] of [['lab-a.pdf', 'Lab A'], ['lab-b.pdf', 'Lab B']]) {             // two uploads in the Medical binder, no tab
+      await run(() => { go('templates'); uploadDoc('', 'General', { b: 'Medical', sb: '' }); });
+      await page.setInputFiles('#udFile', { name: f, mimeType: 'application/pdf', buffer: PDF(f) });
+      await page.fill('#udTitle', t); await run(() => uploadDocSave(''), null, 900);
+    }
+    await reload();
+    const tabs = await page.evaluate(() => subsOf('Medical'));
+    check('signed in: two uploads in the Medical binder, under no tab, after a reload', JSON.stringify(await find(page, 'Lab A.pdf')) === '{"b":"Medical","sb":""}' && (await find(page, 'Lab B.pdf') || {}).b === 'Medical', saved(/Lab/));
+
+    await run(() => { closeAll(); go('templates'); v1256DocGo('Medical'); });
+    if (ok) await drag(page, row(page, 'Lab A.pdf'), page.locator(`#view .v1256-fc[data-dtab="Medical::${tabs[2]}"]`));
+    await reload();
+    check('a document dragged onto a tab is still under it after a reload (saved)', (await find(page, 'Lab A.pdf') || {}).sb === tabs[2], JSON.stringify(await find(page, 'Lab A.pdf')) + ' ' + saved(/Lab A/));
+
+    await run(() => { closeAll(); go('templates'); });
+    if (ok) await drag(page, row(page, 'Lab B.pdf'), page.locator('#view [data-binder-row="Daily"]').first());
+    await reload();
+    check('a document dragged onto another binder is still there after a reload', (await find(page, 'Lab B.pdf') || {}).b === 'Daily', JSON.stringify(await find(page, 'Lab B.pdf')) + ' ' + saved(/Lab B/));
+
+    await run(() => { closeAll(); go('templates'); v1256DocGo('Medical'); });
+    if (ok) await drag(page, row(page, 'Lab A.pdf'), page.locator(`#view .v1256-fc[data-dtab="Medical::${tabs[4]}"]`));
+    const moved = (await find(page, 'Lab A.pdf') || {}).sb;
+    await page.keyboard.press('Control+z'); await page.waitForTimeout(600);
+    await reload();
+    check('a drag undone with Ctrl+Z stays undone after a reload', moved === tabs[4] && (await find(page, 'Lab A.pdf') || {}).sb === tabs[2], moved + ' → ' + JSON.stringify(await find(page, 'Lab A.pdf')) + ' ' + saved(/Lab A/));
+    check('...and the moved files are still in storage', Object.keys(store.files).filter((k) => /lab-a|lab-b/.test(k)).length === 2, Object.keys(store.files).join());
+
+    await run(() => { closeAll(); go('forms'); });
+    const k = await page.evaluate(() => { const r = document.querySelector('#view .v1256-tr[draggable="true"]'); return r && r.dataset.k; });
+    const to = (await page.evaluate((k) => tplRowPlace(k), k)).b === 'Medical' ? 'Daily' : 'Medical';
+    await drag(page, page.locator(`#view .v1256-tr[data-k="${k}"]`), page.locator(`#view .v1256-bc[data-tbk="${to}"]`));
+    await reload();
+    check('a template dragged onto another binder is still there after a reload', (await page.evaluate((k) => tplRowPlace(k), k)).b === to, k + ' ' + JSON.stringify(await page.evaluate((k) => tplRowPlace(k), k)));
     await ctx.close();
   }
 
