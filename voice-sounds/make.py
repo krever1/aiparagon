@@ -87,10 +87,37 @@ def write(x, path):
     subprocess.run(['ffmpeg', '-hide_banner', '-loglevel', 'error', '-y', '-f', 's16le', '-ar', str(SR), '-ac', '1', '-i', '-',
                     '-codec:a', 'libmp3lame', '-b:a', '48k', '-metadata', 'title=' + path.rsplit('/', 1)[-1], path], input=pcm, check=True)
 
+def hold_music():
+    # Hold music for live transfer (Dec 3): soft electric-piano chords, I vi IV V in C, 4 s each, with a slow arpeggio on
+    # top, in the band a phone carries, 120 s (Vapi's transfer runs up to 60 s; plays once if it does not loop). Made
+    # here, no recording, so there is nothing to license. About -24 dBFS, quieter than a voice, louder than room tone.
+    L = 120.0; n = int(SR * L); tt = np.arange(n) / SR; y = np.zeros(n)
+    chords = [(261.63, 329.63, 392.00), (220.00, 261.63, 329.63), (174.61, 220.00, 261.63), (196.00, 246.94, 293.66)]
+    bar = 4.0
+    def note(f, start, dur, amp):
+        i = int(start * SR); m = min(n - i, int(dur * SR))
+        if m <= 0: return
+        k = np.arange(m) / SR
+        env = (1 - np.exp(-k / 0.01)) * np.exp(-k / (dur * 0.45))
+        tone = np.sin(2 * np.pi * f * k) + 0.35 * np.sin(2 * np.pi * 2 * f * k) * np.exp(-k / 0.4) + 0.12 * np.sin(2 * np.pi * 3 * f * k) * np.exp(-k / 0.2)
+        y[i:i + m] += amp * env * tone
+    b = 0
+    while b * bar < L:
+        ch = chords[b % 4]
+        for f in ch: note(f, b * bar, bar * 1.1, 0.22)
+        note(ch[0] / 2, b * bar, bar * 1.1, 0.25)
+        for j, f in enumerate([ch[0] * 2, ch[1] * 2, ch[2] * 2, ch[1] * 2]):
+            note(f, b * bar + j * 1.0, 1.4, 0.10)
+        b += 1
+    y = band(y, 250, 3000, 2)
+    f = int(SR * 2.0); y[-f:] *= np.linspace(1, 0, f)
+    return y
+
 out_dir = sys.argv[1]
 light = seamless(norm_rms(room_tone(), -42))
 office = seamless(norm_rms(room_tone(), -44) + norm_rms(typing(), -45) + norm_rms(murmur(), -43))
 write(light, out_dir + '/light-ambient.mp3'); write(office, out_dir + '/quiet-office.mp3')
-for name, x in (('light', light), ('office', office)):
+hold = norm_rms(hold_music(), -24); write(hold, out_dir + '/hold.mp3')
+for name, x in (('light', light), ('office', office), ('hold', hold)):
     rms = 20 * np.log10(np.sqrt(np.mean(x ** 2))); peak = 20 * np.log10(np.max(np.abs(x)))
     print(name, 'rms %.1f dBFS' % rms, 'peak %.1f dBFS' % peak)
