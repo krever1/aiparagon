@@ -26,7 +26,7 @@ const stray = (page, sel) => page.evaluate((sel) => {
   const out = [];
   const w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, { acceptNode: (n) => /^(SCRIPT|STYLE|TEMPLATE|NOSCRIPT)$/.test(n.parentNode.nodeName) ? 2 : 1 });
   let n; while ((n = w.nextNode())) { const t = n.nodeValue.trim(); if (/agenc/i.test(keep(t))) out.push(t.slice(0, 160)); }
-  root.querySelectorAll('[placeholder],[title],[aria-label]').forEach((e) => ['placeholder', 'title', 'aria-label'].forEach((a) => { const v = e.getAttribute(a); if (v && /agenc/i.test(v)) out.push('@' + a + ' ' + v); }));
+  root.querySelectorAll('[placeholder],[title],[aria-label]').forEach((e) => ['placeholder', 'title', 'aria-label'].forEach((a) => { const v = e.getAttribute(a); if (v && /agenc/i.test(keep(v))) out.push('@' + a + ' ' + v); }));
   return [...new Set(out)];
 }, sel);
 

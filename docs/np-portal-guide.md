@@ -252,10 +252,11 @@ The binders: completed and filed paperwork, organized the way licensing expects.
 
 - **Client binders**: one row per client. Click one to open that client's binders here (the same files as their Files tab), with New from template and Link a document.
 - **Staff binder**: one row per staff member, with forms assigned to them and how many are still to acknowledge.
-- **Agency binders**: the team's own. The stock ones are the Agency binder (face sheet, emergency info, insurance, IPP, SIR), the Medical binder and the Daily Logs binder.
-  - Open a binder to see Resources & guidelines, "Forms that file here", and its tabs.
-  - Binder ⋯: Open or Close binder, Add a document, Add a tab, Rename binder, Export binder, Delete binder.
+- **Agency binders**: the team's own, as a shelf of binder cards. The stock ones are the Agency binder (face sheet, emergency info, insurance, IPP, SIR), the Medical binder and the Daily Logs binder. Each card says how many files and tabs it has; click it (or **Open**) to open the binder on its own page.
+  - A binder's page: a crumb back ("All binders › Medical binder"), **Add a document**, its tabs as folder cards (each says how many documents), every document in the binder (each saying its tab), its Resources and guidelines, and "Forms that file here". Click a tab card to open that tab on its own page ("All binders › Medical binder › Dental") with only its documents.
+  - Binder ⋯: Open binder, Add a document, Add a tab, Rename binder, Export binder, Delete binder. Tab ⋯: Open, Add a document to this tab, Export this tab, Rename tab, Delete tab.
   - A filed document shows "✓ Signed" with who and when, or a **Sign** button. Its ⋯: Open, Rename, Move to another binder or tab, Export, Delete.
+  - In edit mode, drag a binder card or a tab card to reorder them; **＋ Add a tab** is the last card on a binder's page.
 - **Recent activity**: documents and templates added, changed, signed, assigned or deleted.
 
 Buttons:
@@ -269,16 +270,22 @@ Buttons:
 
 ### Templates (director)
 
-The blank forms the team works from, grouped as Agency binder templates, Medical binder templates, Daily Logs binder templates and Other templates. Inside each binder the forms sit in **subfolders**, the binder's own tabs (Medical: Lab Works, Physician Visit, Dental…; Agency: Face Sheet, IPP, SIR…), shown with a ▸ caret and a count: click one to open or close it (it stays open on that device). Forms in no subfolder come first. Each template row says how many boxes or fields it has, which binder and tab its signed copies file to, who it is assigned to, and whether an incident type uses it.
+The blank forms the team works from. Two tabs at the top: **Template library** and **In progress**.
+
+- **The shelf**: a card for each binder (Agency, Medical, Daily Logs, and Other templates for forms that file outside the binders), each saying how many templates and folders it holds. Click a card (or **Open**) to open that binder on its own page.
+- **All templates**: every template in one table, with search. Each row: the badge, the name, how many fields and signatures, where it sits; its **Status** (Ready; Needs setup for an uploaded form with no boxes yet; Print and file for a plain PDF or Word file); **Completed copies file to** (the binder and tab its signed copies go to); and **Fill out** (or **Set up fields**, or **Open** for a file).
+- **A binder's page**: a crumb back ("All template binders › Daily Logs binder"), the binder's **subfolders** (its own tabs: Medical has Lab Works, Physician Visit, Dental…) as folder cards with a count, then the templates in that binder. Click a folder card to open that subfolder on its own page.
+- **Pick several** (directors): tick the box on each row, then **Move to…** moves them together.
+- **In progress**: every form started from a template and saved as a draft, not signed yet, with where it is filed. **Resume** opens it to carry on; its ⋯ has Open where it is filed and Delete draft.
 
 - **The badge** on each row says what it is: **FORM** (a form you fill in on screen), or the file it is: **PDF**, **DOC**, **JPG**/**PNG** (an uploaded form shows the type of the file it was made from). A PDF or Word file from the library only opens or prints; a FORM fills in, signs and prints. (Older builds said "Editable in-app" for the library's fill-in forms; that label is gone.)
 
 - **Create new template**: build a form block by block.
 - **Upload a form**: turn a PDF or a photo of a paper form into a template that keeps the original page. It carries the Ask Spectrum sparkle because the form reader is AI.
-- Click a row to open the template editor.
+- Click a row to open the template editor. **Fill out** opens the fill-in form, which shows its three steps along the top: 1 Fill out, 2 Sign, 3 Save to Documents.
 - Row ⋯: Fill it in, Open the template, Rename, **Move to…**, Assign to staff, Print blank, Delete template. Library rows: Open (or Fill it in, Sign, Print), Rename, **Move to…**, Delete.
 - **Move to…** (directors): pick the binder and the subfolder. A template's signed copies then file there; a library PDF is listed there. Saved for the team.
-- In edit mode (the gear, Customize layout): drag a row by its ⠿ handle onto a subfolder, onto a binder's heading (outside any subfolder) or onto another form (to its binder and subfolder); two templates in the same subfolder reorder. Every tab shows as a subfolder to drop into, and **＋ Subfolder** adds a tab to that binder (Documents gets it too).
+- In edit mode (the gear, Customize layout): drag a row by its ⠿ handle onto a folder card, onto a binder's card on the shelf (outside any subfolder) or onto another form (to its binder and subfolder); two templates in the same subfolder reorder. **＋ Subfolder** (the last card on a binder's page) adds a tab to that binder (Documents gets it too).
 - **Incident protocols**: one per kind of incident, with first steps, who to call, the hours to report within, and which template is its report form. All protocols, New protocol.
 
 The two editors:
@@ -539,13 +546,15 @@ Use the blank form, not a filled-in copy. "Find boxes" looks again later.
 
 **40. Fill in and sign a form.**
 
-1. Open it: Templates > the form's ⋯ > Fill it in; or for a client, Files > New from template > Start; or for staff, My shift > Documents assigned to you > Open & fill.
+1. Open it: Templates > **Fill out** on the form's row (or its ⋯ > Fill it in); or for a client, Files > New from template > Start; or for staff, My shift > Documents assigned to you > Open & fill.
 2. Type the answers. For a signature: Sign here > draw with a mouse or finger (or Type instead) > Use this signature.
 3. Then:
    - **Save draft**: pick the name, binder, Subfolder, and optionally a client or staff file > Save to binder. Come back to it any time.
    - **Sign and finalize**: confirm, and if it is not filed yet, pick where it goes. A finalized copy cannot be changed by anyone.
 
-**41. Find a signed form.** Documents > the binder > the tab; signed copies show "✓ Signed" with who and when. For a client: their Files tab, or Documents > Client binders > the client. Documents > Recent activity also lists recent signing.
+**41. Find a signed form.** Documents > open the binder > click the tab's card; signed copies show "✓ Signed" with who and when. For a client: their Files tab, or Documents > Client binders > the client. Documents > Recent activity also lists recent signing.
+
+**Carry on with a draft.** Templates > In progress > **Resume**.
 
 **42. Change a signed form.** Open the signed copy > Copy as a new draft. The signed copy stays; edit and sign the new draft.
 
