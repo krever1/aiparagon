@@ -119,7 +119,7 @@ const NOW = new Date(2026, 10, 11, 9, 0, 0);
   // ======================= 3. edit mode: handle, drag, + Subfolder, reorder =======================
   await page.evaluate(() => pageEdit(true)); await page.waitForTimeout(400);
   const ed = await page.evaluate(() => { const r = document.querySelector('#view .lrow[data-trow]'); return { n: document.querySelectorAll('#view .lrow[data-trow][draggable="true"]').length, all: document.querySelectorAll('#view .lrow').length,
-    order: r ? [...r.children].filter((c) => !c.classList.contains('v1256-ck')).slice(0, 2).map((c) => c.className) : [] }; });
+    order: r ? [...r.children].filter((c) => !c.classList.contains('v1256-ck') && !c.classList.contains('v1256-ckw')).slice(0, 2).map((c) => c.className) : [] }; });
   check('edit mode: every row can be dragged, its ⠿ handle beside the badge (the badge stays)', ed.n === ed.all && ed.n > 10 && /v1247-h/.test(ed.order[0]) && /v1247-b/.test(ed.order[1]), JSON.stringify(ed));
   A = await card(page, 'Agency');
   check('edit mode shows every tab of the binder, empty ones too, to drop into', A.sf.length === (await page.evaluate(() => subsOf('Agency').length)), A.sf.length + '');
