@@ -1,7 +1,7 @@
 // v12.55 tests for E-&-G-Home-Inc.html (#2, the care portal). Erica's notes of Dec 1 (via Kaeser):
 // 1. Customize layout is a gear at the top right of each page header; the floating button at the bottom is gone, and
 //    so is the Settings window each page's gear used to open (Editing tool, Display settings, Calendar integrations);
-// 2. houses and attention icons are in Customize your home page;
+// 2. houses and attention icons are in Customize your home page (v12.58: houses moved to Calendar settings);
 // 3. the Calendar page's gear is Calendar settings: Calendars, Appointment types, Clients and Colors and text;
 // 4. menu names are Dashboard page names, in the account settings (binders are renamed on their pages while editing);
 // 5. the account settings show Notification settings once (and Set up sign-in once).
@@ -120,54 +120,37 @@ function check(label, ok, detail) {
     await page.evaluate(() => settingsHub('edit', 'home')); await page.waitForTimeout(250);
     check("settingsHub('edit') on Home opens Customize your home page, with no Back", (await modalTitle(page)) === 'Customize your home page' && await page.evaluate(() => !document.querySelector('#mdTitle .md-back')), await modalTitle(page));
     await page.evaluate(() => hmCustSet('look', HM.edit.look === 'b' ? 'a' : 'b')); const lk = await page.evaluate(() => HM.edit.look);
-    await page.locator('#modal #hmHouses + .v1255-gp .gp-row').first().click(); await page.waitForTimeout(250);
+    await page.locator('#modal #hmAttn + .v1255-gp .gp-row').first().click(); await page.waitForTimeout(250);   // v12.58: houses moved to Calendar settings
     await page.click('#mdTitle .md-back'); await page.waitForTimeout(250);
-    check('...and Back from a house comes back to it with the draft kept', /Customize your home page/.test(await modalTitle(page)) && await page.evaluate((l) => HM.edit && HM.edit.look === l, lk));
+    check('...and Back from an attention icon comes back to it with the draft kept', /Customize your home page/.test(await modalTitle(page)) && await page.evaluate((l) => HM.edit && HM.edit.look === l, lk));
     await page.evaluate(() => { HM.edit = null; closeAll(); render(); });
     await page.evaluate(() => settingsHub('display', 'home')); await page.waitForTimeout(250);
-    check('the houses window (Manage houses) has no tabs along the top', (await modalTitle(page)) === 'Houses and attention icons' && await page.evaluate(() => !document.querySelector('#modal .set-tabs')), await modalTitle(page));
+    check('the houses window (Manage houses) has no tabs along the top (v12.58: Calendar settings › Houses)', (await modalTitle(page)) === 'Calendar settings' && await page.evaluate(() => !document.querySelector('#modal .set-tabs')), await modalTitle(page));
     check('no Editing tool, Display settings or Calendar integrations tabs anywhere', !/Editing tool|Display settings|Calendar integrations/.test(await modalText(page)));
     await page.evaluate(() => closeAll());
     await ctx.close();
   }
 
-  // ---------------- 3. houses and attention icons in Customize your home page ----------------
+  // ---------------- 3. attention icons in Customize your home page (v12.58: houses moved to Calendar settings) ----------------
   {
     const { ctx, page } = await demo();
     await page.evaluate(() => { closeAll(); go('home'); }); await page.waitForTimeout(300);
     await page.click('#view .hm-btn.icon[aria-label="Customize your home page"]'); await page.waitForTimeout(300);
-    const c = await page.evaluate(() => ({ t: el('mdTitle').textContent, houses: document.querySelectorAll('#modal #hmHouses + .v1255-gp .gp-row').length, nh: HOMES.length,
-      attn: document.querySelectorAll('#modal #hmAttn + .v1255-gp .gp-row').length, na: ATTN_KINDS.length, add: !![...document.querySelectorAll('#modal button')].find((b) => /Add house/.test(b.textContent)),
+    const c = await page.evaluate(() => ({ t: el('mdTitle').textContent, houses: !!el('hmHouses'),
+      attn: document.querySelectorAll('#modal #hmAttn + .v1255-gp .gp-row').length, na: ATTN_KINDS.length,
       under: /under Settings/.test(el('modal').innerText), note: /Calendar page’s settings/.test(el('modal').innerText) }));
-    check('Customize your home page lists every house and an Add house button', /Customize your home page/.test(c.t) && c.houses === c.nh && c.nh > 0 && c.add, JSON.stringify(c));
-    check('and every attention icon', c.attn === c.na && c.na > 0, JSON.stringify(c));
+    check('Customize your home page lists every attention icon (houses are in Calendar settings since v12.58)', /Customize your home page/.test(c.t) && !c.houses && c.attn === c.na && c.na > 0, JSON.stringify(c));
     check('no "are under Settings" line; it says appointment types are in the Calendar page’s settings', !c.under && c.note, JSON.stringify(c));
-    // a change to the draft survives a trip to a house and Back
+    // a change to the draft survives a trip to an attention icon and Back
     await page.evaluate(() => hmCustSet('look', HM.edit.look === 'b' ? 'a' : 'b')); await page.waitForTimeout(150);
     const look = await page.evaluate(() => HM.edit.look);
-    await page.locator('#modal #hmHouses + .v1255-gp .gp-row').first().click(); await page.waitForTimeout(250);
-    check('a house opens Edit house, with ‹ Back', (await modalTitle(page)) === 'Edit house' && await page.evaluate(() => !!document.querySelector('#mdTitle .md-back')), await modalTitle(page));
+    await page.locator('#modal #hmAttn + .v1255-gp .gp-row').first().click(); await page.waitForTimeout(250);
+    check('an attention icon opens Edit attention icon, with ‹ Back', (await modalTitle(page)) === 'Edit attention icon' && await page.evaluate(() => !!document.querySelector('#mdTitle .md-back')), await modalTitle(page));
     await page.click('#mdTitle .md-back'); await page.waitForTimeout(250);
     check('Back returns to Customize your home page with the unsaved change kept', /Customize your home page/.test(await modalTitle(page)) && await page.evaluate((l) => HM.edit && HM.edit.look === l, look), await modalTitle(page));
-    // saving a house also comes back
-    await page.locator('#modal #hmHouses + .v1255-gp .gp-row').first().click(); await page.waitForTimeout(250);
-    await page.evaluate(() => gpSet('color', '#15998F')); await page.waitForTimeout(100);
-    await page.locator('#mdFoot button:has-text("Save")').click(); await page.waitForTimeout(300);
-    check('saving a house comes back to Customize your home page, the color saved', /Customize your home page/.test(await modalTitle(page)) && await page.evaluate(() => homeColor(HOMES[0]).toLowerCase() === '#15998f'), await modalTitle(page));
-    // an attention icon the same way
     await page.locator('#modal #hmAttn + .v1255-gp .gp-row').first().click(); await page.waitForTimeout(250);
-    check('an attention icon opens Edit attention icon', (await modalTitle(page)) === 'Edit attention icon', await modalTitle(page));
     await page.locator('#mdFoot button:has-text("Save")').click(); await page.waitForTimeout(300);
     check('and saving it comes back too', /Customize your home page/.test(await modalTitle(page)), await modalTitle(page));
-    // Add house from there
-    await page.locator('#modal button:has-text("Add house")').click(); await page.waitForTimeout(250);
-    await page.fill('#gpName', 'Aspen House'); await page.locator('#mdFoot button:has-text("Add house")').click(); await page.waitForTimeout(300);
-    check('Add house from there adds it and comes back, listing it', /Customize your home page/.test(await modalTitle(page)) && /Aspen House/.test(await modalText(page)) && await page.evaluate(() => HOMES.includes('Aspen House')));
-    // removing it asks, then comes back to the window
-    await page.locator('#modal #hmHouses + .v1255-gp .gp-row', { hasText: 'Aspen House' }).click(); await page.waitForTimeout(250);
-    await page.locator('#mdFoot button:has-text("Remove")').click(); await page.waitForTimeout(250);
-    await page.locator('#mdFoot button:has-text("Remove house")').click(); await page.waitForTimeout(300);
-    check('removing a house asks first, then comes back to Customize your home page without it', /Customize your home page/.test(await modalTitle(page)) && !/Aspen House/.test(await modalText(page)) && await page.evaluate(() => !HOMES.includes('Aspen House')), await modalTitle(page));
     await page.evaluate(() => { HM.edit = null; closeAll(); render(); });
     await ctx.close();
   }
@@ -185,25 +168,21 @@ function check(label, ok, detail) {
     await page.evaluate(() => { closeAll(); go('calendar'); }); await page.waitForTimeout(300);
     await page.click('#view .page-hd .gear[aria-label="Calendar settings"]'); await page.waitForTimeout(300);
     const tabs = await page.evaluate(() => [...document.querySelectorAll('#modal .v1246-seg button')].map((b) => b.textContent.trim()));
-    check('the Calendar gear opens Calendar settings: Calendars, Appointment types, Clients, Colors and text', (await modalTitle(page)) === 'Calendar settings' && tabs.join('|') === 'Calendars|Appointment types|Clients|Colors and text', (await modalTitle(page)) + ' ' + tabs.join('|'));
+    check('the Calendar gear opens Calendar settings: Calendars, Appointment types, Clients, Houses (v12.58), Colors and text', (await modalTitle(page)) === 'Calendar settings' && tabs.join('|') === 'Calendars|Appointment types|Clients|Houses|Colors and text', (await modalTitle(page)) + ' ' + tabs.join('|'));
     check('no tabs along the top, and Google Calendar is on Calendars', await page.evaluate(() => !document.querySelector('#modal .set-tabs') && /Google Calendar/.test(el('modal').innerText)));
-    await page.evaluate(() => { window._v1255 = []; const w = (n) => { const f = window[n]; window[n] = function () { window._v1255.push(n); return f.apply(this, arguments); }; }; w('calColorBySave'); w('calLookSave'); });
+    // v12.58: the panel (each person's own); its details are in the v1258 suite
     await page.click('#modal .v1246-seg button:has-text("Colors and text")'); await page.waitForTimeout(250);
-    let L = await page.evaluate(() => ({ on: [...document.querySelectorAll('#modal .checkrow .cb.on')].map((x) => x.closest('.checkrow').querySelector('b').textContent), by: CAL_COLOR_BY, t: el('mdTitle').textContent }));
+    let L = await page.evaluate(() => ({ on: [...document.querySelectorAll('#modal input[name=v1258by]:checked')].map((x) => x.value), t: el('mdTitle').textContent }));
     check('Colors and text is a tab of Calendar settings, the color choice ticked (exactly one)', /Calendar settings/.test(L.t) && L.on.length === 1, JSON.stringify(L));
-    await page.locator('#modal .checkrow:has-text("Client")').first().click(); await page.waitForTimeout(250);
-    L = await page.evaluate(() => ({ by: CAL_COLOR_BY, on: [...document.querySelectorAll('#modal .checkrow .cb.on')].map((x) => x.closest('.checkrow').querySelector('b').textContent), saves: window._v1255.slice(), t: el('mdTitle').textContent }));
-    check('picking Client colors by client, saves it, and stays on the tab', L.by === 'client' && L.on.join() === 'Client' && L.saves.includes('calColorBySave') && /Calendar settings/.test(L.t), JSON.stringify(L));
-    await page.locator('#modal button:has-text("Always dark")').click(); await page.waitForTimeout(250);
-    L = await page.evaluate(() => ({ t: CAL_TEXT, saves: window._v1255.slice(), pressed: document.querySelector('#modal button[aria-pressed="true"].btn.navy') && document.querySelector('#modal button[aria-pressed="true"].btn.navy').textContent }));
-    check('Always dark is saved at once', L.t === 'dark' && L.saves.includes('calLookSave') && L.pressed === 'Always dark', JSON.stringify(L));
-    const before = await page.evaluate(() => window._v1255.filter((x) => x === 'calLookSave').length);
-    await page.evaluate(() => { const r = el('clkSoft'); r.value = '20'; r.dispatchEvent(new Event('input')); r.dispatchEvent(new Event('change')); }); await page.waitForTimeout(200);
-    check('the softness slider saves when let go', await page.evaluate((b) => CAL_SOFT === 20 && window._v1255.filter((x) => x === 'calLookSave').length === b + 1, before));
+    await page.locator('#modal label.v1258-so:has-text("Client")').click(); await page.waitForTimeout(250);
+    L = await page.evaluate(() => ({ by: CAL_COLOR_BY, mine: calLookMine(), t: el('mdTitle').textContent }));
+    check('picking Client colors by client, saves it, and stays on the tab', L.by === 'client' && L.mine && L.mine.by === 'client' && /Calendar settings/.test(L.t), JSON.stringify(L));
+    await page.locator('#modal [data-text="dark"]').click(); await page.waitForTimeout(250);
+    check('Prefer dark is saved at once', await page.evaluate(() => CAL_TEXT === 'dark' && calLookMine().text === 'dark'));
     // Clients' "Turn that on" lands on the same tab
-    await page.evaluate(() => { CAL_COLOR_BY = 'type'; settingsHub('cal', 'calendar', 'clients'); }); await page.waitForTimeout(200);
+    await page.evaluate(() => { calLookSet({ by: 'type' }); settingsHub('cal', 'calendar', 'clients'); }); await page.waitForTimeout(200);
     await page.locator('#modal .v1246-lnk:has-text("Turn that on")').click(); await page.waitForTimeout(200);
-    check("Clients' Turn that on opens Colors and text in Calendar settings", await page.evaluate(() => /Calendar settings/.test(el('mdTitle').textContent) && /What decides an appointment/.test(el('modal').innerText)));
+    check("Clients' Turn that on opens Colors and text in Calendar settings", await page.evaluate(() => /Calendar settings/.test(el('mdTitle').textContent) && /Color appointments by/.test(el('modal').innerText)));
     await page.evaluate(() => closeAll());
     await ctx.close();
   }
@@ -211,7 +190,7 @@ function check(label, ok, detail) {
     const { ctx, page } = await demo('staff');
     await page.evaluate(() => { closeAll(); go('calendar'); }); await page.waitForTimeout(300);
     await page.click('#view .page-hd .gear[aria-label="Calendar settings"]'); await page.waitForTimeout(300);
-    check('staff: the Calendar gear opens Calendar settings with their calendars only (no sub-tabs)', (await modalTitle(page)) === 'Calendar settings' && await page.evaluate(() => !document.querySelector('#modal .v1246-seg') && !/Portal calendars/i.test(el('modal').innerText)));
+    check('staff: the Calendar gear opens Calendar settings with their calendars (v12.58: and Colors and text)', (await modalTitle(page)) === 'Calendar settings' && await page.evaluate(() => [...document.querySelectorAll('#modal .v1246-seg button')].map((b) => b.textContent.trim()).join('|') === 'Calendars|Colors and text' && !/Portal calendars/i.test(el('modal').innerText)));
     await page.evaluate(() => closeAll());
     await ctx.close();
   }
