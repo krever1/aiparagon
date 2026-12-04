@@ -171,6 +171,17 @@ function check(label, ok, detail) {
       check('Esc with the window open closes the window, not the bar', await page.evaluate(() => !el('modal').classList.contains('on') && !!el('v1258Q')));
       await page.click('#v1258Q .v1258-hide'); await page.waitForTimeout(250);
       check('✕ Hide hides the bar', await page.evaluate(() => !el('v1258Q')));
+      // QA, Dec 4: the day plan's colored category label (small text) reads at 4.5:1 for every color-by, on every day with items
+      const low = await page.evaluate(() => {
+        const L = (c) => { const m = c.match(/[\d.]+/g).map(Number).slice(0, 3).map((x) => { x /= 255; return x <= 0.03928 ? x / 12.92 : Math.pow((x + 0.055) / 1.055, 2.4); }); return 0.2126 * m[0] + 0.7152 * m[1] + 0.0722 * m[2]; };
+        const r = (a, b) => (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05), out = []; let n = 0;
+        cxSetView('calendar', 'calendar');
+        for (const by of ['type', 'client', 'house', 'calendar']) { calLookSet({ by, tone: 'medium', text: 'auto' });
+          for (const d of [...new Set(APPTS.map((a) => a.date))].slice(0, 30)) { cxSt('calendar').day = d; render();
+            document.querySelectorAll('#view .cx-catl').forEach((e) => { n++; const x = Math.min(r(L(getComputedStyle(e).color), 1), r(L(getComputedStyle(e).color), L('rgb(244,242,236)'))); if (x < 4.5) out.push(by + ' ' + e.textContent.trim() + ' ' + x.toFixed(2)); }); } }
+        return { n, out };
+      });
+      check('the day plan’s category labels read at 4.5:1 for every color-by', low.n > 10 && !low.out.length, low.n + ' labels; ' + low.out.slice(0, 4).join(', '));
     }
     await ctx.close();
   }

@@ -23746,6 +23746,11 @@ function calBg(hex,soft){
     if(calContrast(lt,CAL_DARK)>=4.5) return lt; }
   return rgb2hex(c.map(x=>x*.5));
 }
+/* v12.58: a color used as small text on the page (the day plan's category label) is deepened just enough to read at 4.5:1 */
+function calTextOn(hex){ const c=hex2rgb(hex), ok=h=>calContrast(h,'#FFFFFF')>=4.5&&calContrast(h,'#F4F2EC')>=4.5;
+  if(ok(rgb2hex(c))) return rgb2hex(c);
+  for(let i=1;i<=20;i++){ const h=rgb2hex(c.map(x=>x*(1-i/30))); if(ok(h)) return h; }
+  return CAL_DARK; }
 function calInkMoved(bgHex){ return CAL_TEXT!=='auto'&&calInk(bgHex)!==(CAL_TEXT==='light'?CAL_LIGHT:CAL_DARK); }
 function barPaint(hex,soft){
   const bg=calBg(hex,soft), ink=calInk(bg);
@@ -26086,7 +26091,7 @@ function cxRow(it){
     <div class="cx-t">${it.t?hm12(it.t):(it.k==='rem'?'Due':'Any time')}${it.e?`<span>to ${hm12(it.e)}</span>`:''}</div>
     <div class="cx-dot" aria-hidden="true">${it.ty?cxCatIc(it.ty,14,'cx-ic',it.c):`<i style="background:${it.c||k.c}"></i>`}</div>
     <div class="cx-b">
-      ${it.ty?`<div class="cx-catl" style="color:${it.c||catOf(it.ty).color}">${esc(it.ty)}</div>`:''}
+      ${it.ty?`<div class="cx-catl" style="color:${calTextOn(it.c||catOf(it.ty).color)}">${esc(it.ty)}</div>`:''}
       <div class="cx-tags">${it.ty&&it.ty===k.one&&!it.cx&&!it.ride?'':`<span class="cx-kind" style="color:${k.c};background:${k.c}17">${esc(k.one)}</span>`}${!it.ty&&it.cat&&it.cat!==k.one?`<span class="cx-cat">${esc(it.cat)}</span>`:''}${it.cx?'<span class="cx-cat cx-cxl">Canceled</span>':''}${it.ride?'<span class="cx-cat cx-ride" title="No transport arranged yet">No ride yet</span>':''}</div>
       ${go?`<button type="button" class="cx-ti" onclick="${go}">${esc(it.title)}</button>`:`<div class="cx-ti">${esc(it.title)}</div>`}
       ${it.lines.map(l=>`<div class="cx-ln2">${esc(l)}</div>`).join('')}
