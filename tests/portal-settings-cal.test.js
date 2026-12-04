@@ -90,7 +90,7 @@ const A1 = { id: 'a1111111111111111', email: 'dana@gmail.test', tok: 'tokA' };
   let { ctx, page } = await signedIn();
   await gear(page);
   let st = await subTabs(page);
-  check('Calendar settings has sub-tabs: Calendars, Appointment types, Clients, and since v12.55 Colors and text (Calendars first)', st.map((x) => x.t).join('|') === 'Calendars|Appointment types|Clients|Colors and text' && st[0].on, JSON.stringify(st));
+  check('Calendar settings has sub-tabs: Calendars, Appointment types, Clients, Houses (v12.58), Colors and text (v12.55; Calendars first)', st.map((x) => x.t).join('|') === 'Calendars|Appointment types|Clients|Houses|Colors and text' && st[0].on, JSON.stringify(st));
   let B = await buttons(page);
   check('no Contractors, Access, New calendar, Add another Google calendar or Connect another Google account buttons', !B.some((b) => /Contractors|Access|New calendar|Add another Google calendar|Connect another Google account/.test(b)), JSON.stringify(B));
   check('exactly one + Add calendar button', B.filter((b) => /Add calendar/.test(b)).length === 1, JSON.stringify(B));
@@ -177,8 +177,7 @@ const A1 = { id: 'a1111111111111111', email: 'dana@gmail.test', tok: 'tokA' };
   st = await subTabs(page);
   check('creating a type goes back to the Appointment types sub-tab, with it listed', st.find((x) => x.on).t === 'Appointment types' && (await rowsText(page)).includes('Hydrotherapy'), JSON.stringify(st));
   await page.evaluate(() => settingsHub('display', 'home')); await page.waitForTimeout(250);   // v12.55: what Manage houses opens (no tabs along the top)
-  const ds = await page.evaluate(() => [...document.querySelectorAll('#modal .seg button')].map((b) => b.textContent.trim()));
-  check('the houses window keeps Houses and Attention icons (types moved)', ds.join('|') === 'Houses|Attention icons', JSON.stringify(ds));
+  check('the houses window is Calendar settings › Houses since v12.58', (await subTabs(page)).find((x) => x.on).t === 'Houses');
   await page.evaluate(() => { closeAll(); displaySettings('cats'); }); await page.waitForTimeout(250);
   check('an old link to the types opens the calendar tab’s Appointment types', (await subTabs(page)).find((x) => x.on).t === 'Appointment types');
 
@@ -196,9 +195,9 @@ const A1 = { id: 'a1111111111111111', email: 'dana@gmail.test', tok: 'tokA' };
   const cc = row('clientcolors');
   check('Save keeps the color for the team (clientcolors) and goes back to Clients', cc && cc.map && String(cc.map['qa-c1']).toLowerCase() === '#e5484d' && (await subTabs(page)).find((x) => x.on).t === 'Clients' && (await rowsText(page)).includes('4023999'), JSON.stringify(cc));
   check('sample clients never go into a real team’s saved colors', await page.evaluate(() => { CLIENT_COLORS.c1 = '#000000'; clientColorsSave(); delete CLIENT_COLORS.c1; return true; }) && !('c1' in ((row('clientcolors') || {}).map || {})), JSON.stringify(row('clientcolors')));
-  await page.evaluate(() => { CAL_COLOR_BY = 'client'; render(); }); await page.waitForTimeout(200);
+  await page.evaluate(() => { calLookSet({ by: 'client' }); render(); }); await page.waitForTimeout(200);   // v12.58: each person's own
   check('the board uses the client’s color when colored by client', await page.evaluate(() => apptColor(APPTS.find((a) => a.id === 'qa-t1')).toLowerCase() === '#e5484d'));
-  await page.evaluate(() => { CAL_COLOR_BY = 'type'; render(); });
+  await page.evaluate(() => { calLookSet({ by: 'type' }); render(); });
   await page.click('#modal .gp-row:has-text("4023999")').catch(() => {}); await page.waitForTimeout(200);
   if (!/Client color/.test((await md(page)).title)) { await gear(page); await page.click('#modal .v1246-seg button:has-text("Clients")'); await page.waitForTimeout(200); await page.click('#modal .gp-row:has-text("4023999")'); await page.waitForTimeout(200); }
   check('a client with its own color can go back to the automatic one', /Use the automatic color/.test((await md(page)).foot));
@@ -252,7 +251,7 @@ const A1 = { id: 'a1111111111111111', email: 'dana@gmail.test', tok: 'tokA' };
   ({ ctx, page } = await demo('staff'));
   await page.evaluate(() => settingsHub('cal', 'calendar', 'types')); await page.waitForTimeout(250);
   M = await md(page);
-  check('staff: Calendar settings has no sub-tabs and no portal calendar list (as before)', !(await subTabs(page)).length && !/Portal calendars/i.test(M.body), M.body.slice(0, 200));
+  check('staff: Calendar settings has only Calendars and (v12.58) Colors and text, no portal calendar list', (await subTabs(page)).map((x) => x.t).join('|') === 'Calendars|Colors and text' && !/Portal calendars/i.test(M.body), M.body.slice(0, 200));
   check('staff: no Contractors, Access or Delete', !/Contractors|Access|Delete/.test(M.body + M.foot));
   check('staff: the client filter on the Calendar page', await page.evaluate(() => { closeAll(); return !!document.querySelector('#view .v1246-cf'); }));
   await ctx.close();

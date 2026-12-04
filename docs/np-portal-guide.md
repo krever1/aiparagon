@@ -384,24 +384,27 @@ In edit mode a director can also:
 - type over the words of a log button (Record vitals, Log an activity, a client log's button, Log a drill, Add reading, Start inspection, Run now): they have a dashed outline and a ✎; Enter or clicking away keeps the new words, Esc undoes, an empty box puts the standard words back. The ＋ stays. Everyone on the team sees the new words;
 - on a client's Care tab, add a **Client log** (Add a section), shared with the whole team.
 
-There is no separate Settings window on the pages any more. Page names are in your account settings (Dashboard page names), houses and attention icons in Customize your home page, and everything about calendars in Calendar settings.
+There is no separate Settings window on the pages any more. Page names are in your account settings (Dashboard page names), attention icons in Customize your home page, and everything about calendars, houses included, in Calendar settings.
 
 ### Calendar settings (the Calendar page's gear)
 
-For directors, four tabs:
+For directors, five tabs:
 
 - **Calendars**: Google Calendar (Connect, Refresh, Disconnect) and, once connected, Your Google calendars (the main one, and the others you added with ✎ and ✕). With two or more Google accounts it is **Your Google accounts**: each account with its calendars under it, **Main** on the one portal appointments go to, **Use for appointments** on the others, ✎ (a name and colour only you see) and **Disconnect** (that account only). Then **Portal calendars** (directors): the team's calendar, your own and the ones the team made, each of the team's with a ✕ to delete it. Click one to open its page: name, colour, icon, Private, **Who sees it** (Everyone on the team, or Only these staff), and **Delete calendar** on the ones the team made. Under it all, one **＋** (Add calendar) button: Add a Google calendar, Link another Google account (Connect Google Calendar when nothing is connected), Create a portal calendar (directors).
 - **Appointment types**: each type's icon and colour; click one to change or remove it, **New type** to add one.
 - **Clients**: each client by UCI with its colour; click one to pick a colour (or **Use the automatic color**). The colour shows on the board when appointments are colored by client (Colors and text).
-- **Colors and text**: what decides an appointment's colour (Appointment type, Client, House or Calendar; the one in use is ticked), how soft the bars look, and the label colour (Automatic, Always dark, Always light), with a preview. Each change is saved as you make it.
+- **Houses**: each house with its colour and icon; click one to rename it, change it or remove it, **＋ Add house** to add one. A house colour shows on every shift on the calendar and the floor view, and beside each person on the home page.
+- **Colors and text** (everyone, each person's own): **Color appointments by** (Appointment type, Client, House or Calendar), **Appointment style** (Soft, Medium or Bold), **Text color** (Automatic, Prefer dark, Prefer light; a preferred colour is used only where it stays readable, and the panel says when some labels use automatic text instead), with a live preview of three days. Each change is saved as you make it, for you only, on any device; until you change anything you see the team's choice. **Reset settings** goes back to the team's choice (Undo on the message). Staff shifts keep their house colours.
 
-Staff see only the Calendars part: Google Calendar, their Google calendars and the ＋ (Add calendar).
+Staff and families see two tabs: Calendars (Google Calendar, their Google calendars and the ＋ Add calendar) and Colors and text.
+
+**Colors and text on the Calendar page** (the button next to the gear) opens quick controls above the calendar: Color appointments by and Style, Reset, a legend of what each colour means this month, and **Text color and preview** (the full tab). **✕ Hide** or Esc closes them. The Calendar page's week and month follow your choice.
 
 A window opened from Calendar settings (a calendar's page, Add a Google calendar, a type, a client colour) has **‹ Back** to return to it, and saving it goes back there too.
 
 ### Customize your home page
 
-The gear on Home opens it (staff and families have it too; houses and attention icons are for directors).
+The gear on Home opens it (staff and families have it too; attention icons are for directors). Houses are in Calendar settings (Edit houses at the bottom goes there).
 
 - **Look**: Clear agenda (light header, numbers in tiles) or Bold overview (green header, sections in a grid).
 - **Today's schedule**: List, Timeline or Month.
@@ -462,7 +465,7 @@ The gear on Home opens it (staff and families have it too; houses and attention 
 
 For each, choose Who and How (In the portal, Email). Staff see their own under Settings > Notifications > What reaches me. SIR deadline alerts and the overdue digest go to the Team alerts email: your name (profile) > About > Team alerts > Add or edit.
 
-**12. Add a house or an appointment type.** A house: Home > the gear (Customize your home page) > Houses > Add house (or your name > Settings > Lists > Manage houses). For a type: Calendar > the gear (Calendar settings) > Appointment types > New type. The + next to Type in the appointment form also adds a type.
+**12. Add a house or an appointment type.** A house: Calendar > the gear (Calendar settings) > Houses > Add house (or Lists > Manage houses, which opens the same tab). For a type: Calendar > the gear (Calendar settings) > Appointment types > New type. The + next to Type in the appointment form also adds a type.
 
 ### People
 
