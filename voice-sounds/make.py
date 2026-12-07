@@ -1,4 +1,5 @@
-# Two background loops for the voice agent (#4), synthesized, no recordings: light ambient (room tone) and quiet office
+# Sounds for the voice agent (#4): the ringing heard during a live transfer (ring.mp3), the old hold music (hold.mp3), and
+# two background loops, synthesized, no recordings: light ambient (room tone) and quiet office
 # (room tone, distant typing, a faint murmur nobody can make words out of). 60 s, seamless, mono, phone band.
 # Vapi plays a background sound file at the loudness it has (there is no volume setting), so the levels below are the
 # volume callers hear: light ambient about -42 dBFS, quiet office about -39 dBFS, both well under the agent's voice.
@@ -113,11 +114,22 @@ def hold_music():
     f = int(SR * 2.0); y[-f:] *= np.linspace(1, 0, f)
     return y
 
+def ringback():
+    # Ringing for live transfer (Dec 7, Kaeser: the caller should hear it ring while Ava puts them through): the US
+    # ringback tone, 440 Hz and 480 Hz together, 2 s on and 4 s off, 120 s, starting on a ring. Soft edges (20 ms) so no
+    # click. Played by Vapi as transferPlan.holdAudioUrl in place of the hold music.
+    L = 120.0; n = int(SR * L); tt = np.arange(n) / SR
+    tone = np.sin(2 * np.pi * 440 * tt) + np.sin(2 * np.pi * 480 * tt)
+    on = ((tt % 6.0) < 2.0).astype(float)
+    k = int(SR * 0.02); on = np.convolve(on, np.ones(k) / k, mode='same')
+    return tone * on
+
 out_dir = sys.argv[1]
 light = seamless(norm_rms(room_tone(), -42))
 office = seamless(norm_rms(room_tone(), -44) + norm_rms(typing(), -45) + norm_rms(murmur(), -43))
 write(light, out_dir + '/light-ambient.mp3'); write(office, out_dir + '/quiet-office.mp3')
 hold = norm_rms(hold_music(), -24); write(hold, out_dir + '/hold.mp3')
-for name, x in (('light', light), ('office', office), ('hold', hold)):
+ring = ringback(); ring = ring * (10 ** (-20 / 20) / np.sqrt(np.mean(ring[: SR * 2] ** 2))); write(ring, out_dir + '/ring.mp3')
+for name, x in (('light', light), ('office', office), ('hold', hold), ('ring (whole loop)', ring)):
     rms = 20 * np.log10(np.sqrt(np.mean(x ** 2))); peak = 20 * np.log10(np.max(np.abs(x)))
     print(name, 'rms %.1f dBFS' % rms, 'peak %.1f dBFS' % peak)
