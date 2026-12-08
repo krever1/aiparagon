@@ -17,6 +17,8 @@ html.ap-logo-ok .nw-mark,html.ap-logo-ok #view-login .brand-g{background:url(htt
 <script>
 /* v140: a password reset link that lands here goes on to the new dashboard's Set a new password page, tokens and all */
 (function(){try{var h=location.hash;if(/(^#|&)type=recovery(&|$)/.test(h)&&/(^#|&)access_token=/.test(h))location.replace('https://aiparagon-dashboard.vercel.app/auth/reset'+h);}catch(e){}})();
+/* v170: the return from Google sign-in. Taken only when this browser started a Google sign-in in the last 10 minutes (sessionStorage ap.v170.go), so a link carrying someone else's tokens never signs anyone in; the tokens leave the address either way */
+(function(){try{window.__apFirst=location.pathname+location.search;var h=location.hash||'',q=location.search||'';var hp=new URLSearchParams(h.replace(/^#/,'')),qp=new URLSearchParams(q.replace(/^\?/,''));if(/(^#|&)type=/.test(h))return;var tok=hp.get('access_token'),err=hp.get('error_description')||hp.get('error')||qp.get('error_description')||qp.get('error');if(!tok&&!err)return;var go=0;try{go=+sessionStorage.getItem('ap.v170.go')||0;sessionStorage.removeItem('ap.v170.go');}catch(e){}var mine=go&&Date.now()-go<600000;if(mine&&tok&&hp.get('refresh_token')){var ei=+hp.get('expires_in')||3600;localStorage.setItem('ap.session.v1',JSON.stringify({access_token:tok,refresh_token:hp.get('refresh_token'),expires_at:Date.now()+ei*1000,user:null,via:'google'}));}else if(mine&&err){sessionStorage.setItem('ap.v170.err',(hp.get('error_code')||qp.get('error_code')||hp.get('error')||qp.get('error')||'')+'|'+err);}if(tok||mine){['error','error_code','error_description'].forEach(function(k){qp.delete(k);});var qs=qp.toString();history.replaceState(null,'',location.pathname+(qs?'?'+qs:''));}}catch(e){}})();
 </script>
 <script>
 /* v121: with a saved session the sign-in screen stays hidden until the session check settles, so it never flashes before the dashboard */
@@ -2986,13 +2988,18 @@ body.ai-hi .rd-cta .ai-mark,body.ai-hi .rd-btn.pri .ai-mark{box-shadow:0 0 0 3px
         <label class="lbl">Your name</label>
         <input class="field" id="apName" placeholder="Kaeser Valencerina" style="margin-bottom:14px" autocomplete="name">
       </div>
-      <label class="lbl">Work email</label>
-      <input class="field" id="apEmail" type="email" placeholder="you@aiparagonconsulting.com" style="margin-bottom:14px" autocomplete="email" onkeydown="if(event.key==='Enter')apAuthGo()">
-      <label class="lbl">Password</label>
-      <input class="field" id="apPw" type="password" placeholder="••••••••" style="margin-bottom:8px" autocomplete="current-password" onkeydown="if(event.key==='Enter')apAuthGo()">
+      <!-- v170: a real form (method post, named fields, username), so password managers save the password with this email and offer it here -->
+      <form id="apAuthForm" method="post" action="#" autocomplete="on" novalidate onsubmit="event.preventDefault();apAuthGo()">
+      <label class="lbl" for="apEmail">Work email</label>
+      <input class="field" id="apEmail" name="email" type="email" placeholder="you@aiparagonconsulting.com" style="margin-bottom:14px" autocomplete="username" autocapitalize="none" spellcheck="false">
+      <label class="lbl" for="apPw">Password</label>
+      <input class="field" id="apPw" name="password" type="password" placeholder="••••••••" style="margin-bottom:8px" autocomplete="current-password">
       <div class="help" id="apPwHint" style="margin:0 0 18px">&nbsp;</div>
-      <button class="btn btn-navy" style="width:100%;justify-content:center;padding:12px" id="apAuthBtn" onclick="apAuthGo()">Sign in</button>
-      <button class="ap-auth-link" id="apForgot" onclick="apAuthReset()">Forgot your password?</button>
+      <button class="btn btn-navy" type="submit" style="width:100%;justify-content:center;padding:12px" id="apAuthBtn">Sign in</button>
+      </form>
+      <button class="ap-auth-link" type="button" id="apForgot" onclick="apAuthReset()">Forgot your password?</button>
+      <div class="v170-or" aria-hidden="true"><span>or</span></div>
+      <button class="v170-google" type="button" id="apGoogle" onclick="v170Google(this)"><svg viewBox="0 0 18 18" width="18" height="18" aria-hidden="true" focusable="false"><path fill="#4285F4" d="M17.64 9.2c0-.64-.06-1.25-.16-1.84H9v3.48h4.84a4.14 4.14 0 0 1-1.8 2.72v2.26h2.92c1.7-1.57 2.68-3.88 2.68-6.62z"/><path fill="#34A853" d="M9 18c2.43 0 4.47-.8 5.96-2.18l-2.92-2.26c-.8.54-1.84.86-3.04.86-2.34 0-4.32-1.58-5.03-3.7H.96v2.33A9 9 0 0 0 9 18z"/><path fill="#FBBC05" d="M3.97 10.72A5.4 5.4 0 0 1 3.68 9c0-.6.1-1.18.29-1.72V4.95H.96A9 9 0 0 0 0 9c0 1.45.35 2.83.96 4.05l3.01-2.33z"/><path fill="#EA4335" d="M9 3.58c1.32 0 2.5.45 3.44 1.35l2.58-2.58A9 9 0 0 0 9 0 9 9 0 0 0 .96 4.95l3.01 2.33C4.68 5.16 6.66 3.58 9 3.58z"/></svg><span>Continue with Google</span></button>
       <p class="help ap-auth-note">Accounts are limited to <b>@aiparagonconsulting.com</b> addresses.</p>
     </div>
   </div>
@@ -62476,6 +62483,87 @@ function v168NotionPage(){
   }
 }
 /*@@v168end*/
+</script>
+
+<style id="v170css">
+/* v170: Continue with Google on the sign-in screen */
+.login-form .v170-or{display:flex;align-items:center;gap:12px;margin:16px 0 14px;color:var(--rd-muted,#6B7280);font-size:12.5px}
+.login-form .v170-or::before,.login-form .v170-or::after{content:'';flex:1;height:1px;background:var(--line,#E3E6EC)}
+.login-form .v170-google{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;padding:11px 14px;border:1px solid #D5D9E2;border-radius:11px;background:#fff;color:#1F2937;font:inherit;font-size:15px;font-weight:600;cursor:pointer}
+.login-form .v170-google:hover{background:#F7F8FA}
+.login-form .v170-google:focus-visible{outline:3px solid #B08A3E;outline-offset:2px}
+.login-form .v170-google[disabled]{opacity:.6;cursor:default}
+.login-form .v170-google svg{flex:none}
+</style>
+<script id="v170js">
+/* ===================================================================
+   v170 (Dec 8, Erica could not sign in with her saved password; Kaeser: add Google sign-in).
+   Continue with Google: Supabase's Google sign-in, back to this page with the session in the address.
+   The head script takes it (only when this browser started it), the session check below lets in only
+   @aiparagonconsulting.com, and an error from Google or Supabase is said on the sign-in screen.
+   =================================================================== */
+const V170_GO='ap.v170.go', V170_ERR='ap.v170.err';
+let V170_ON=null;                              /* Supabase's answer: is the Google provider switched on */
+async function v170Enabled(){
+  if(V170_ON!==null)return V170_ON;
+  try{const r=await fetch(AP_AUTH+'/settings',{headers:{apikey:AP_SB_KEY}});const j=await r.json();V170_ON=!!(j&&j.external&&j.external.google);}
+  catch(e){return null;}
+  return V170_ON;
+}
+/* where Google sends the person back: this page, the sign-in screen's address as the dashboard's own */
+function v170Back(){
+  let p=location.pathname+location.search;
+  /* signed out, a page asked for shows the sign-in address; the page first opened is the one to come back to */
+  if(/^\/dashboard\/login\/?(\?|$)/.test(p)){const f=String(window.__apFirst||'');p=/^\/dashboard\/(?!login\/?(\?|$))[\w-]/.test(f)?f:'/dashboard';}
+  return location.origin+p;
+}
+async function v170Google(btn){
+  apAuthMsg('');apAuthOk('');
+  if(!/^https?:$/.test(location.protocol)){apAuthMsg('Google sign-in works on the dashboard’s web address, not in a saved copy.');return;}
+  if(btn)btn.disabled=true;
+  const on=await v170Enabled();
+  if(on===false){if(btn)btn.disabled=false;apAuthMsg('Google sign-in isn’t switched on yet. Sign in with your email and password for now.');return;}
+  if(on===null){if(btn)btn.disabled=false;apAuthMsg('Couldn’t reach the sign-in service. Try again in a moment.');return;}
+  try{sessionStorage.setItem(V170_GO,String(Date.now()));}catch(e){}
+  const u=AP_AUTH+'/authorize?provider=google&redirect_to='+encodeURIComponent(v170Back())+'&prompt=select_account';
+  (window.__apGo||function(x){location.assign(x);})(u);
+}
+function v170ErrText(raw){
+  const i=raw.indexOf('|'),code=(i<0?'':raw.slice(0,i)).toLowerCase(),d=i<0?raw:raw.slice(i+1);
+  if(code==='access_denied'||/denied|cancel/i.test(d))return 'Google sign-in was cancelled.';
+  if(/database error saving new user|signups? not allowed|aiparagonconsulting/i.test(d))return 'Google sign-in is for '+AP_DOMAIN+' accounts. Pick your work account.';
+  if(/provider is not enabled|unsupported provider/i.test(d))return 'Google sign-in isn’t switched on yet. Sign in with your email and password for now.';
+  return 'Google sign-in didn’t work: '+d.slice(0,160);
+}
+/* a session that came from Google: who it is, checked once; anyone outside the team is signed out again */
+(function(){
+  const _e=apEnsureSession;
+  apEnsureSession=async function(){
+    let s=await _e.apply(this,arguments);
+    if(s&&s.via==='google'){
+      let u=null;try{u=await apAuthFetch('/user',null,'GET');}catch(e){}
+      const em=String((u&&u.email)||'').toLowerCase();
+      if(!u||em.slice(-AP_DOMAIN.length)!==AP_DOMAIN){
+        try{await apAuthFetch('/logout',{});}catch(e){}
+        apSessSet(null);
+        try{sessionStorage.setItem(V170_ERR,u?'domain|'+em:'|We couldn’t confirm your Google account. Try again.');}catch(e){}
+        s=null;
+        if(typeof v121Resumed==='function')v121Resumed();
+      }else{
+        s=Object.assign({},s,{user:u});delete s.via;apSessSet(s);
+      }
+    }
+    if(!s){
+      let raw=null;try{raw=sessionStorage.getItem(V170_ERR);sessionStorage.removeItem(V170_ERR);}catch(e){}
+      if(raw!==null){
+        const m=/^domain\|/.test(raw)?('Google sign-in is for '+AP_DOMAIN+' accounts. '+raw.slice(7)+' isn’t one.'):v170ErrText(raw);
+        setTimeout(function(){apAuthMsg(m);},0);
+      }
+    }
+    return s;
+  };
+})();
+/*@@v170end*/
 </script>
 
 
