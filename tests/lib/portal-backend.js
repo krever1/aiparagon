@@ -47,6 +47,9 @@ function makeBackend(opts) {
   const relay = [];                                 // {email, action, payload}
   const mails = [];                                 // np-password requests
   const tokens = {};                                // access or refresh token -> user id
+  const google = { on: false, email: '', error: '', block: false };  // the made-up Google account (v12.58)
+  const codes = {};                                 // Google sign-in code -> {email, challenge}
+  const authorized = [];                            // every /authorize asked for, as URLs
   const log = [];
   let n = 5000, clock = 0;
   const now = () => new Date(Date.now() + (clock++)).toISOString();
@@ -57,7 +60,7 @@ function makeBackend(opts) {
     const at = 'h.' + b64u({ sub: u.id, email: u.email, exp: Math.floor(Date.now() / 1000) + 3600, n: n++ }) + '.s';
     const rt = 'rt-' + crypto.randomBytes(8).toString('hex');
     tokens[at] = u.id; tokens[rt] = u.id;
-    return { access_token: at, refresh_token: rt, expires_in: 3600, token_type: 'bearer', user: { id: u.id, email: u.email, identities: [{ provider: 'email' }], user_metadata: u.meta || {} } };
+    return { access_token: at, refresh_token: rt, expires_in: 3600, token_type: 'bearer', user: { id: u.id, email: u.email, created_at: u.created_at || '2026-01-05T10:00:00Z', last_sign_in_at: new Date().toISOString(), identities: [{ provider: 'email' }], user_metadata: u.meta || {} } };
   }
   const who = (headers) => {
     const a = (headers && (headers.authorization || headers.Authorization)) || '';
@@ -198,7 +201,7 @@ function makeBackend(opts) {
     if (p.startsWith('/auth/v1/signup')) {
       const em = String(b.email || '').toLowerCase();
       if (users.some((x) => x.email === em)) return json(200, { id: 'x', email: em, identities: [] });   // Supabase hides that the address is taken
-      const nu = { id: 'u-' + crypto.randomBytes(6).toString('hex'), email: em, password: b.password, meta: b.data || {} };
+      const nu = { id: 'u-' + crypto.randomBytes(6).toString('hex'), email: em, password: b.password, meta: b.data || {}, created_at: new Date().toISOString() };
       users.push(nu); newOrgFor(nu);                                   // np_org_bootstrap_trg: every new login starts a team of its own
       log.push({ t: 'auth', op: 'signup', email: em });
       return json(200, session(nu));                                   // np_demo_autoconfirm_trg confirms the address at once
@@ -206,6 +209,21 @@ function makeBackend(opts) {
     if (p.startsWith('/auth/v1/token?grant_type=password')) {
       const x = users.find((y) => y.email === String(b.email || '').toLowerCase() && y.password === b.password);
       return x ? json(200, session(x)) : json(400, { error: 'invalid_grant', error_description: 'Invalid login credentials' });
+    }
+    // Google sign-in (v12.58): backend.google = {on, email, error, block} says what the made-up Google account does.
+    // /authorize itself is a page navigation, answered in route(); the code it hands back is turned into a session here,
+    // only with the secret whose hash came with it (PKCE). A new address makes a login (and a team of its own, as the
+    // real triggers do); an address with a login signs in to it, as Supabase links Google to an existing login by email.
+    if (p.startsWith('/auth/v1/settings')) return json(200, { external: { email: true, google: !!google.on } });
+    if (p.startsWith('/auth/v1/token?grant_type=pkce')) {
+      const c = codes[b.auth_code]; delete codes[b.auth_code];
+      const ch = crypto.createHash('sha256').update(String(b.code_verifier || '')).digest('base64').replace(/=+$/, '').replace(/\+/g, '-').replace(/\//g, '_');
+      if (!c || c.challenge !== ch) return json(400, { error: 'invalid_grant', error_description: 'invalid flow state, no valid flow state found' });
+      let x = users.find((y) => y.email === c.email);
+      if (!x) { x = { id: 'u-' + crypto.randomBytes(6).toString('hex'), email: c.email, password: null, meta: { iss: 'https://accounts.google.com' }, created_at: new Date().toISOString(), google: true }; users.push(x); newOrgFor(x); }
+      else x.google = true;
+      log.push({ t: 'auth', op: 'google', email: c.email });
+      return json(200, session(x));
     }
     if (p.startsWith('/auth/v1/token?grant_type=refresh_token')) {
       const id = tokens[b.refresh_token]; const x = users.find((y) => y.id === id);
@@ -318,6 +336,14 @@ function makeBackend(opts) {
 
   // the storage bucket, with the file bytes (registered after the harness's own route, so it is asked first)
   const route = async (ctx) => {
+    await ctx.route(/\/auth\/v1\/authorize\?/, async (r) => {         // Google's sign-in, straight back with a code (or an error)
+      const url = new URL(r.request().url()); authorized.push(url.toString());
+      const back = new URL(url.searchParams.get('redirect_to'));
+      if (google.error) { back.searchParams.set('error', google.error); back.searchParams.set('error_description', google.error === 'access_denied' ? 'The user denied access' : 'Something went wrong'); }
+      else if (google.block && !users.some((y) => y.email === google.email)) { back.searchParams.set('error', 'server_error'); back.searchParams.set('error_description', 'Database error saving new user'); }
+      else { const c = 'gc-' + crypto.randomBytes(6).toString('hex'); codes[c] = { email: String(google.email).toLowerCase(), challenge: url.searchParams.get('code_challenge') }; back.searchParams.set('code', c); }
+      return r.fulfill({ status: 302, headers: { location: back.toString() } });
+    });
     await ctx.route(/\/storage\/v1\/object\//, async (r) => {
       const req = r.request(), url = new URL(req.url()), meth = req.method();
       const cors = { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*', 'access-control-allow-methods': '*' };
@@ -337,6 +363,6 @@ function makeBackend(opts) {
       return r.fulfill({ status: 404, headers: cors, body: 'not found' });
     });
   };
-  return { users, orgs, members, T, rows, program, presence, files, relay, mails, log, rest, route, addUser, myOrg: (email) => myOrg(users.find((x) => x.email === email)), prog: (org, key) => (program.find((r) => r.org_id === org && r.key === key) || {}).value };
+  return { users, orgs, members, T, rows, program, presence, files, relay, mails, log, rest, route, addUser, google, authorized, myOrg: (email) => myOrg(users.find((x) => x.email === email)), prog: (org, key) => (program.find((r) => r.org_id === org && r.key === key) || {}).value };
 }
 module.exports = { makeBackend };
