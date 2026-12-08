@@ -2446,6 +2446,15 @@ body{font-size:15px}
 #login .lg-note .lg-ic{color:#1F6B52;margin-top:1px}
 #login .lg-note p{margin:0}
 #login .lg-note strong{font-weight:600;color:#14211C}
+/* v12.58: Continue with Google */
+#login .lg-or{display:flex;align-items:center;gap:12px;margin:16px 0;color:#6F7C76;font-size:13px}
+#login .lg-or::before,#login .lg-or::after{content:"";flex:1;height:1px;background:#DCE3DF}
+#login #liGoogle{width:100%;height:52px;border:1px solid #CBD5D0;border-radius:12px;background:#FFFFFF;color:#14211C;font-family:inherit;font-size:16px;font-weight:600;
+  display:flex;align-items:center;justify-content:center;gap:10px;cursor:pointer}
+#login #liGoogle:hover{background:#F6F8F7}
+#login #liGoogle:focus-visible{outline:none;border-color:#1F6B52;box-shadow:0 0 0 4px rgba(31,107,82,.14)}
+#login #liGoogle:disabled{opacity:.6;cursor:default}
+#login #liGoogle svg{width:18px;height:18px;flex:none}
 #login .lg-other{margin-top:16px;font-size:14px;color:#5A6A63;text-align:left}
 #login #fpBack a{font-size:14px;font-weight:600;text-decoration:none}
 #login #regSwap{text-align:left!important;font-size:14px;color:#5A6A63;margin-top:20px!important}
@@ -3922,6 +3931,8 @@ button.v1254-ib.v1255-pal svg{width:16px;height:16px}
       <label class="lg-rem" id="liRemWrap"><input type="checkbox" id="liRemember" checked> Remember my email on this device</label>
       <div id="liErr" class="tiny" style="display:none;color:var(--bad);margin:-4px 0 12px"></div>
       <button class="btn navy" id="liGo" onclick="doLogin()"><span id="liGoT">Sign in</span><svg class="lg-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"></path></svg></button>
+      <div id="liGWrap" style="display:none"><div class="lg-or"><span>or</span></div>   <!-- v12.58 -->
+        <button type="button" id="liGoogle" onclick="npGoogle(this)"><svg viewBox="0 0 48 48" aria-hidden="true"><path fill="#FFC107" d="M43.6 20.5H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 12.9 4 4 12.9 4 24s8.9 20 20 20 20-8.9 20-20c0-1.3-.1-2.4-.4-3.5z"/><path fill="#FF3D00" d="M6.3 14.7l6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"/><path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-8l-6.5 5C9.5 39.6 16.2 44 24 44z"/><path fill="#1976D2" d="M43.6 20.5H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C37 39.2 44 34 44 24c0-1.3-.1-2.4-.4-3.5z"/></svg><span>Continue with Google</span></button></div>
     </div>
 
     <div class="role-grid" id="roleGrid" style="display:none">
@@ -6883,19 +6894,20 @@ function clearSampleLists(){
 }
 const RESET_TOKEN=(()=>{ try{ return new URLSearchParams(location.search).get('reset')||''; }catch(e){ return ''; } })();   // v12.17: from a reset email
 const JOIN_TOKEN=(()=>{ try{ return new URLSearchParams(location.search).get('join')||''; }catch(e){ return ''; } })();
-async function joinBoot(){
+async function joinBoot(tok){
+  tok=tok||JOIN_TOKEN;                                               // v12.58: from Google sign-in, the token kept for this tab
   try{
     /* v9.90: invites live behind the same organization boundary as everything else, so the
        link is opened through a function that returns only what the sign-up page needs. */
     const pr=await fetch(`${BACKEND.url}/rest/v1/rpc/np_invite_peek`,{method:'POST',
       headers:{apikey:BACKEND.anon,Authorization:'Bearer '+BACKEND.anon,'Content-Type':'application/json'},
-      body:JSON.stringify({p_token:JOIN_TOKEN})});
+      body:JSON.stringify({p_token:tok})});
     const peek=pr.ok?((await pr.json().catch(()=>[]))||[])[0]:null;
     const inv=peek?{email:peek.email,org:peek.org_name,role_title:peek.role_title,sid:peek.staff_id||'',
-      name:peek.staff_name||'staff',token:JOIN_TOKEN,used_at:peek.used?1:null,access:peek.access==='director'?'director':'staff'}:null;
+      name:peek.staff_name||'staff',token:tok,used_at:peek.used?1:null,access:peek.access==='director'?'director':'staff'}:null;
     if(inv&&inv.access!=='director'){                                 // v12.13: is this a director invite?
       try{ const ar=await fetch(`${BACKEND.url}/rest/v1/rpc/np_invite_access`,{method:'POST',
-        headers:{apikey:BACKEND.anon,Authorization:'Bearer '+BACKEND.anon,'Content-Type':'application/json'},body:JSON.stringify({p_token:JOIN_TOKEN})});
+        headers:{apikey:BACKEND.anon,Authorization:'Bearer '+BACKEND.anon,'Content-Type':'application/json'},body:JSON.stringify({p_token:tok})});
         if(ar.ok){ const v=await ar.json().catch(()=>null); if(v==='director') inv.access='director'; } }catch(e){}
     }
     if(!inv){ showLoginPage(); toast('That invite link is not valid — ask your director for a new one.'); return; }
@@ -6905,7 +6917,7 @@ async function joinBoot(){
     const rw=el('regRoleWrap'); if(rw) rw.remove();                  // the invite decides the role
     el('loginTitle').textContent='Join '+((inv.org&&inv.org!=='Spectrum')?inv.org:'the team');
     loginGoLabel('Join '+((inv.org&&inv.org!=='Spectrum')?inv.org:'the team'));   // v12.22: it is not a new agency
-    el('loginSub').innerHTML='You\u2019ve been invited as <b>'+esc(inv.name||'staff')+'</b>'+(inv.role_title?' · '+esc(inv.role_title):'')+'. Set a password to get started, or enter your existing one if you already have a sign-in.';
+    el('loginSub').innerHTML='You\u2019ve been invited as <b>'+esc(inv.name||'staff')+'</b>'+(inv.role_title?' · '+esc(inv.role_title):'')+'. Set a password to get started, or enter your existing one if you already have a sign-in. You can also continue with Google, using the address the invite was sent to.';
     const e=el('liEmail'); if(e) e.value=inv.email||'';
     setTimeout(()=>{ const pw=el('liPw'); if(pw) pw.focus(); },80);
   }catch(err){ showLoginPage(); }
@@ -6925,6 +6937,8 @@ function bootPortal(){
     return;
   }
   if(sbOn()) ME.director={name:'Your director',init:'DR',role:'Team director',label:'Director view'};   // v12.13: no built-in name in a real workspace (before the invite page too)
+  const npgRec=sbOn()?npgBack():null;                                // v12.58: back from Google sign-in
+  if(npgRec&&npgRec.mode==='join'){ hideWelcome(); hideOnboarding(); el('login').style.display='flex'; npgReturn(npgRec); return; }
   if(RESET_TOKEN&&sbOn()){                                            // v12.17: a link from a password reset email
     hideWelcome(); hideOnboarding();
     el('login').style.display='flex';
@@ -6942,6 +6956,7 @@ function bootPortal(){
   /* the clock and the move to a new day run for every page, however it was opened (v12.19: clockTick) */
   TEMP_LIMIT=+(lsGet('np_temp_limit')||120);
   loadSetup(); loadAuth(); applySetup();
+  if(npgRec){ hideWelcome(); hideOnboarding(); el('login').style.display='flex'; npgReturn(npgRec); return; }   // v12.58
   if(lsGet('np_setup_pending')&&authReady()&&AUTH.session){ hideOnboarding(); newAgencyContinue(); return; }   // v12.9: a new agency's setup
   if(!(ONB.role&&ME[ONB.role]) && (authReady()||lsGet('np_reg_done'))){
     // this browser knows the account but not the workspace — ask the backend before
@@ -22108,7 +22123,7 @@ function saveTplAssign(tid){
    The director sets their own email + password — either on the welcome screen or later
    from Account settings. Real Supabase Auth when the project is configured;
    a clearly-labelled local credential otherwise so the pilot still works. */
-const APP_VERSION='v12.57 beta';                                     // v12.22: the one build label, on the sign-in screen and in the sidebar
+const APP_VERSION='v12.58 beta';                                     // v12.22: the one build label, on the sign-in screen and in the sidebar
 try{ const vs=document.getElementById('verStamp'); if(vs) vs.textContent=APP_VERSION; }catch(e){}
 let AUTH={ email:'', session:null, mode:'none' };   // mode: supabase | local | none
 /* ── v9.28: per-user layer ─────────────────────────────────────────────
@@ -22574,7 +22589,7 @@ async function saveCredentials(){
 }
 /* the sign-in screen shown after sign-out once credentials exist */
 function showLoginForm(){
-  bootReveal();
+  bootReveal(); npgShow();                                           // v12.58
   el('login').classList.add('credmode'); loginGoLabel('Sign in');
   { const fw=el('liForgotWrap'); if(fw) fw.style.display=sbOn()?'':'none'; }   // v12.17: forgot password
   el('loginTitle').textContent=greetName()?('Welcome back, '+String(greetName()).split(' ')[0]+'.'):'Welcome back';
@@ -22616,7 +22631,7 @@ function lgEye(){
   p.focus();
 }
 function showRegisterGate(){
-  bootReveal();
+  bootReveal(); npgShow();                                           // v12.58
   hideOnboarding(); const wr=el('welRoot'); if(wr) wr.classList.remove('on');
   el('app').classList.remove('on'); el('login').style.display='flex';
   el('login').classList.add('credmode');
@@ -22669,9 +22684,10 @@ async function finishRegister(){
   const roleTxt=inv?(inv.role_title||'Staff'):(((el('regRole')&&el('regRole').value)||'').trim());
   const role=inv?(inv.access==='director'?'director':'staff'):(/\b(staff|dsp|support professional|aide|caregiver|nurse)\b/i.test(roleTxt)?'staff':'director');
   if(!inv&&el('regOrg')&&!String(el('regOrg').value||'').trim()){ el('regOrg').focus(); return regSay('Give your team a name.'); }   // v12.42: on the card, in place of an older message
-  let r=await authRegister(em,pw);                                  // Supabase Auth when the backend is configured
+  const g=window.__npg; window.__npg=null;                          // v12.58: signed in with Google already (npgReturn)
+  let r=g?{ok:false,nosession:true,fresh:!!g.isNew,msg:''}:await authRegister(em,pw);   // Supabase Auth when the backend is configured
   if(r.nosession||(!r.ok&&r.exists)){                                // v12.15/16: sign in with the password and look at the login before going on
-    const li=await authSignInOnly(em,pw,inv?'join':'agency');
+    const li=g?{ok:true}:await authSignInOnly(em,pw,inv?'join':'agency');
     if(!li.ok&&!r.fresh) return regSay(li.msg);
     if(!li.ok){                                                      // a new login that really has to confirm its email first
       if(inv) return regSay('Check your inbox and confirm your email address, then open this invite link again.');
@@ -22805,7 +22821,8 @@ function showRolePicker(){
 }
 async function doLogin(){
   if(window._regMode) return finishRegister();
-  const r=await authLogin(el('liEmail').value, el('liPw').value);
+  const g=window.__npgIn; window.__npgIn=null;                      // v12.58: signed in with Google already (npgReturn)
+  const r=g?await npgLoginCheck(g):await authLogin(el('liEmail').value, el('liPw').value);
   if(!r.ok){ loginErr(r.msg,r.noAgency); return; }
   el('liErr').style.display='none';
   lgRememberSave();                                                  // v12.23
@@ -22828,6 +22845,113 @@ async function doLogin(){
   const r0=roleFor();
   signIn(r0||(ORG_ID?'staff':'director'));
   if(!r0) whenHydrated(()=>{ const r=roleFor(); if(r&&r!==state.role) signIn(r); },8000);
+}
+
+/* ══════════════ v12.58: CONTINUE WITH GOOGLE ══════════════
+   PKCE: the page makes a one-time secret, keeps it in this tab (sessionStorage) and sends only its hash to Google
+   sign-in through Supabase. Supabase comes back here with a code that only that secret turns into a sign-in, so a
+   link carrying someone else's code signs nobody in (it is ignored without this tab's secret). What the person was
+   doing goes with it: signing in, starting a team (the three boxes) or joining from an invite (the token). Google
+   finds an existing login by its email address, so a teammate who already has a password lands in the same team. */
+const NPG_KEY='np.google.v1', NPG_TTL=600000;                         // a sign-in started over 10 minutes ago is not finished
+function npgShow(){ const w=el('liGWrap'); if(w) w.style.display=sbOn()?'':'none'; }
+function npgB64(buf){ return btoa(String.fromCharCode.apply(null,new Uint8Array(buf))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,''); }
+function npgSay(mode,msg){ if(mode==='signin') loginErr(msg); else regSay(msg); }
+async function npGoogle(btn){
+  if(!sbOn()) return;
+  const inv=window._joinInvite, mode=inv?'join':(window._regMode?'register':'signin');
+  const done=m=>{ if(btn) btn.disabled=false; if(m) npgSay(mode,m); };
+  if(mode==='register'&&el('regOrg')&&!String(el('regOrg').value||'').trim()){ el('regOrg').focus(); return done('Give your team a name.'); }
+  if(btn) btn.disabled=true;
+  try{
+    let on=false;
+    try{ const r=await fetch(BACKEND.url+'/auth/v1/settings',{headers:{apikey:BACKEND.anon}});
+      const d=await r.json().catch(()=>({})); on=!!(d&&d.external&&d.external.google); }catch(e){}
+    if(!on) return done('Google sign-in isn’t switched on yet. Use your email and password.');
+    const a=new Uint8Array(32); crypto.getRandomValues(a); const v=npgB64(a);
+    const ch=npgB64(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(v)));
+    const rec={v,t:Date.now(),mode};
+    if(inv) rec.join=inv.token;
+    if(mode==='register') rec.reg={org:(el('regOrg')||{}).value||'',name:(el('regName')||{}).value||'',role:(el('regRole')||{}).value||''};
+    if(mode==='signin'){ const rb=el('liRemember'); rec.rem=!rb||rb.checked; }
+    sessionStorage.setItem(NPG_KEY,JSON.stringify(rec));
+    const url=BACKEND.url+'/auth/v1/authorize?provider=google&redirect_to='+encodeURIComponent(location.origin+location.pathname)
+      +'&code_challenge='+ch+'&code_challenge_method=s256&prompt=select_account'
+      +(inv&&inv.email?'&login_hint='+encodeURIComponent(inv.email):'');
+    (window.__npGo||(u=>location.assign(u)))(url);
+  }catch(e){ done('Could not start Google sign-in. Try again in a moment.'); }
+}
+/* this load is the way back from Google: a code or an error in the address, and this tab's secret */
+function npgBack(){
+  let q, h; try{ q=new URLSearchParams(location.search); h=new URLSearchParams(String(location.hash||'').replace(/^#/,'')); }catch(e){ return null; }
+  if(!q.get('code')&&!q.get('error')&&!h.get('error')) return null;
+  let rec=null; try{ rec=JSON.parse(sessionStorage.getItem(NPG_KEY)||'null'); }catch(e){}
+  if(!rec||!rec.v||!(Date.now()-rec.t<NPG_TTL)) return null;         // not started in this tab (or too long ago): leave it alone
+  rec.code=q.get('code')||''; rec.err=q.get('error')||h.get('error')||''; rec.desc=q.get('error_description')||h.get('error_description')||'';
+  return rec;
+}
+function npgErrText(err,desc){
+  if(err==='access_denied') return 'Google sign-in was cancelled.';
+  if(/saving new user|database error/i.test(desc||'')) return 'Google sign-in could not set up a new login for this account. Use your email and password instead.';
+  return 'Google sign-in did not finish. Try again, or use your email and password.';
+}
+/* the login was made by this sign-in: Supabase made it moments before this first sign-in (both times are Supabase's,
+   so this computer's clock does not matter) */
+function npgFresh(u){ const c=Date.parse((u&&u.created_at)||''), l=Date.parse((u&&u.last_sign_in_at)||'');
+  return isFinite(c)&&isFinite(l)&&Math.abs(l-c)<60000; }
+function npgSignOut(){                                               // this device only, as Sign out does
+  try{ const tk=sbTok(); if(tk) fetch(BACKEND.url+'/auth/v1/logout?scope=local',{method:'POST',keepalive:true,
+    headers:{apikey:BACKEND.anon,Authorization:'Bearer '+tk}}).catch(()=>{}); }catch(e){}
+  orgForget(); AUTH.session=null; saveAuth();
+}
+async function npgReturn(rec){
+  try{ sessionStorage.removeItem(NPG_KEY); }catch(e){}
+  try{ history.replaceState(null,'',location.pathname); }catch(e){}   // nothing from Google stays in the address
+  const screen=async()=>{
+    if(rec.mode==='join'&&rec.join) await joinBoot(rec.join);
+    else if(rec.mode==='register'){ showRegisterGate();
+      const r=rec.reg||{}; [['regOrg',r.org],['regName',r.name],['regRole',r.role]].forEach(([id,v])=>{ const x=el(id); if(x&&v) x.value=v; }); }
+    else showLoginPage();
+    bootReveal();
+  };
+  if(rec.err||!rec.code){ await screen(); return npgSay(rec.mode,npgErrText(rec.err,rec.desc)); }
+  let d={}, ok=false;
+  try{ const r=await fetch(BACKEND.url+'/auth/v1/token?grant_type=pkce',{method:'POST',
+      headers:{'Content-Type':'application/json',apikey:BACKEND.anon},body:JSON.stringify({auth_code:rec.code,code_verifier:rec.v})});
+    d=await r.json().catch(()=>({})); ok=r.ok&&!!d.access_token; }catch(e){}
+  const email=String((d&&d.user&&d.user.email)||'').trim().toLowerCase();
+  if(!ok||!email){ await screen(); return npgSay(rec.mode,'Google sign-in did not finish. Try again, or use your email and password.'); }
+  AUTH={email,session:{t:d.access_token,r:d.refresh_token||'',at:Date.now()},mode:'supabase'}; saveAuth(); orgForget();
+  const isNew=npgFresh(d.user);
+  await screen();
+  const em=el('liEmail'); if(em) em.value=email;
+  if(rec.mode==='signin'){
+    const rb=el('liRemember'); if(rb) rb.checked=rec.rem!==false;
+    window.__npgIn={isNew}; return doLogin();
+  }
+  if(rec.mode==='join'){
+    const inv=window._joinInvite;
+    if(!inv) return npgSignOut();                                    // the invite was used or is not valid: joinBoot said so
+    if(inv.email&&String(inv.email).toLowerCase()!==email){
+      npgSignOut();
+      return regSay('This invite was sent to '+inv.email+'. Continue with Google using that account, or set a password below.');
+    }
+  }
+  window.__npg={isNew}; return finishRegister();
+}
+/* a Google sign-in on the sign-in page: the same checks as a password, and a login Google has only just made
+   (no team of its own yet) is sent to start a team or open its invite, as an unknown email would be */
+async function npgLoginCheck(g){
+  orgForget(); await orgResolve();
+  if(!ORG_ID) return {ok:false,noAgency:ORG_NONE,msg:ORG_NONE?'This login isn’t part of a team. If you work with one, ask your director for a new invite link.'
+    :'Could not reach your team right now. Try again in a moment.'};
+  let none=g&&g.isNew&&(await orgIsSpare())!==false;
+  if(none){ try{ const done=await sbGetStrict('np_demo_program','key=in.(pilot,org)&select=key'); if(Array.isArray(done)&&done.length) none=false; }catch(e){} }   // a team that finished setup is not a spare one
+  if(none){
+    npgSignOut();
+    return {ok:false,msg:'This Google account doesn’t have a portal login yet. To start a new team, use Get your team started. To join your team, open the invite link from your director.'};
+  }
+  return {ok:true};
 }
 
 /* ══════════════ v6.3: RECENT DOCUMENT ACTIVITY ══════════════

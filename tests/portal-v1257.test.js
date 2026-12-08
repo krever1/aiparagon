@@ -58,7 +58,7 @@ function check(label, ok, detail) {
       head: [...document.querySelectorAll('#view .v1257-th span')].map((s) => s.textContent.trim()).filter(Boolean), recent: [...document.querySelectorAll('#view .v1257-dr')].map((r) => r.dataset.ddn),
       tools: !!document.querySelector('#view #v1257Q') && !!document.querySelector('#view .v1257-sort select') && document.querySelectorAll('#view .v1257-urb').length === 2,
       cli: document.querySelectorAll('#view [data-cbin]').length, stf: document.querySelectorAll('#view [data-sbin]').length, clients: visibleClients().length, staffN: visibleStaff().length }));
-    check('APP_VERSION is v12.57 beta', v.ver === 'v12.57 beta', v.ver);
+    check('APP_VERSION is v12.57 beta or later', /^v12\.(5[7-9]|[6-9]\d) beta$/.test(v.ver), v.ver);
     check('Documents opens on the Binder shelf: search, Sort, Undo and Redo at the top', v.eye === 'Binder shelf' && v.tools, JSON.stringify(v).slice(0, 200));
     check('...then Agency binders, Recent documents, Client binders, Staff binders (Erica’s v1.5 order)', ['Agency binders', 'Recent documents', 'Client binders', 'Staff binders'].every((w, i, a) => v.h2.indexOf(w) > -1 && (i === 0 || v.h2.indexOf(a[i - 1]) < v.h2.indexOf(w))), v.h2.join('|'));
     check('Recent documents: Name, Type, Updated, newest first, across every binder', v.head.join('|') === 'Name|Type|Updated' && v.recent.join('|') === 'qa-drill.pdf|qa-lab-nov.pdf|qa-dental.pdf|qa-lab-oct.pdf', JSON.stringify({ h: v.head, r: v.recent }));
