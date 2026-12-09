@@ -3887,6 +3887,16 @@ body.v1260-dragging,body.v1260-dragging *{cursor:grabbing!important;user-select:
 #v1260Due .docrow{flex-wrap:wrap;row-gap:8px}
 #v1260Due .docrow .dt{flex:1 1 220px;min-width:0}
 /*@@v1260css-end*/
+/* ══ v12.61: a training in the form builder ══ */
+.v1261-mats{display:flex;flex-direction:column;gap:6px;margin-bottom:8px}.v1261-mats:empty{display:none}
+.v1261-mat{display:flex;align-items:center;gap:10px;min-width:0;padding:4px 0}
+.v1261-mi{flex:none;min-width:38px;height:24px;padding:0 6px;display:inline-grid;place-items:center;border-radius:6px;background:#EEF1F6;color:#33506E;font-size:10.5px;font-weight:700;letter-spacing:.03em}
+.v1261-mn{flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:13.5px}
+.v1261-sw{margin:10px 0 4px}
+.v1261-wf{margin-top:6px}.v1261-who{display:flex;gap:8px;flex-wrap:wrap}
+.v1261-or{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:4px}
+.v1261-open{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 12px}
+.v1261-tw{overflow-x:auto}
 </style>
 </head>
 <body>
@@ -22460,7 +22470,7 @@ function saveTplAssign(tid){
    The director sets their own email + password — either on the welcome screen or later
    from Account settings. Real Supabase Auth when the project is configured;
    a clearly-labelled local credential otherwise so the pilot still works. */
-const APP_VERSION='v12.60 beta';                                     // v12.22: the one build label, on the sign-in screen and in the sidebar
+const APP_VERSION='v12.61 beta';                                     // v12.22: the one build label, on the sign-in screen and in the sidebar
 try{ const vs=document.getElementById('verStamp'); if(vs) vs.textContent=APP_VERSION; }catch(e){}
 let AUTH={ email:'', session:null, mode:'none' };   // mode: supabase | local | none
 /* ── v9.28: per-user layer ─────────────────────────────────────────────
@@ -27677,8 +27687,8 @@ function weeklyMetricDefs(){
    Delete; the grip on its top edge drags it. Preview shows the whole form as it will be filled in. ══ */
 const V1260_QT={yn:'Yes / No',pf:'Pass / Fail',cnc:'Compliant / Non-compliant',gfp:'Good / Fair / Poor',sar:'Safe / At risk',
   choice:'Multiple choice',check:'Checkboxes',drop:'Dropdown',num:'Number or reading',date:'Date',time:'Time',text:'Paragraph',head:'Section title'};
-const V1260_QK={log:['yn','pf','cnc','gfp','sar','choice','check','drop','num','date','time','text','head'],guide:['yn','choice','check','drop','text','head']};
-const V1260_KIND={log:'Safety log or inspection',onboard:'Onboarding checklist',guide:'Readiness guide'};
+const V1260_QK={log:['yn','pf','cnc','gfp','sar','choice','check','drop','num','date','time','text','head'],guide:['yn','choice','check','drop','text','head'],training:['yn','choice','check','drop','text','head']};
+const V1260_KIND={log:'Safety log or inspection',onboard:'Onboarding checklist',guide:'Readiness guide',training:'Training'};   // training: v12.61
 let V1260_FB=null;                                                    // {kind, d (the draft), act, tab, isNew}
 const v1260Uid=()=>'q'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
 const v1260QOpts=q=>Array.isArray(q.opts)&&q.opts.length?q.opts:['Option 1'];
@@ -27754,6 +27764,7 @@ function v1260FBSettings(){
       <div class="row2"><div class="field"><label for="fpBinder">Completed reports file to</label><select class="inp" id="fpBinder" onchange="V1260_FB.d.folder=this.value;V1260_FB.d.sub='';fpSubs()">${keys.map(k=>`<option value="${k}" ${k===b?'selected':''}>${esc(FOLDER_NAMES[k]||k)}</option>`).join('')}</select></div>
         <div class="field"><label for="fpSub">Folder</label><span id="fpSubWrap" onchange="if(event.target.id==='fpSub'&&event.target.value!=='__add__')V1260_FB.d.sub=event.target.value">${fpSubSelect(b,d.sub||'')}</span></div></div>
       <label class="v1260-req v1260-obs"><input type="checkbox" role="switch" ${d.obs?'checked':''} onchange="V1260_FB.d.obs=this.checked"><span>Add an open observation box at the end</span></label></section>`; }
+  if(F.kind==='training') return v1261Settings();                    // v12.61
   if(F.kind==='guide') return `<section class="v1260-fs">
       <div class="field"><label for="v1260GR">Review note</label><input class="inp" id="v1260GR" value="${esc(d.r||'')}" placeholder="e.g. New — review required" oninput="V1260_FB.d.r=this.value"></div>
       <div class="field"><label for="v1260GB">The guide</label><textarea class="inp" id="v1260GB" rows="6" placeholder="What staff need to read: the steps, who to call, where things are…" oninput="V1260_FB.d.body=this.value">${esc(d.body||'')}</textarea></div>
@@ -27763,17 +27774,17 @@ function v1260FBSettings(){
   return '';
 }
 function v1260FBEdit(){
-  const F=V1260_FB, d=F.d, ob=F.kind==='onboard', guide=F.kind==='guide';
-  const name=guide?d.t:d.name, desc=guide?'':d.desc;
+  const F=V1260_FB, d=F.d, ob=F.kind==='onboard', guide=F.kind==='guide', tr=F.kind==='training';
+  const name=guide?d.t:tr?d.n:d.name, desc=guide?'':d.desc;
   return `<div class="v1260-col">
-    <section class="v1260-fh"><input class="inp v1260-ft" value="${esc(name||'')}" placeholder="${guide?'Guide title, e.g. Earthquake response plan':ob?'Checklist name, e.g. Medication administration':'Log name, e.g. Vehicle check'}" aria-label="Name" oninput="V1260_FB.d.${guide?'t':'name'}=this.value">
-      ${guide?'':`<textarea class="inp v1260-fd" rows="2" placeholder="${ob?'What it covers (optional)':'What this checks (optional)'}" aria-label="Description" oninput="V1260_FB.d.desc=this.value">${esc(desc||'')}</textarea>`}</section>
+    <section class="v1260-fh"><input class="inp v1260-ft" value="${esc(name||'')}" placeholder="${guide?'Guide title, e.g. Earthquake response plan':tr?'Training name, e.g. Safe lifting refresher':ob?'Checklist name, e.g. Medication administration':'Log name, e.g. Vehicle check'}" aria-label="Name" oninput="V1260_FB.d.${guide?'t':tr?'n':'name'}=this.value">
+      ${guide?'':`<textarea class="inp v1260-fd" rows="2" placeholder="${ob||tr?'What it covers (optional)':'What this checks (optional)'}" aria-label="Description" oninput="V1260_FB.d.desc=this.value">${esc(desc||'')}</textarea>`}</section>
     ${v1260FBSettings()}
-    <div id="v1260Qs" class="v1260-qs" aria-label="${ob?'Steps':'Questions'}">${v1260Items().map(v1260QCard).join('')||`<div class="v1260-empty">${guide?'No questions. Staff read the guide and sign it.':'Nothing here yet.'}</div>`}</div>
+    <div id="v1260Qs" class="v1260-qs" aria-label="${ob?'Steps':'Questions'}">${v1260Items().map(v1260QCard).join('')||`<div class="v1260-empty">${guide?'No questions. Staff read the guide and sign it.':tr?'No questions. Staff open the course and mark it complete.':'Nothing here yet.'}</div>`}</div>
     <div class="v1260-addbar"><button type="button" class="btn navy" onclick="v1260QAdd()">＋ Add ${ob?'a step':'a question'}</button>${ob?'':`<button type="button" class="btn ghost" onclick="v1260QAdd('head')">＋ Add a section title</button>`}</div></div>`;
 }
 function v1260FBPreview(){
-  const F=V1260_FB, d=F.d, ob=F.kind==='onboard', guide=F.kind==='guide';
+  const F=V1260_FB, d=F.d, ob=F.kind==='onboard', guide=F.kind==='guide', tr=F.kind==='training';
   const q=(x,i)=>{ if(ob) return `<label class="v1260-pq v1260-pstep"><input type="checkbox"> <span><b>${esc(x.t||'Step '+(i+1))}</b>${x.req?' <span class="v1260-rq">*</span>':''}${x.note?`<small>${esc(x.note)}</small>`:''}${v1260Url(x.link)?`<small><a href="${esc(v1260Url(x.link))}" target="_blank" rel="noopener">${esc(x.link)}</a></small>`:''}</span></label>`;
     if(x.type==='head') return `<h3 class="v1260-ph">${esc(x.label||'Section')}</h3>`;
     let c=''; const t=x.type, nm='v1260p'+i;
@@ -27786,13 +27797,16 @@ function v1260FBPreview(){
     else c=`<textarea class="inp" rows="2"></textarea>`;
     return `<div class="v1260-pq"><div class="v1260-pl">${esc(x.label||'Question '+(i+1))}${x.req?' <span class="v1260-rq">*</span>':''}</div>${x.note?`<div class="tiny muted">${esc(x.note)}</div>`:''}<div class="v1260-pc">${c}</div></div>`; };
   const items=v1260Items();
-  return `<div class="v1260-col v1260-prev"><section class="v1260-fh"><h2>${esc((guide?d.t:d.name)||'Untitled')}</h2>${!guide&&d.desc?`<p>${esc(d.desc)}</p>`:''}
+  return `<div class="v1260-col v1260-prev"><section class="v1260-fh"><h2>${esc((guide?d.t:tr?d.n:d.name)||'Untitled')}</h2>${!guide&&d.desc?`<p>${esc(d.desc)}</p>`:''}
+      ${tr?`<p class="tiny muted">${esc(v1261Line(d))}</p>`:''}
       ${F.kind==='log'?`<p class="tiny muted">${d.freq==='none'?'As needed':esc(freqLabel({freq:d.freq,times:d.times}))} · files to ${esc(FOLDER_NAMES[normBinder(d.folder).b]||d.folder)}${d.sub?' / '+esc(d.sub):''}</p>`:''}
       ${guide?`<p class="tiny muted">${esc(d.r||'')}</p>`:''}</section>
+    ${tr?v1261PrevMats(d):''}
     ${guide&&(d.body||d.link)?`<section class="v1260-pq">${d.body?`<div style="white-space:pre-wrap">${esc(d.body)}</div>`:''}${v1260Url(d.link)?`<p><a href="${esc(v1260Url(d.link))}" target="_blank" rel="noopener">Open the full document</a></p>`:''}</section>`:''}
     ${items.map(q).join('')}
     ${F.kind==='log'&&d.obs?`<div class="v1260-pq"><div class="v1260-pl">General observation</div><textarea class="inp" rows="2"></textarea></div>`:''}
     ${guide&&d.sign!==false?`<div class="v1260-pq"><div class="v1260-pl">Sign with your full name <span class="v1260-rq">*</span></div><input class="inp" placeholder="Your full name"><div class="tiny muted">I have read and understood this guide.</div></div>`:''}
+    ${tr&&d.sign?`<div class="v1260-pq"><div class="v1260-pl">Sign with your full name <span class="v1260-rq">*</span></div><input class="inp" placeholder="Your full name"><div class="tiny muted">I have completed this training.</div></div>`:''}
     <p class="tiny muted" style="text-align:center">This is a preview. Nothing here is saved.</p></div>`;
 }
 function v1260FBDraw(keepScroll){
@@ -27815,7 +27829,7 @@ function v1260QRedraw(focus){ const box=el('v1260Qs'); if(!box) return v1260FBDr
 function v1260QType(i,t){ const q=v1260Items()[i]; q.type=t; if(['choice','check','drop'].includes(t)&&!(q.opts||[]).length) q.opts=['Option 1']; if(t==='head') q.req=false; v1260QRedraw({i,sel:'.v1260-qk'}); }
 function v1260QAdd(type){
   const F=V1260_FB, L=v1260Items(), at=F.act>=0&&F.act<L.length?F.act+1:L.length;
-  const q=F.kind==='onboard'?{id:v1260Uid(),t:'',note:'',link:'',req:true}:{id:v1260Uid(),label:'',type:type||(L[F.act]&&L[F.act].type!=='head'?L[F.act].type:F.kind==='guide'?'choice':'yn'),req:false};
+  const q=F.kind==='onboard'?{id:v1260Uid(),t:'',note:'',link:'',req:true}:{id:v1260Uid(),label:'',type:type||(L[F.act]&&L[F.act].type!=='head'?L[F.act].type:F.kind==='guide'||F.kind==='training'?'choice':'yn'),req:false};
   if(['choice','check','drop'].includes(q.type)) q.opts=['Option 1'];
   L.splice(at,0,q); F.act=at; v1260QRedraw({i:at,sel:'.v1260-qt'});
 }
@@ -27842,6 +27856,7 @@ function v1260OptFlag(i,j){ const q=v1260Items()[i], x=v1260QOpts(q)[j]; q.flag=
 function v1260Url(u){ u=String(u||'').trim(); if(!u) return ''; if(/^https?:\/\/[^\s]+$/i.test(u)) return u; if(/^[a-z0-9-]+(\.[a-z0-9-]+)+(\/[^\s]*)?$/i.test(u)) return 'https://'+u; return null; }
 function v1260FBSave(){
   const F=V1260_FB; if(!F) return; const d=F.d;
+  if(F.kind==='training') return v1261Save();                        // v12.61
   if(F.kind==='log'){
     d.name=fClean(d.name); if(!d.name) return toast('Name the log.');
     const qs=d.questions.map(q=>Object.assign({},q,{label:String(q.label||'').trim()})).filter(q=>q.label);
@@ -27920,6 +27935,181 @@ guideDetail=function(gi){
       <div class="card-b flush"><table class="tb"><thead><tr><th>Staff</th><th>Signed</th>${qs.map(q=>`<th>${esc(q.label)}</th>`).join('')}</tr></thead><tbody>
       ${ans.map(([sid,r])=>`<tr><td>${esc(stName(staff(sid)))}</td><td>${esc(r.by)}<div class="tiny muted">${esc(r.at)}</div></td>${qs.map((q,i)=>`<td>${esc((r.a||{})[q.id||('q'+i)]||'')}</td>`).join('')}</tr>`).join('')}</tbody></table></div></section>`:''}`;
   return h+extra;
+};
+
+/* ══ v12.61: a training is made in the form builder too (Kaeser, Dec 9). Add training, a course's ✎ Edit and Create a new
+   training on a staff page open it: the name and what it covers, the length, a due date, the course link, the materials
+   (uploaded on save; ✕ takes one off), Required for everyone or who it is assigned to, whether staff sign it with their
+   full name, and optional questions (a short quiz, or what they took away). Staff who have questions or a signature to
+   give answer and sign when they mark it complete; the director sees each answer on the course's page. Completions and
+   answers are added to the team's latest copy (programMerge), so one person's save never undoes another's. ══ */
+function v1260FormTraining(tid,pre){
+  const t=tid?TRAINING.find(x=>x.id===tid):null;
+  const d=t?JSON.parse(JSON.stringify({id:t.id,n:t.n||'',desc:t.desc||'',mins:t.mins||30,due:t.due||'',link:t.link||'',req:!!t.req,asg:t.asg||[],docs:t.docs||[],sign:!!t.sign,questions:t.questions||[]}))
+          :Object.assign({id:'tr'+Date.now(),n:'',desc:'',mins:30,due:'',link:'',req:false,asg:[],docs:[],sign:true,questions:[]},pre||{});
+  d.add=[];                                                          // files picked here, uploaded on save (kept out of any JSON copy)
+  d.questions=Array.isArray(d.questions)?d.questions:[];
+  V1260_FB={kind:'training',d,act:-1,tab:'edit',isNew:!t,docs0:t?(t.docs||[]).slice():[]}; v1260FBDraw();
+}
+function openTrainingForm(){ return v1260FormTraining(null); }
+function courseForm(tid){ return v1260FormTraining(tid); }
+function v1261Line(d){
+  const mins=Math.max(1,parseInt(d.mins,10)||30), n=(d.asg||[]).filter(s=>staff(s)).length;
+  return `${mins} min${d.req?' · required for everyone':n?` · assigned to ${n} staff`:''}${String(d.due||'').trim()?' · due '+String(d.due).trim():''}`;
+}
+function v1261Ext(n){ return String(n||'').split('.').pop().toUpperCase().slice(0,4)||'FILE'; }
+function v1261MatsHtml(){
+  const d=V1260_FB.d;
+  return (d.docs||[]).map((m,i)=>`<div class="v1261-mat"><span class="v1261-mi">${esc(v1261Ext(m.n))}</span><span class="v1261-mn">${esc(m.n)}</span><span class="tiny muted">${esc(m.s||'')}</span><button type="button" class="v1260-ib v1260-del" aria-label="Take off ${esc(m.n)}" title="Take it off this training" onclick="v1261MatDel('docs',${i})">✕</button></div>`).join('')
+    +(d.add||[]).map((f,i)=>`<div class="v1261-mat"><span class="v1261-mi">${esc(v1261Ext(f.name))}</span><span class="v1261-mn">${esc(f.name)}</span><span class="tiny muted">${esc(fileSize(f.size))} · uploads when you save</span><button type="button" class="v1260-ib v1260-del" aria-label="Take off ${esc(f.name)}" onclick="v1261MatDel('add',${i})">✕</button></div>`).join('');
+}
+function v1261MatsPaint(){ const m=el('v1261Mats'); if(m) m.innerHTML=v1261MatsHtml(); }
+function v1261Pick(inp){
+  const d=V1260_FB&&V1260_FB.d; if(!d) return;
+  for(const f of [...(inp.files||[])]){ if(f.size>25*1024*1024){ toast(f.name+' is over 25 MB and was left out.'); continue; } d.add.push(f); }
+  inp.value=''; v1261MatsPaint();
+}
+function v1261MatDel(k,i){ const d=V1260_FB&&V1260_FB.d; if(!d||!d[k]) return; d[k].splice(i,1); v1261MatsPaint(); }
+function v1261WhoHtml(){
+  const d=V1260_FB.d, st=visibleStaff();
+  if(d.req) return '<span class="tiny muted">Everyone on the team has it.</span>';
+  if(!st.length) return '<span class="tiny muted">No staff yet. Add them on the Staff page.</span>';
+  return st.map(s=>{ const on=(d.asg||[]).includes(s.id); return `<button type="button" class="btn sm ${on?'navy':'ghost'}" aria-pressed="${on}" data-sid="${esc(s.id)}" onclick="v1261Who(this)">${esc(s.name)}</button>`; }).join('');
+}
+function v1261Who(b){
+  const d=V1260_FB&&V1260_FB.d; if(!d) return; const sid=b.dataset.sid; d.asg=d.asg||[];
+  const i=d.asg.indexOf(sid); if(i>-1) d.asg.splice(i,1); else d.asg.push(sid);
+  const on=d.asg.includes(sid); b.classList.toggle('navy',on); b.classList.toggle('ghost',!on); b.setAttribute('aria-pressed',String(on));
+}
+function v1261WhoPaint(){ const w=el('v1261W'); if(w) w.innerHTML=v1261WhoHtml(); }
+function v1261Settings(){
+  const d=V1260_FB.d;
+  return `<section class="v1260-fs">
+      <div class="row2"><div class="field"><label for="v1261M">Length (minutes)</label><input class="inp" type="number" min="1" max="999" id="v1261M" value="${esc(String(d.mins||''))}" oninput="V1260_FB.d.mins=this.value"></div>
+        <div class="field"><label for="v1261D">Due <span class="tiny muted">optional</span></label><input class="inp" id="v1261D" value="${esc(d.due||'')}" placeholder="e.g. Sep 1" oninput="V1260_FB.d.due=this.value"></div></div>
+      <div class="field"><label for="v1261L">Link to the course or video <span class="tiny muted">optional</span></label><input class="inp" id="v1261L" value="${esc(d.link||'')}" placeholder="https://…" oninput="V1260_FB.d.link=this.value"></div>
+      <div class="field"><label for="v1261F">Materials <span class="tiny muted">optional · up to 25 MB each</span></label>
+        <div class="v1261-mats" id="v1261Mats">${v1261MatsHtml()}</div>
+        <input class="inp" type="file" id="v1261F" multiple accept=".pdf,.doc,.docx,.ppt,.pptx,.png,.jpg,.jpeg,.mp4,.mov,.txt" onchange="v1261Pick(this)"></div>
+      <label class="v1260-req v1260-obs v1261-sw"><input type="checkbox" role="switch" id="v1261R" ${d.req?'checked':''} onchange="V1260_FB.d.req=this.checked;v1261WhoPaint()"><span>Required for everyone</span></label>
+      <div class="field v1261-wf"><label id="v1261WL">Assign to</label><div class="v1261-who" id="v1261W" role="group" aria-labelledby="v1261WL">${v1261WhoHtml()}</div></div>
+      <label class="v1260-req v1260-obs v1261-sw"><input type="checkbox" role="switch" id="v1261S" ${d.sign?'checked':''} onchange="V1260_FB.d.sign=this.checked"><span>Staff sign it with their full name when they mark it complete</span></label>
+      <p class="tiny muted" style="margin:8px 0 0">Questions below are optional: a short quiz, or what they took away. Staff answer them before they can mark the training complete.</p></section>`;
+}
+function v1261PrevMats(d){
+  const lk=v1260Url(d.link), names=[...(d.docs||[]).map(m=>m.n),...(d.add||[]).map(f=>f.name)];
+  if(!lk&&!names.length) return '';
+  return `<section class="v1260-pq"><div class="v1260-pl">Materials</div>${lk?`<p><a href="${esc(lk)}" target="_blank" rel="noopener">Open the course link</a></p>`:''}${names.map(n=>`<div class="v1261-mat"><span class="v1261-mi">${esc(v1261Ext(n))}</span><span class="v1261-mn">${esc(n)}</span></div>`).join('')}</section>`;
+}
+async function v1261Save(){
+  const F=V1260_FB; if(!F||F.busy) return; const d=F.d;
+  d.n=String(d.n||'').replace(/\s+/g,' ').trim().slice(0,120); if(!d.n) return toast('Name the training.');
+  const link=v1260Url(d.link); if(link===null) return toast('The link has to be a web address (https://…).');
+  const qs=(d.questions||[]).map(q=>Object.assign({},q,{label:String(q.label||'').trim()})).filter(q=>q.label);
+  qs.forEach(q=>{ if(['choice','check','drop'].includes(q.type)){ q.opts=v1260QOpts(q).map(x=>String(x).trim()).filter(Boolean); if(!q.opts.length) q.opts=['Yes','No']; } else delete q.opts; delete q.flag; delete q.min; delete q.max; delete q.perWeek; });
+  const docs=(d.docs||[]).slice();
+  if((d.add||[]).length){
+    F.busy=1; const sv=document.querySelector('#v1260B .v1260-bact .btn.navy'); if(sv){ sv.disabled=true; sv.textContent='Uploading…'; }
+    try{ for(const f of d.add){ const path=`training/${d.id}/${Date.now()}_${safeName(f.name)}`; const url=await sbUpload(path,f);
+      if(url) docs.push({n:f.name,s:fileSize(f.size),path:orgPath(path),url}); else toast(f.name+' could not be uploaded.'); } }
+    finally{ F.busy=0; }
+  }
+  const mins=Math.max(1,Math.min(999,parseInt(d.mins,10)||30));
+  const rec={n:d.n,desc:String(d.desc||'').trim(),mins,due:String(d.due||'').trim(),link:link||'',req:!!d.req,asg:(d.asg||[]).filter(s=>staff(s)),docs,files:docs.length,sign:!!d.sign,questions:qs};
+  const ex=TRAINING.find(x=>x.id===d.id), before=ex?(ex.asg||[]).slice():[];
+  if(ex) Object.assign(ex,rec); else TRAINING.push(Object.assign({id:d.id,done:[],doneAt:{}},rec));
+  trainSave();
+  if(!rec.req) rec.asg.filter(s=>!before.includes(s)).forEach(s=>pingStaff(s,'Training assigned',rec.n));
+  (F.docs0||[]).filter(m=>m&&m.path&&!docs.some(x=>x.path===m.path)).forEach(m=>{ if(sbOn()) fetch(`${BACKEND.url}/storage/v1/object/np-demo-docs/${orgPath(m.path)}`,{method:'DELETE',headers:sbH()}).catch(()=>{}); });
+  logAudit(F.isNew?'Added training':'Edited training course',rec.n+(F.isNew?' · '+(rec.req?'required for everyone':'assigned to '+rec.asg.length+' staff'):''));
+  if(V1260_FB===F) v1260FBClose();
+  renderNav(); render();
+  toast(F.isNew?(rec.req?'Training added. Everyone has it.':rec.asg.length?`Training added and assigned to ${rec.asg.length} staff.`:'Training added to the library.'):'Training updated.');
+}
+/* a staff page's Add training: assign one from the library, or make a new one in the builder with them assigned */
+function courseFormFor(sid){
+  const st=staff(sid); if(!st) return;
+  const avail=TRAINING.filter(t=>!t.req&&!(t.asg||[]).includes(sid));
+  openModal('Add training — '+esc(st.name),`
+    ${avail.length?`<div class="field"><label for="cxPick">Assign a course from the library</label>
+      <select class="inp" id="cxPick" data-nofill="1"><option value="">— pick a course —</option>
+      ${avail.map(t=>`<option value="${esc(t.id)}">${esc(t.n)} · ${t.mins} min</option>`).join('')}</select></div>`:'<p class="tiny muted">Every course in the library is already theirs.</p>'}
+    <div class="v1261-or"><button type="button" class="btn ghost sm" onclick="closeAll();v1260FormTraining(null,{asg:['${esc(sid)}']})">＋ Create a new training</button>
+      <span class="tiny muted">Opens the form builder with ${esc(String(st.name).split(' ')[0])} assigned. It joins the library for everyone else too.</span></div>`,
+    `<button class="btn ghost" onclick="closeAll()">Cancel</button>${avail.length?`<button class="btn navy" onclick="saveCourseFor('${esc(sid)}')">Assign</button>`:''}`);
+}
+function saveCourseFor(sid){
+  const pick=el('cxPick')?el('cxPick').value:''; if(!pick) return toast('Pick a course, or create a new one.');
+  const course=TRAINING.find(t=>t.id===pick); if(!course) return;
+  course.asg=course.asg||[]; if(!course.asg.includes(sid)) course.asg.push(sid);
+  trainSave(); pingStaff(sid,'Training assigned',course.n);
+  logAudit('Assigned training',`${staff(sid).init} · ${course.n}`);
+  closeAll(); openStaff(sid); render(); toast(`${course.n} assigned to ${staff(sid).init}.`);
+}
+/* marking a training complete: with questions or a signature, a window to answer and sign first */
+function v1261Qs(t){ return (t.questions||[]).filter(q=>q.type!=='head'); }
+function courseSelfDone(tid){
+  const t=TRAINING.find(x=>x.id===tid); if(!t) return;
+  if(!v1261Qs(t).length&&!t.sign) return v1261Done(t,null);
+  if(!meSid()) return toast('Your account is not linked to a staff record yet. Ask your director to link it.');
+  if(previewBlock()) return;
+  window._v1261T=tid;
+  const lk=v1260Url(t.link);
+  openModal('Complete: '+esc(t.n),`${t.desc?`<p class="tiny muted" style="margin-top:0">${esc(t.desc)}</p>`:''}
+    ${lk||(t.docs||[]).length?`<div class="v1261-open">${lk?`<a class="btn ghost sm" href="${esc(lk)}" target="_blank" rel="noopener">↗ Open the course link</a>`:''}${(t.docs||[]).map((m,i)=>`<button type="button" class="btn ghost sm" onclick="courseDocOpen('${esc(t.id)}',${i})">${esc(m.n)}</button>`).join('')}</div>`:''}
+    ${(t.questions||[]).map((q,i)=>{ if(q.type==='head') return `<h3 class="v1260-ph">${esc(q.label)}</h3>`;
+      const nm='v1261ta'+i, opts=q.type==='yn'?['Yes','No']:(q.opts||[]); let c='';
+      if(q.type==='text') c=`<textarea class="inp" rows="2" data-ta="${i}" aria-label="${esc(q.label)}"></textarea>`;
+      else if(q.type==='drop') c=`<select class="inp" data-ta="${i}" data-nofill="1" aria-label="${esc(q.label)}"><option value="">Choose</option>${opts.map(o=>`<option>${esc(o)}</option>`).join('')}</select>`;
+      else c=opts.map(o=>`<label class="v1260-pr"><input type="${q.type==='check'?'checkbox':'radio'}" name="${nm}" value="${esc(o)}" data-ta="${i}"> ${esc(o)}</label>`).join('');
+      return `<div class="v1260-pq"><div class="v1260-pl">${esc(q.label)}${q.req?' <span class="v1260-rq">*</span>':''}</div>${q.note?`<div class="tiny muted">${esc(q.note)}</div>`:''}<div class="v1260-pc">${c}</div></div>`; }).join('')}
+    ${t.sign?`<div class="field" style="margin-top:12px"><label for="v1261Sig">Sign with your full name</label><input class="inp" id="v1261Sig" autocomplete="name"></div><div class="tiny muted">By signing you confirm you have completed this training.</div>`:''}`,
+    `<button class="btn ghost" onclick="closeAll()">Cancel</button><button class="btn navy" onclick="v1261DoneGo()">Mark complete</button>`);
+}
+async function v1261DoneGo(){
+  const t=TRAINING.find(x=>x.id===window._v1261T); if(!t) return; const a={};
+  for(let i=0;i<(t.questions||[]).length;i++){ const q=t.questions[i]; if(q.type==='head') continue;
+    const els=[...document.querySelectorAll(`#modal [data-ta="${i}"]`)];
+    const v=q.type==='check'?els.filter(x=>x.checked).map(x=>x.value).join(', '):q.type==='text'||q.type==='drop'?(els[0]&&els[0].value||'').trim():((els.find(x=>x.checked)||{}).value||'');
+    if(q.req&&!v) return toast('Answer “'+q.label+'” first.'); a[q.id||('q'+i)]=v; }
+  const sig=t.sign?fClean(el('v1261Sig')&&el('v1261Sig').value):''; if(t.sign&&sig.length<3) return toast('Sign with your full name.');
+  const ok=await v1261Done(t,{at:nowStamp(),by:sig||actorName(),a});
+  if(ok) closeAll();
+}
+async function v1261Done(t,rec){
+  const sid=meSid(); if(!sid){ toast('Your account is not linked to a staff record yet. Ask your director to link it.'); return false; }
+  if(previewBlock()) return false;
+  const stamp=nowStamp();
+  if(realSession()){
+    const bk='course:'+t.id; if(_ackBusy[bk]) return false; _ackBusy[bk]=1;
+    const ok=await programMerge('training',v=>{
+      const cs=(Array.isArray(v.courses)&&v.courses.length)?v.courses:TRAINING.map(c=>JSON.parse(JSON.stringify(Object.assign({},c,{asg:noSeedPeople(c.asg||[]),done:noSeedPeople(c.done||[])}))));
+      let c=cs.find(x=>x.id===t.id);
+      if(!c){ c=JSON.parse(JSON.stringify(Object.assign({},t,{asg:noSeedPeople(t.asg||[]),done:noSeedPeople(t.done||[])}))); cs.push(c); }
+      c.done=Array.isArray(c.done)?c.done:[]; if(!c.done.includes(sid)) c.done.push(sid);
+      c.doneAt=Object.assign({},c.doneAt||{},{[sid]:stamp});
+      if(rec) c.answers=Object.assign({},c.answers||{},{[sid]:rec});
+      v.courses=cs; if(!v.assign) v.assign=TPL_ASSIGN; return v; }).finally(()=>{ delete _ackBusy[bk]; });
+    if(!ok){ toast('That did not save. Check your connection and try again.'); return false; }
+  }
+  if(!t.done.includes(sid)) t.done.push(sid);
+  t.doneAt=t.doneAt||{}; t.doneAt[sid]=stamp;
+  if(rec) t.answers=Object.assign({},t.answers||{},{[sid]:rec});
+  if(realSession()) lsSet('np_training',JSON.stringify({courses:TRAINING,assign:TPL_ASSIGN})); else trainSave();
+  logAudit('Completed training',`${(staff(sid)||{}).init||''} · ${t.n}`);
+  renderNav(); render(); toast(rec&&rec.by&&t.sign?'Signed and marked complete. Your director can see it.':'Marked complete. Your director can see it.');
+  return true;
+}
+/* the course's page: who signed, when, and their answers (directors) */
+const _trainDetail1261=trainDetail;
+trainDetail=function(tid){
+  const h=_trainDetail1261(tid), t=TRAINING.find(x=>x.id===tid); if(!t||state.role!=='director') return h;
+  const qs=v1261Qs(t), ans=Object.entries(t.answers||{}).filter(([sid])=>staff(sid));
+  if(!qs.length&&!t.sign&&!ans.length) return h;
+  return h+`<section class="card v1261-ans" style="margin-top:14px"><div class="sec-head soft-blue"><h2>${t.sign?'Signed and answered':'Answers'}</h2><span class="hd-n blue">${ans.length}</span>${qs.length?`<p>${qs.length} question${qs.length>1?'s':''}${t.sign?' and a signature':''}</p>`:''}</div>
+    <div class="card-b flush">${ans.length?`<div class="v1261-tw"><table class="tb"><thead><tr><th>Staff</th><th>${t.sign?'Signed':'Completed'}</th>${qs.map(q=>`<th>${esc(q.label)}</th>`).join('')}</tr></thead><tbody>
+      ${ans.map(([sid,r])=>`<tr><td>${esc(stName(staff(sid)))}</td><td>${t.sign?esc(r.by||''):''}<div class="tiny muted">${esc(r.at||'')}</div></td>${qs.map((q,i)=>`<td>${esc((r.a||{})[q.id||('q'+i)]||'')}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`
+      :`<div class="empty">Nobody has ${t.sign?'signed':'answered'} yet. Staff ${t.sign?'sign':'answer'} when they mark it complete.</div>`}</div></section>`;
 };
 
 /* ══ the Safety log (v12.60): today, this week, this month, the last 3 months or any dates; finished logs picked to print or file ══ */

@@ -425,11 +425,12 @@ const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAQAAAAFCAIAAADtz9qMAAAAGklEQVR
     }, null, 600);
     check('a signed form in a printout says who signed it and when (its own record, not only a signature put on the file)', await page.evaluate(() => /Signed by Dana Ortiz/.test(el('printArea').innerText) && /signed by Dana Ortiz/.test(document.querySelector('#printArea .v1260-toc').innerText)));
     // links typed outside the builder: training and checklist steps
+    // (v12.61: Add a training is made in the form builder)
     await run(page, () => { go('trainhub'); openTrainingForm(); }, null, 300);
-    await page.fill('#trName', 'QA course'); await page.fill('#trLink', 'javascript:alert(1)');
-    await run(page, () => saveTraining(), null, 300);
+    await page.fill('#v1260B .v1260-ft', 'QA course'); await page.fill('#v1261L', 'javascript:alert(1)');
+    await page.click('#v1260B .v1260-bact .btn.navy'); await page.waitForTimeout(300);
     check('Add a training refuses a link that is not a web address', await page.evaluate(() => /web address/.test(el('toastTxt').textContent) && !TRAINING.some((t) => t.n === 'QA course')));
-    await page.fill('#trLink', 'example.org/course'); await run(page, () => saveTraining(), null, 400);
+    await page.fill('#v1261L', 'example.org/course'); await page.click('#v1260B .v1260-bact .btn.navy'); await page.waitForTimeout(400);
     check('...and a bare address is saved as https://', await page.evaluate(() => (TRAINING.find((t) => t.n === 'QA course') || {}).link === 'https://example.org/course'));
     await run(page, () => { const t = TRAINING.find((x) => x.n === 'QA course'); t.link = 'javascript:alert(1)'; render(); }, null, 200);
     check('a link saved before that is not a web address is never drawn as one', await page.evaluate(() => ![...document.querySelectorAll('#view a[href]')].some((a) => /^javascript:/i.test(a.getAttribute('href')))));
