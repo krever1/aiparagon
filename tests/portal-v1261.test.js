@@ -42,7 +42,7 @@ const PDF = Buffer.from('%PDF-1.4\n1 0 obj<</Type/Catalog>>endobj\ntrailer<</Roo
   // ---------------- 1. Add training opens the form builder ----------------
   {
     const { ctx, page } = await demo('director');
-    check('the build has v12.61 (a training in the form builder)', await page.evaluate(() => typeof v1260FormTraining === 'function' && APP_VERSION === 'v12.61 beta'));
+    check('the build has v12.61 (a training in the form builder)', await page.evaluate(() => typeof v1260FormTraining === 'function' && (([a, b]) => a > 12 || b >= 61)(APP_VERSION.slice(1).split(' ')[0].split('.').map(Number))));
     await run(page, () => go('trainhub'), null, 350);
     await page.locator('#view button:has-text("Add training")').first().click(); await page.waitForTimeout(350);
     const B = await page.evaluate(() => ({ b: !!el('v1260B'), lab: (el('v1260B') || { getAttribute: () => '' }).getAttribute('aria-label'), modal: el('modal').classList.contains('on'), old: !!el('trName'),

@@ -74,7 +74,7 @@ const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAQAAAAFCAIAAADtz9qMAAAAGklEQVR
     check('...and says the week in full', /^(Monday), [A-Z][a-z]+ \d+(st|nd|rd|th) – Sunday, [A-Z][a-z]+ \d+(st|nd|rd|th)$/.test(rg), rg);
     await run(page, () => hmCustomize(), null, 300);
     const W = await page.evaluate(() => ({ h: (el('hmWeek') || {}).textContent || '', n: document.querySelectorAll('#modal .v1260-wpick input').length, tg: document.querySelectorAll('#modal .v1260-wtg input').length }));
-    check('the gear (Customize your home page) has This week’s progress with every check to pick, and the team targets', /This week’s progress/.test(W.h) && W.n >= 11 && W.tg === 2, JSON.stringify(W));
+    check('the gear (Customize your home page) has This week’s progress with every check to pick, and the team targets', /This week’s progress/.test(W.h) && W.n >= 11 && W.tg === 4, JSON.stringify(W));   // v12.62: a name and a number per target (and how often)
     await page.click('#modal .v1260-wpick input[data-w="appts"]'); await page.waitForTimeout(250);
     check('ticking one shows it on the page behind at once', (await rows()).includes('Appointments this week'));
     await page.click('#modal .v1260-wpick input[data-w="checklist"]'); await page.waitForTimeout(250);
@@ -157,7 +157,7 @@ const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAQAAAAFCAIAAADtz9qMAAAAGklEQVR
     const cid = await page.evaluate(() => visibleClients()[0].id);
     await run(page, (c) => openClient(c, 'documents'), cid, 400);
     let F = await page.evaluate(() => ({ sec: !!document.querySelector('.v1260-files'), cards: [...document.querySelectorAll('.v1260-files .v1256-shelf [data-fbin]')].map((x) => x.dataset.fbin), newb: !!document.querySelector('.v1260-newb'), rows: document.querySelectorAll('.v1260-files .v1260-dr').length, photo: !!document.querySelector('.v1260-files .v1260-photo') }));
-    check('a client’s Files tab is the Binder Shelf: binder cards, a New client binder card, every document, Take a photo', F.sec && F.cards.includes('Medical') && F.newb && F.rows > 0 && F.photo, JSON.stringify(F));
+    check('a client’s Files tab is the Binder Shelf: binder cards, a New client binder card, every document (v12.62: no Take a photo)', F.sec && F.cards.includes('Medical') && F.newb && F.rows > 0 && !F.photo, JSON.stringify(F));
     await run(page, (c) => v1260FGo('client', c, 'Medical'), cid, 300);
     F = await page.evaluate(() => ({ h2: document.querySelector('.v1260-files h2').textContent, crumb: document.querySelector('.v1260-files .v1256-crumb').innerText.replace(/\s+/g, ' '), folders: document.querySelectorAll('.v1260-files .v1256-fc').length }));
     check('a binder opens on its own page with its folders (Files › Medical binder)', /Medical/.test(F.h2) && /Files.*Medical/.test(F.crumb) && F.folders > 3, JSON.stringify(F));
@@ -187,7 +187,8 @@ const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAQAAAAFCAIAAADtz9qMAAAAGklEQVR
   {
     const { ctx, page } = await demo();
     await run(page, () => { go('templates'); v1256DocGo('Medical'); }, null, 300);
-    await page.click('#view .v1260-photo'); await page.waitForTimeout(250);
+    await page.locator('#view .page-h button:has-text("Add a document")').first().click(); await page.waitForTimeout(250);   // v12.62: Take a photo is in Upload document
+    await page.click('#mdBody .v1262-ph button'); await page.waitForTimeout(250);
     const M = await page.evaluate(() => ({ t: el('mdTitle').textContent, cap: el('v1260Cam').getAttribute('capture'), b: el('fpBinder').value }));
     check('Take a photo opens the camera (capture) and files to this binder', M.t === 'Take a photo of a document' && M.cap === 'environment' && M.b === 'Medical', JSON.stringify(M));
     await page.setInputFiles('#v1260Pick', [{ name: 'p1.png', mimeType: 'image/png', buffer: PNG }, { name: 'p2.png', mimeType: 'image/png', buffer: PNG }]);
@@ -212,13 +213,15 @@ const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAQAAAAFCAIAAADtz9qMAAAAGklEQVR
       window.print = () => { window.__printed = (window.__printed || 0) + 1; };
       go('templates'); v1256DocGo('Medical');
     }, null, 300);
-    await run(page, () => v1260ExportBinder('Medical', 'zip'), null, 2500);
+    await run(page, () => v1260ExportBinder('Medical', 'zip'), null, 300);
+    await page.click('#mdFoot button:has-text("Download")'); await page.waitForTimeout(2500);   // v12.62: the window first
     const Z = await page.evaluate(() => window.__v1260Zip);
     check('Download files: a zip with the filled-in form as a page and the photo as it was uploaded, by binder and folder', Z && Z.files.includes('Medical binder/Dental/Fire drill report.html') && Z.files.includes('Medical binder/Dental/Photo of form.png'), JSON.stringify(Z));
     await page.check('#view [data-fold="Dental"] .v1260-cck input'); await page.waitForTimeout(150);
     const bar = await page.evaluate(() => el('v1257Bar').innerText);
     check('a folder picked by its tick: the bar offers Print or save as PDF and Download files', /1 folder or binder picked/.test(bar) && /Print or save as PDF/.test(bar), bar);
-    await run(page, () => v1260SelExport('print'), null, 2500);
+    await run(page, () => v1260SelExport('print'), null, 300);
+    await page.click('#mdFoot button:has-text("Print or save as PDF")'); await page.waitForTimeout(2500);
     const PR = await page.evaluate(() => ({ p: window.__printed, docs: document.querySelectorAll('#printArea .v1260-doc').length, toc: document.querySelectorAll('#printArea .v1260-toc li').length, img: !!document.querySelector('#printArea .v1260-img'), form: /Drill went fine/.test(el('printArea').innerHTML) }));
     check('Print or save as PDF: a contents page, then each document (the form, the photo) on its own pages', PR.p === 1 && PR.docs === 2 && PR.toc === 2 && PR.img && PR.form, JSON.stringify(PR));
     await run(page, () => { V1260_FSEL.clear(); v1256DocGo('Medical', 'Dental'); }, null, 300);
@@ -340,16 +343,15 @@ const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAQAAAAFCAIAAADtz9qMAAAAGklEQVR
       go('safety');
     }, null, 300);
     const seg = await page.evaluate(() => [...document.querySelectorAll('#view .v1260-rseg button')].map((b) => b.textContent));
-    check('the Safety log shows Today, This week, This month, Last 3 months or Pick dates', seg.join('|') === 'Today|This week|This month|Last 3 months|Pick dates', seg.join('|'));
+    check('the Safety log shows This week, This month or Pick dates (v12.62: no Today, no Last 3 months)', seg.join('|') === 'This week|This month|Pick dates', seg.join('|'));
     check('a finished log says its day in full and its time once', await page.evaluate(() => v1260When({ date: '2026-12-09', at: 'Dec 9, 9:05 AM' }) === 'Wednesday, December 9th at 9:05 AM'));
     const n = () => page.evaluate(() => document.querySelectorAll('#v1260Done .v1260-lr').length);
     const w = await n();
-    await page.click('#view .v1260-rseg button:has-text("Last 3 months")'); await page.waitForTimeout(200);
-    const h = await n();
-    check('Completed logs follow the period (one this week, both in the last 3 months)', w === 1 && h === 2, JSON.stringify([w, h]));
     await page.click('#view .v1260-rseg button:has-text("Pick dates")'); await page.waitForTimeout(200);
     check('Pick dates shows a from and to', await page.evaluate(() => document.querySelectorAll('#view .v1260-dates input[type=date]').length === 2));
-    await page.click('#view .v1260-rseg button:has-text("Last 3 months")'); await page.waitForTimeout(150);
+    await page.fill('#view .v1260-dates input[aria-label="From"]', await page.evaluate(() => iso(addDays(TODAY, -60)))); await page.dispatchEvent('#view .v1260-dates input[aria-label="From"]', 'change'); await page.waitForTimeout(200);
+    const h = await n();
+    check('Completed logs follow the period (one this week, both since 60 days ago)', w === 1 && h === 2, JSON.stringify([w, h]));
     await page.check('#v1260Done .v1260-all input'); await page.waitForTimeout(200);
     check('All shown picks both, and the bar offers print and file', await page.evaluate(() => V1260_LSEL.size === 2 && /Print or save as PDF/.test(el('v1260LBar').innerText) && /File to a binder/.test(el('v1260LBar').innerText)));
     await run(page, () => v1260LPrint(), null, 400);
