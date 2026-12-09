@@ -221,6 +221,12 @@ const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAQAAAAFCAIAAADtz9qMAAAAGklEQVR
     await run(page, () => v1260SelExport('print'), null, 2500);
     const PR = await page.evaluate(() => ({ p: window.__printed, docs: document.querySelectorAll('#printArea .v1260-doc').length, toc: document.querySelectorAll('#printArea .v1260-toc li').length, img: !!document.querySelector('#printArea .v1260-img'), form: /Drill went fine/.test(el('printArea').innerHTML) }));
     check('Print or save as PDF: a contents page, then each document (the form, the photo) on its own pages', PR.p === 1 && PR.docs === 2 && PR.toc === 2 && PR.img && PR.form, JSON.stringify(PR));
+    await run(page, () => { V1260_FSEL.clear(); v1256DocGo('Medical', 'Dental'); }, null, 300);
+    check('a binder’s or folder’s own page has no unlabeled tick box in its header (its ⋯ prints and downloads)', await page.evaluate(() => !document.querySelector('#view .page-h .right .v1260-cck')));
+    await run(page, () => v1256DocGo(''), null, 300);
+    await page.check('#view [data-binder-row="Medical"] .v1260-cck input'); await page.waitForTimeout(150);
+    const bb = await page.evaluate(() => ({ bar: el('v1257Bar').innerText, label: document.querySelector('#view [data-binder-row="Medical"] .v1260-cck input').getAttribute('aria-label') }));
+    check('a whole binder is picked by the tick on its card on the shelf', /1 folder or binder picked/.test(bb.bar) && /Pick Medical/.test(bb.label), JSON.stringify(bb));
     await ctx.close();
   }
 
@@ -291,8 +297,11 @@ const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAQAAAAFCAIAAADtz9qMAAAAGklEQVR
     // onboarding checklist
     await run(page, () => { go('trainhub'); obListForm(); }, null, 300);
     await page.fill('.v1260-ft', 'Driver onboarding'); await page.fill('#v1260Qs .v1260-q[data-qi="0"] .v1260-qt', 'License copied');
-    await page.fill('#v1260Qs .v1260-q[data-qi="0"] .v1260-ql', 'https://example.org/handbook');
+    await page.fill('#v1260Qs .v1260-q[data-qi="0"] .v1260-ql', 'data:text/html,hi');
     await page.click('.v1260-addbar button'); await page.keyboard.type('Ride-along');
+    await page.click('.v1260-bact .btn.navy'); await page.waitForTimeout(200);
+    check('a step link that is not a web address is refused, naming the step', await page.evaluate(() => /License copied/.test(el('toastTxt').textContent) && /web address/.test(el('toastTxt').textContent) && !OB_LISTS.some((x) => x.name === 'Driver onboarding')));
+    await page.fill('#v1260Qs .v1260-q[data-qi="0"] .v1260-ql', 'https://example.org/handbook');
     await page.click('.v1260-bact .btn.navy'); await page.waitForTimeout(300);
     const O = await page.evaluate(() => { const l = OB_LISTS.find((x) => x.name === 'Driver onboarding'); return l && l.steps; });
     check('Create new checklist: name and steps in one go, each step with a link and Required', O && O.length === 2 && O[0].link === 'https://example.org/handbook' && O[1].t === 'Ride-along' && O.every((s) => s.req), JSON.stringify(O));
@@ -301,8 +310,13 @@ const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAQAAAAFCAIAAADtz9qMAAAAGklEQVR
     await page.fill('.v1260-ft', 'Earthquake plan'); await page.fill('#v1260GB', 'Drop, cover, hold on. Meet on the front lawn.');
     await page.click('.v1260-addbar button:has-text("Add a question")'); await page.keyboard.type('Where do we meet?');
     await page.selectOption('#v1260Qs .v1260-q[data-qi="0"] .v1260-qk', 'text'); await page.click('#v1260Qs .v1260-q[data-qi="0"] .v1260-req input');
+    // a link people click must be a web address: javascript: is refused, a bare address gets https://
+    await page.fill('#v1260GL', 'javascript:alert(1)'); await page.click('.v1260-bact .btn.navy'); await page.waitForTimeout(200);
+    check('a guide link that is not a web address is refused, the guide not saved', await page.evaluate(() => /web address/.test(el('toastTxt').textContent) && !!el('v1260B') && GUIDES[0].t !== 'Earthquake plan'));
+    await page.fill('#v1260GL', 'handbook.example.org/quake');
     await page.click('.v1260-bact .btn.navy'); await page.waitForTimeout(300);
     const G = await page.evaluate(() => GUIDES[0]);
+    check('...a bare address is saved as https://', G.link === 'https://handbook.example.org/quake', G.link);
     check('Add a readiness guide: its content, a question and a signature', G.t === 'Earthquake plan' && /front lawn/.test(G.body) && G.questions.length === 1 && G.questions[0].req && G.sign, JSON.stringify(G));
     await run(page, () => signIn('staff'), null, 400);
     await run(page, () => guideAckMe(0), null, 300);
@@ -327,6 +341,7 @@ const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAQAAAAFCAIAAADtz9qMAAAAGklEQVR
     }, null, 300);
     const seg = await page.evaluate(() => [...document.querySelectorAll('#view .v1260-rseg button')].map((b) => b.textContent));
     check('the Safety log shows Today, This week, This month, Last 3 months or Pick dates', seg.join('|') === 'Today|This week|This month|Last 3 months|Pick dates', seg.join('|'));
+    check('a finished log says its day in full and its time once', await page.evaluate(() => v1260When({ date: '2026-12-09', at: 'Dec 9, 9:05 AM' }) === 'Wednesday, December 9th at 9:05 AM'));
     const n = () => page.evaluate(() => document.querySelectorAll('#v1260Done .v1260-lr').length);
     const w = await n();
     await page.click('#view .v1260-rseg button:has-text("Last 3 months")'); await page.waitForTimeout(200);

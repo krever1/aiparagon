@@ -3869,7 +3869,7 @@ button.v1254-ib.v1255-pal svg{width:16px;height:16px}
 .v1260-gbody{white-space:pre-wrap;font-size:13.5px;max-height:40vh;overflow:auto;background:#F7F8F5;border:1px solid var(--line);border-radius:10px;padding:12px;margin-bottom:10px}
 .v1260-lift{opacity:.45}
 .v1260-line{position:fixed;height:4px;border-radius:4px;background:#2E6BB8;z-index:260;pointer-events:none}
-@media(max-width:640px){.v1260-bbody{padding:12px 10px 90px}.v1260-q,.v1260-fh,.v1260-fs{padding:12px}.v1260-qk{flex:1 1 100%}.v1260-bact{width:100%;justify-content:flex-end}}
+@media(max-width:640px){.v1260-bbody{padding:12px 10px 90px}.v1260-q,.v1260-fh,.v1260-fs{padding:12px}.v1260-qk{flex:1 1 100%}.v1260-bbar{gap:8px 10px;padding:8px 12px}.v1260-bt{flex:1 1 100%}.v1260-bact{margin-left:auto}.v1260-bact .btn{padding-left:14px;padding-right:14px}}
 /* the safety log's periods and picks */
 .v1260-rseg{flex-wrap:wrap}
 .v1260-dates{display:inline-flex;align-items:center;gap:6px;font-size:13px}.v1260-dates .inp{width:150px}
@@ -3880,6 +3880,12 @@ button.v1254-ib.v1255-pal svg{width:16px;height:16px}
 body.v1260-dragging,body.v1260-dragging *{cursor:grabbing!important;user-select:none}
 [data-ddn],[data-v1260d],[data-trow]{touch-action:pan-y}
 .tpe-grip{touch-action:none}
+/* QA: a folder card with a pick box keeps its name clear of the box and the ⋯; the week's dates sit under the heading */
+.v1256-fc:has(.v1260-cck){padding-right:86px}
+.hm-week .hm-ch{flex-direction:column;align-items:flex-start;gap:2px}
+.hm-week .hm-ch .hm-range{margin:0}
+#v1260Due .docrow{flex-wrap:wrap;row-gap:8px}
+#v1260Due .docrow .dt{flex:1 1 220px;min-width:0}
 /*@@v1260css-end*/
 </style>
 </head>
@@ -14255,7 +14261,7 @@ function v1256DocShelf(folders){
     const bf=binderFiles(key), d=v1256DocTabs(key), n=bf.resources.length+d.comp.length;
     return v1256Card({name:t,title:dir?rnName(t,nv=>binderRenameTo(key,nv),'binder:'+key):v1256Esc(t),sub:su,
       meta:v1256Plural(n,'file')+' · '+v1256Plural(topFolders(key).length,'folder'),open:()=>v1256DocGo(key),
-      attrs:`data-binder-row="${v1256Esc(key)}"${dir?` data-dbin="${v1256Esc(key)}"`:''}${ed?` draggable="true" data-bkey="${key}"`:''}`,cls:ed?'v1256-drag':'',menu:binderMenu(key,false,false)}); }).join('')}</div>`;
+      attrs:`data-binder-row="${v1256Esc(key)}"${dir?` data-dbin="${v1256Esc(key)}"`:''}${ed?` draggable="true" data-bkey="${key}"`:''}`,cls:ed?'v1256-drag':'',menu:v1260Pk('b:'+key,t)+binderMenu(key,false,false)}); }).join('')}</div>`;   /* v12.60: a binder can be picked to print or download */
 }
 /* ══ v12.57: Documents on Erica's Binder Shelf v1.5, and moving by drag on both pages ══
    Documents opens on the shelf: search, Sort, Undo and Redo, the agency binders, the newest documents
@@ -27138,7 +27144,7 @@ function v1256DocBinder(key){
     return `<div class="page-h v1256-dh"><div>${v1256Crumb(crumbs)}<div class="v1256-eye">Documents · ${isSub?'subfolder in '+v1256Esc(par):sub?'folder in the '+v1256Esc(name):'in the '+v1256Esc(name)}</div>
         <h1>${sub?folderTitle(key,sub,dir):'Not in a folder'}</h1><div class="sub">${v1256Plural(list.length,'document')} filed here${kids.length?', '+v1256Plural(kids.length,'subfolder')+' included':''}</div></div>
       <div class="right">${dir?`<button class="btn navy" onclick="${fx(add)}">＋ Add a document</button>`:''}${state.role!=='family'?v1260PhotoBtn({b:key,sb:sub}):''}
-        ${sub?v1260Pk('f:'+key+'::'+sub,fLeaf(sub))+folderMenu(key,sub,{add:dir?add:null,go:x=>v1256DocGo(key,x)}):''}</div></div>
+        ${sub?folderMenu(key,sub,{add:dir?add:null,go:x=>v1256DocGo(key,x)}):''}</div></div>
     ${v1257DocTools('Search this '+(isSub?'subfolder':'folder'))}
     ${kidCards.length?`<section class="v1256-folders" aria-label="Subfolders"><div class="v1257-sh"><h2 class="v1256-h2">Subfolders</h2><span class="tiny muted">Click one to open it.</span></div><div class="v1256-fgrid">${kidCards.join('')}</div></section>`:''}
     ${v1257Table(items(list),{title:'Documents in this '+(isSub?'subfolder':'folder'),note:kids.length?'Its subfolders included':'Click one to open it',pk:'v1256t'+String(key+sub).replace(/[^A-Za-z0-9]/g,'').slice(0,40),
@@ -27150,7 +27156,7 @@ function v1256DocBinder(key){
   return `<div class="page-h v1256-dh"><div>${v1256Crumb([{t:'All binders',fn:()=>v1256DocGo('')},{t:name}])}<div class="v1256-eye">Documents · binder</div>
       <h1>${dir?rnName(name,nv=>binderRenameTo(key,nv),'binder:'+key):v1256Esc(name)}</h1><div class="sub">${v1256Esc(v1256BinderSub(key))}</div></div>
     <div class="right">${dir?`<button class="btn navy" onclick="${fx(()=>uploadDoc('','General',{b:key,sb:''}))}">＋ Add a document</button>`:''}${state.role!=='family'?v1260PhotoBtn({b:key,sb:''}):''}
-      ${v1260Pk('b:'+key,name)}${binderMenu(key,true,true)}</div></div>
+      ${binderMenu(key,true,true)}</div></div>
   ${v1257DocTools('Search this binder')}
   <section class="v1256-folders" aria-label="Folders"><div class="v1257-sh"><h2 class="v1256-h2">Folders</h2><span class="tiny muted">Click a folder to open it.</span></div><div class="v1256-fgrid">${folderCards.join('')||'<div class="v1256-empty">No folders in this binder yet.</div>'}</div></section>
   ${v1257Table(items(d.comp),{title:'Documents in this binder',note:'Every folder included',pk:'v1256b'+String(key).replace(/[^A-Za-z0-9]/g,''),empty:'Nothing filed here yet. Open a folder and add a document to it.'})}
@@ -27759,7 +27765,7 @@ function v1260FBEdit(){
 }
 function v1260FBPreview(){
   const F=V1260_FB, d=F.d, ob=F.kind==='onboard', guide=F.kind==='guide';
-  const q=(x,i)=>{ if(ob) return `<label class="v1260-pq v1260-pstep"><input type="checkbox"> <span><b>${esc(x.t||'Step '+(i+1))}</b>${x.req?' <span class="v1260-rq">*</span>':''}${x.note?`<small>${esc(x.note)}</small>`:''}${x.link?`<small><a href="${esc(x.link)}" target="_blank" rel="noopener">${esc(x.link)}</a></small>`:''}</span></label>`;
+  const q=(x,i)=>{ if(ob) return `<label class="v1260-pq v1260-pstep"><input type="checkbox"> <span><b>${esc(x.t||'Step '+(i+1))}</b>${x.req?' <span class="v1260-rq">*</span>':''}${x.note?`<small>${esc(x.note)}</small>`:''}${v1260Url(x.link)?`<small><a href="${esc(v1260Url(x.link))}" target="_blank" rel="noopener">${esc(x.link)}</a></small>`:''}</span></label>`;
     if(x.type==='head') return `<h3 class="v1260-ph">${esc(x.label||'Section')}</h3>`;
     let c=''; const t=x.type, nm='v1260p'+i;
     if(INSP_SCALES[t]&&!FREE_TYPES[t]) c=(INSP_SCALES[t]||[]).map(([lb])=>`<label class="v1260-pr"><input type="radio" name="${nm}"> ${esc(lb)}</label>`).join('');
@@ -27774,7 +27780,7 @@ function v1260FBPreview(){
   return `<div class="v1260-col v1260-prev"><section class="v1260-fh"><h2>${esc((guide?d.t:d.name)||'Untitled')}</h2>${!guide&&d.desc?`<p>${esc(d.desc)}</p>`:''}
       ${F.kind==='log'?`<p class="tiny muted">${d.freq==='none'?'As needed':esc(freqLabel({freq:d.freq,times:d.times}))} · files to ${esc(FOLDER_NAMES[normBinder(d.folder).b]||d.folder)}${d.sub?' / '+esc(d.sub):''}</p>`:''}
       ${guide?`<p class="tiny muted">${esc(d.r||'')}</p>`:''}</section>
-    ${guide&&(d.body||d.link)?`<section class="v1260-pq">${d.body?`<div style="white-space:pre-wrap">${esc(d.body)}</div>`:''}${d.link?`<p><a href="${esc(d.link)}" target="_blank" rel="noopener">Open the full document</a></p>`:''}</section>`:''}
+    ${guide&&(d.body||d.link)?`<section class="v1260-pq">${d.body?`<div style="white-space:pre-wrap">${esc(d.body)}</div>`:''}${v1260Url(d.link)?`<p><a href="${esc(v1260Url(d.link))}" target="_blank" rel="noopener">Open the full document</a></p>`:''}</section>`:''}
     ${items.map(q).join('')}
     ${F.kind==='log'&&d.obs?`<div class="v1260-pq"><div class="v1260-pl">General observation</div><textarea class="inp" rows="2"></textarea></div>`:''}
     ${guide&&d.sign!==false?`<div class="v1260-pq"><div class="v1260-pl">Sign with your full name <span class="v1260-rq">*</span></div><input class="inp" placeholder="Your full name"><div class="tiny muted">I have read and understood this guide.</div></div>`:''}
@@ -27785,7 +27791,7 @@ function v1260FBDraw(keepScroll){
   const old=el('v1260B'), sc=old&&old.querySelector('.v1260-bbody')?old.querySelector('.v1260-bbody').scrollTop:0;
   const t=(F.isNew?'New ':'Edit ')+V1260_KIND[F.kind].toLowerCase().replace(/^./,c=>c);
   const html=`<div class="v1260-bbar"><div class="v1260-bt"><b>${esc(F.isNew?'New '+V1260_KIND[F.kind].charAt(0).toLowerCase()+V1260_KIND[F.kind].slice(1):'Edit '+V1260_KIND[F.kind].charAt(0).toLowerCase()+V1260_KIND[F.kind].slice(1))}</b></div>
-      <div class="seg v1260-btabs" role="tablist"><button type="button" role="tab" aria-selected="${F.tab==='edit'}" class="${F.tab==='edit'?'active':''}" onclick="V1260_FB.tab='edit';v1260FBDraw()">${F.kind==='onboard'?'Steps':'Questions'}</button><button type="button" role="tab" aria-selected="${F.tab==='prev'}" class="${F.tab==='prev'?'active':''}" onclick="V1260_FB.tab='prev';v1260FBDraw()">Preview</button></div>
+      <div class="seg v1260-btabs" role="tablist"><button type="button" role="tab" aria-selected="${F.tab==='edit'}" class="${F.tab==='edit'?'active':''}" onclick="V1260_FB.tab='edit';v1260FBDraw(false)">${F.kind==='onboard'?'Steps':'Questions'}</button><button type="button" role="tab" aria-selected="${F.tab==='prev'}" class="${F.tab==='prev'?'active':''}" onclick="V1260_FB.tab='prev';v1260FBDraw(false)">Preview</button></div>
       <span class="v1260-bact"><button type="button" class="btn ghost" onclick="v1260FBClose()">Cancel</button><button type="button" class="btn navy" onclick="v1260FBSave()">${F.isNew?'Create':'Save'}</button></span></div>
     <div class="v1260-bbody">${F.tab==='prev'?v1260FBPreview():v1260FBEdit()}</div>`;
   let b=old; if(!b){ b=document.createElement('div'); b.id='v1260B'; b.className='v1260-b'; b.setAttribute('role','dialog'); b.setAttribute('aria-modal','true'); document.body.appendChild(b); }
@@ -27822,6 +27828,9 @@ function v1260OptSet(i,j,v){ const q=v1260Items()[i], o=v1260QOpts(q).slice(), w
 function v1260OptAdd(i){ const q=v1260Items()[i], o=v1260QOpts(q).slice(); o.push('Option '+(o.length+1)); q.opts=o; v1260QRedraw({i,sel:`.v1260-opt:nth-child(${o.length}) input`}); }
 function v1260OptDel(i,j){ const q=v1260Items()[i], o=v1260QOpts(q).slice(), [x]=o.splice(j,1); q.opts=o; q.flag=(q.flag||[]).filter(y=>y!==x); v1260QRedraw(); }
 function v1260OptFlag(i,j){ const q=v1260Items()[i], x=v1260QOpts(q)[j]; q.flag=q.flag||[]; const k=q.flag.indexOf(x); if(k>-1) q.flag.splice(k,1); else q.flag.push(x); v1260QRedraw(); }
+/* a link people click (a guide's full document, a checklist step): a web address only, never javascript: or data:;
+   a bare address (handbook.example.org/x) gets https:// */
+function v1260Url(u){ u=String(u||'').trim(); if(!u) return ''; if(/^https?:\/\/[^\s]+$/i.test(u)) return u; if(/^[a-z0-9-]+(\.[a-z0-9-]+)+(\/[^\s]*)?$/i.test(u)) return 'https://'+u; return null; }
 function v1260FBSave(){
   const F=V1260_FB; if(!F) return; const d=F.d;
   if(F.kind==='log'){
@@ -27841,7 +27850,8 @@ function v1260FBSave(){
   }
   if(F.kind==='onboard'){
     d.name=fClean(d.name); if(!d.name) return toast('Name the checklist.');
-    const steps=d.steps.map(s=>({t:String(s.t||'').trim(),note:String(s.note||'').trim(),link:String(s.link||'').trim(),req:s.req!==false})).filter(s=>s.t);
+    const bad=d.steps.find(s=>String(s.t||'').trim()&&v1260Url(s.link)===null); if(bad) return toast('The link on “'+String(bad.t).trim()+'” has to be a web address (https://…).');
+    const steps=d.steps.map(s=>({t:String(s.t||'').trim(),note:String(s.note||'').trim(),link:v1260Url(s.link)||'',req:s.req!==false})).filter(s=>s.t);
     if(!steps.length) return toast('Add at least one step.');
     const ex=OB_LISTS.find(x=>x.id===d.id), rec={id:d.id,name:d.name,desc:String(d.desc||'').trim(),steps,notes:d.notes||[],links:d.links||[]};
     if(ex) Object.assign(ex,rec); else OB_LISTS.push(rec);
@@ -27852,7 +27862,8 @@ function v1260FBSave(){
   d.t=fClean(d.t); if(!d.t) return toast('Name the guide.');
   const qs=(d.questions||[]).map(q=>Object.assign({},q,{label:String(q.label||'').trim()})).filter(q=>q.label);
   qs.forEach(q=>{ if(['choice','check','drop'].includes(q.type)) q.opts=v1260QOpts(q).map(x=>String(x).trim()).filter(Boolean); else delete q.opts; delete q.flag; });
-  const rec={t:d.t,r:fClean(d.r)||'New — review required',body:String(d.body||'').trim(),link:String(d.link||'').trim(),sign:d.sign!==false,questions:qs};
+  if(v1260Url(d.link)===null) return toast('The link to the full document has to be a web address (https://…).');
+  const rec={t:d.t,r:fClean(d.r)||'New — review required',body:String(d.body||'').trim(),link:v1260Url(d.link)||'',sign:d.sign!==false,questions:qs};
   if(F.gi!=null&&GUIDES[F.gi]){ const g=GUIDES[F.gi], changed=F.was!==JSON.stringify({t:rec.t,body:rec.body,questions:rec.questions});
     Object.assign(g,rec); if(changed){ g.ack=[]; g.answers={}; } guidesSave(); logAudit('Edited readiness guide',rec.t);
     v1260FBClose(); render(); toast(changed?'Guide updated. Everyone acknowledges the new version.':'Guide updated.'); return; }
@@ -27868,7 +27879,7 @@ guideAckMe=async function(gi){
   if(!((g.questions||[]).length||g.sign)) return _guideAckMe1260(gi);
   if(previewBlock&&previewBlock()) return;
   window._v1260G=gi;
-  openModal('Acknowledge: '+esc(g.t),`${g.body?`<div class="v1260-gbody">${esc(g.body)}</div>`:''}${g.link?`<p><a href="${esc(g.link)}" target="_blank" rel="noopener">Open the full document</a></p>`:''}
+  openModal('Acknowledge: '+esc(g.t),`${g.body?`<div class="v1260-gbody">${esc(g.body)}</div>`:''}${v1260Url(g.link)?`<p><a href="${esc(v1260Url(g.link))}" target="_blank" rel="noopener">Open the full document</a></p>`:''}
     ${(g.questions||[]).map((q,i)=>{ if(q.type==='head') return `<h3 class="v1260-ph">${esc(q.label)}</h3>`;
       const nm='v1260ga'+i, opts=q.type==='yn'?['Yes','No']:(q.opts||[]); let c='';
       if(q.type==='text') c=`<textarea class="inp" rows="2" data-ga="${i}"></textarea>`;
@@ -27895,7 +27906,7 @@ const _guideDetail1260=guideDetail;
 guideDetail=function(gi){
   const h=_guideDetail1260(gi), g=GUIDES[gi]; if(!g||state.role!=='director') return h;
   const ans=Object.entries(g.answers||{}).filter(([sid])=>staff(sid)), qs=(g.questions||[]).filter(q=>q.type!=='head');
-  const extra=`${g.link?`<p><a href="${esc(g.link)}" target="_blank" rel="noopener">Open the full document</a></p>`:''}
+  const extra=`${v1260Url(g.link)?`<p><a href="${esc(v1260Url(g.link))}" target="_blank" rel="noopener">Open the full document</a></p>`:''}
     ${ans.length?`<section class="card" style="margin-top:14px"><div class="sec-head soft-blue"><h2>Signed and answered</h2><span class="hd-n blue">${ans.length}</span></div>
       <div class="card-b flush"><table class="tb"><thead><tr><th>Staff</th><th>Signed</th>${qs.map(q=>`<th>${esc(q.label)}</th>`).join('')}</tr></thead><tbody>
       ${ans.map(([sid,r])=>`<tr><td>${esc(stName(staff(sid)))}</td><td>${esc(r.by)}<div class="tiny muted">${esc(r.at)}</div></td>${qs.map((q,i)=>`<td>${esc((r.a||{})[q.id||('q'+i)]||'')}</td>`).join('')}</tr>`).join('')}</tbody></table></div></section>`:''}`;
@@ -27919,6 +27930,8 @@ function v1260RangeSeg(){
     ${r==='range'?`<span class="v1260-dates"><input class="inp" type="date" aria-label="From" value="${v1260Range()[0]}" onchange="state.safeFrom=this.value;render()"> to <input class="inp" type="date" aria-label="To" value="${v1260Range()[1]}" onchange="state.safeTo=this.value;render()"></span>`:''}`;
 }
 let V1260_LSEL=new Set();
+/* when a log was finished, the day in full and its time once ("Wednesday, December 9th at 9:05 AM") */
+function v1260When(s){ const tm=(String(s.at||'').match(/\b\d{1,2}:\d{2}\s*[AP]M\b/i)||[])[0]; return s.date?dayLong(s.date)+(tm?' at '+tm:''):String(s.at||''); }
 function v1260DoneCard(){
   const can=state.role!=='family', dir=state.role==='director';
   const list=INSP_DONE.filter(s=>v1260InRange(s.date||'')).sort((a,b)=>String(b.date||'').localeCompare(String(a.date||''))||String(b.at||'').localeCompare(String(a.at||'')));
@@ -27931,7 +27944,7 @@ function v1260DoneCard(){
     <div id="v1260LBar">${v1260LBar()}</div>
     <div class="card-b flush">
       ${pageOf(list,'v1260ld').map(s=>`<div class="docrow v1260-lr">${can?`<label class="v1256-ckw"><input type="checkbox" class="v1256-ck" aria-label="Pick ${esc(s.title)}" ${V1260_LSEL.has(s.id)?'checked':''} onchange="v1260LPick('${esc(s.id)}',this.checked)"></label>`:''}<div class="di">PDF</div>
-        <div class="dt"><b>${esc(s.title)}</b><span>${esc(s.date?dayLong(s.date):'')} · ${esc(FOLDER_NAMES[s.folder]||s.folder||'')} · by ${esc(s.by)} · ${esc(s.at)}</span></div>
+        <div class="dt"><b>${esc(s.title)}</b><span>${esc(v1260When(s))} · ${esc(FOLDER_NAMES[s.folder]||s.folder||'')} · by ${esc(s.by)}</span></div>
         ${(inspTpl(s.tid)||{}).builtin?'<span class="pill neutral">Logged</span>':`<span class="pill ${s.pct>=80?'ok':s.pct>=50?'warn':'bad'}">${s.num}/${s.den} · ${s.pct}%</span>`}
         <button class="btn ghost sm" onclick="openInspCompleted('${esc(s.id)}')">View / print</button>
         ${dir?`<button class="btn ghost sm" title="File to a binder" onclick="inspToBinder('${esc(s.id)}')">⇩ File</button>
