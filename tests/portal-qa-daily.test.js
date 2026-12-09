@@ -517,7 +517,7 @@ function faithful(B, extra) {
     await btn(page, '#view', 'Send reminder').click(); await settle(page, 250); await btn(page, '#modal', 'Send reminder').click(); await settle(page, 300);
     check('staff page: Send reminder sends Tom a notice about the certification', notes().some((n) => /Reminder: Certification renewal/.test(n.title) && n.for_staff === sid));
     // training hub: a course assigned, a guide acknowledged, checklists shared
-    await go(page, 'trainhub'); await btn(page, '#view', 'Add training').click(); await settle(page, 250); await page.fill('#trName', 'Fire safety basics'); await page.locator('#mdFoot .btn.navy').click(); await settle(page, 300);
+    await go(page, 'trainhub'); await btn(page, '#view', 'Add training').click(); await settle(page, 250); await page.fill('#v1260B .v1260-ft', 'Fire safety basics'); await page.locator('#v1260B .v1260-bact button:has-text("Create")').click(); await settle(page, 300);   // v12.61: the form builder
     await go(page, 'team'); await page.locator('#view tr.click:has-text("Tom Hale")').click(); await settle(page, 300);
     await btn(page, '#view', 'Assign a course').click(); await settle(page, 250);
     const promise = await page.evaluate(() => el('mdBody').innerText);
@@ -543,7 +543,10 @@ function faithful(B, extra) {
     check('My shift: Acknowledge saves Tom’s sign-off on the guide', JSON.stringify(B.prog(org, 'guides') || {}).includes('"ack":["' + sid + '"]'));
     check('a staff member acknowledging a guide tells the director ("Guide acknowledged" is on for directors by default; only a director recording it for them sends it)', notes().some((n) => n.kind === 'guideack'), JSON.stringify(notes().slice(-2).map((n) => n.title)));
     await sp.locator('#view .card:has-text("Training to finish") button:has-text("Mark complete")').first().click(); await settle(sp, 400);
+    // v12.61: a new training is signed when it is marked complete
+    if (await sp.evaluate(() => !!el('v1261Sig'))) { await sp.fill('#v1261Sig', 'Tom Hale'); await sp.locator('#mdFoot button:has-text("Mark complete")').click(); await settle(sp, 400); }
     check('My shift: Mark complete on the course is saved', await until(() => /"done":\[[^\]]*"/.test(JSON.stringify(((B.prog(org, 'training') || {}).courses || []).find((c) => c.n === 'Fire safety basics') || {}))));
+    check('My shift: the signature is kept with it', await until(() => /"by":"Tom Hale"/.test(JSON.stringify((((B.prog(org, 'training') || {}).courses || []).find((c) => c.n === 'Fire safety basics') || {}).answers || {}))));
     await go(sp, 'profile'); await sp.locator('#view .tabs button:has-text("Onboarding")').click(); await settle(sp, 300);
     await sp.locator('#view .checkrow').first().click(); await settle(sp, 400);
     await until(() => ((((B.prog(org, 'onboard') || {}).assign || {})[sid] || [])[0] || {}).d === 1);
