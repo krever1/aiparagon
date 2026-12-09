@@ -407,6 +407,35 @@ const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAQAAAAFCAIAAADtz9qMAAAAGklEQVR
     await ctx.close();
   }
 
+  // ---------------- 13. from the feedback re-check (Dec 9) ----------------
+  {
+    const { ctx, page } = await demo('director');
+    await run(page, () => { window.print = () => { window.__printed = (window.__printed || 0) + 1; }; go('templates'); }, null, 300);
+    check('the Documents shelf says folders, not tabs', !/\btabs?\b/i.test(await view(page)));
+    await run(page, () => { folderAdd('Medical', '', true); folderRename('Medical', 'New folder', 'Labs'); v1256DocGo('Medical', 'Labs'); }, null, 300);
+    await run(page, () => folderRename('Medical', 'Labs', 'Lab results'), null, 300);
+    check('renaming the folder whose page is open keeps that page open, under its new name', await page.evaluate(() => state.openBinder === 'Medical' && state.docSub === 'Lab results' && document.querySelector('#view h1').textContent.trim() === 'Lab results'));
+    await run(page, () => { go('forms'); v1256TplGo('Medical', 'Lab results'); folderRename('Medical', 'Lab results', 'Labs'); }, null, 300);
+    check('...on Templates too', await page.evaluate(() => state.view === 'forms' && state.tplLoc && state.tplLoc.sub === 'Labs'));
+    // a signed form exported says who signed it
+    await run(page, () => {
+      const id = 'fd-qa-sig'; FILED_DOCS[id] = { id, name: 'Face sheet', file: 'Face sheet — signed.pdf', status: 'final', signedBy: 'Dana Ortiz', signedAt: 'Dec 9, 9:00 AM', by: 'Dana Ortiz', at: 'Dec 9', date: T, fields: [], values: {}, kind: 'sheet', html: '<p>sheet</p>', refs: [{ b: 'Medical' }] };
+      COMPLETED.Medical = COMPLETED.Medical || []; COMPLETED.Medical.push({ n: 'Face sheet — signed.pdf', sub: 't', at: T, sb: '', fid: id });
+      v1260Print([v1260ItemComp('Medical', COMPLETED.Medical[COMPLETED.Medical.length - 1])], 'QA');
+    }, null, 600);
+    check('a signed form in a printout says who signed it and when (its own record, not only a signature put on the file)', await page.evaluate(() => /Signed by Dana Ortiz/.test(el('printArea').innerText) && /signed by Dana Ortiz/.test(document.querySelector('#printArea .v1260-toc').innerText)));
+    // links typed outside the builder: training and checklist steps
+    await run(page, () => { go('trainhub'); openTrainingForm(); }, null, 300);
+    await page.fill('#trName', 'QA course'); await page.fill('#trLink', 'javascript:alert(1)');
+    await run(page, () => saveTraining(), null, 300);
+    check('Add a training refuses a link that is not a web address', await page.evaluate(() => /web address/.test(el('toastTxt').textContent) && !TRAINING.some((t) => t.n === 'QA course')));
+    await page.fill('#trLink', 'example.org/course'); await run(page, () => saveTraining(), null, 400);
+    check('...and a bare address is saved as https://', await page.evaluate(() => (TRAINING.find((t) => t.n === 'QA course') || {}).link === 'https://example.org/course'));
+    await run(page, () => { const t = TRAINING.find((x) => x.n === 'QA course'); t.link = 'javascript:alert(1)'; render(); }, null, 200);
+    check('a link saved before that is not a web address is never drawn as one', await page.evaluate(() => ![...document.querySelectorAll('#view a[href]')].some((a) => /^javascript:/i.test(a.getAttribute('href')))));
+    await ctx.close();
+  }
+
   if (errors.length) console.log('page errors:\n  ' + errors.slice(0, 10).join('\n  '));
   check('no page errors', errors.length === 0, errors.slice(0, 3).join(' | '));
   console.log(`\n${pass} passed, ${fail} failed`);

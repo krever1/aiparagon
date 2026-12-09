@@ -11542,7 +11542,8 @@ function obStep(id,i){
 }
 function obStepSave(id,i){
   const l=OB_LISTS.find(x=>x.id===id); const t=(el('osT').value||'').trim(); if(!t) return toast('Describe the step.');
-  const rec={t,note:(el('osN').value||'').trim(),link:(el('osL').value||'').trim()};
+  const lk=v1260Url(el('osL').value); if(lk===null) return toast('The link has to be a web address (https://…).');   // v12.60
+  const rec={t,note:(el('osN').value||'').trim(),link:lk};
   l.steps=l.steps||[]; if(i==null) l.steps.push(rec); else l.steps[i]=rec;
   obListsSave(); logAudit('Edited a checklist step',l.name); closeAll(); render(); toast('Saved.');
 }
@@ -11561,7 +11562,7 @@ function listDetail(id){
     <div class="title-copy"><h1>${esc(l.name)}</h1><p>${(l.steps||[]).length} step${(l.steps||[]).length===1?'':'s'}${l.desc?' · '+esc(l.desc):''}</p></div>
     ${dir?`<div class="page-acts">
       <button class="btn navy sm" onclick="obShareForm('${l.id}')">Share with a new hire</button>
-      <button class="btn gold sm" onclick="obListForm('${l.id}')">✎ Rename</button>
+      <button class="btn gold sm" onclick="obListForm('${l.id}')">✎ Edit</button>
       <button class="btn ghost sm" onclick="obListDel('${l.id}')">✕ Delete</button></div>`:''}
   </div>
   <section class="card">
@@ -11572,7 +11573,7 @@ function listDetail(id){
         <span class="row-ic honey">${i+1}</span>
         <span class="row-copy"><strong>${esc(st.t)}</strong>
           ${st.note?`<span>${esc(st.note)}</span>`:''}
-          ${st.link?`<a href="${esc(st.link)}" target="_blank" rel="noopener" class="tiny" style="color:var(--navy);font-weight:700" onclick="event.stopPropagation()">↗ open the link</a>`:''}</span>
+          ${st.link?`<a href="${esc(v1260Url(st.link)||'#')}" target="_blank" rel="noopener" class="tiny" style="color:var(--navy);font-weight:700" onclick="event.stopPropagation()">↗ open the link</a>`:''}</span>
         ${dir?`<button class="btn ghost sm" onclick="obStepMove('${l.id}',${i},-1)" ${i===0?'disabled':''}>↑</button>
         <button class="btn ghost sm" onclick="obStepMove('${l.id}',${i},1)" ${i===(l.steps.length-1)?'disabled':''}>↓</button>
         <button class="btn ghost sm" onclick="obStep('${l.id}',${i})">✎</button>
@@ -11615,7 +11616,7 @@ function trainDetail(tid){
       <section class="card" style="margin-bottom:14px">
         <div class="sec-head soft-blue"><h2>Materials</h2></div>
         <div class="card-b">
-          ${t.link?`<a class="btn ghost sm" href="${esc(t.link)}" target="_blank" rel="noopener">↗ Open the course link</a>`:'<div class="tiny muted">No link attached.</div>'}
+          ${t.link?`<a class="btn ghost sm" href="${esc(v1260Url(t.link)||'#')}" target="_blank" rel="noopener">↗ Open the course link</a>`:'<div class="tiny muted">No link attached.</div>'}
           ${(t.docs||[]).map((d,di)=>`<div class="docrow" style="cursor:pointer;padding-left:0" onclick="courseDocOpen('${t.id}',${di})"><div class="di">${esc(String(d.n).split('.').pop().toUpperCase().slice(0,3))}</div><div class="dt"><b>${esc(d.n)}</b><span>${esc(d.s||'')}</span></div><span class="tiny muted">Open ›</span></div>`).join('')}
           ${state.role==='director'?`<div style="margin-top:8px"><button class="btn ghost sm" onclick="courseAddFile('${t.id}')">＋ Add a file</button></div>`:''}
         </div>
@@ -11794,7 +11795,7 @@ function obCard(sid){
   const done=list.filter(x=>x.d).length;
   return `<section class="card"><div class="card-h"><h2>Onboarding checklist</h2><div class="right"><span class="pill ${done===list.length?'ok':'neutral'}">${done} of ${list.length}</span></div></div>
     <div class="card-b flush">${list.map((o,i)=>`<div class="checkrow" style="cursor:pointer" onclick="obToggle('${sid}',${i})">
-      <div class="cb ${o.d?'on':''}">✓</div><div class="ct ${o.d?'done':''}">${esc(o.t)}${o.link?` <a href="${esc(o.link)}" target="_blank" onclick="event.stopPropagation()" class="tiny" style="color:var(--navy);font-weight:700">↗ link</a>`:''}${o.by?` <span class="tiny muted">· ${esc(o.by)}</span>`:''}</div>
+      <div class="cb ${o.d?'on':''}">✓</div><div class="ct ${o.d?'done':''}">${esc(o.t)}${o.link?` <a href="${esc(v1260Url(o.link)||'#')}" target="_blank" onclick="event.stopPropagation()" class="tiny" style="color:var(--navy);font-weight:700">↗ link</a>`:''}${o.by?` <span class="tiny muted">· ${esc(o.by)}</span>`:''}</div>
     </div>`).join('')}</div></section>`;
 }
 function guidesSave(){ sbUpsert('np_demo_program',{key:'guides',value:{items:GUIDES.map(g=>Object.assign({},g,{ack:noSeedPeople(g.ack||[])}))},updated_by:auditActor()}); }
@@ -12191,7 +12192,8 @@ async function saveTraining(){
   const n=el('trName').value.trim(); if(!n) return toast('Give the training a name.');
   const asg=[...el('trWho').querySelectorAll('.navy')].map(b=>b.dataset.sid);
   const id='tr'+Date.now(), files=[...((el('trFiles')&&el('trFiles').files)||[])], docs=[];
-  const mins=+el('trMins').value||30, due=el('trDue').value.trim(), link=el('trLink').value.trim();
+  const mins=+el('trMins').value||30, due=el('trDue').value.trim(), link=v1260Url(el('trLink').value);
+  if(link===null) return toast('The link has to be a web address (https://…).');   // v12.60
   for(const f of files){                                             // v12.22: real files, in the agency's storage
     if(f.size>25*1024*1024){ toast(f.name+' is over 25 MB and was skipped.'); continue; }
     const path=`training/${id}/${Date.now()}_${safeName(f.name)}`; const url=await sbUpload(path,f);
@@ -12218,7 +12220,8 @@ function courseForm(tid){
 function saveCourseEdit(tid){
   const t=TRAINING.find(x=>x.id===tid); if(!t) return;
   const n=(el('ceN').value||'').trim(); if(!n) return toast('Name the course.');
-  t.n=n; t.mins=+el('ceM').value||t.mins; t.link=(el('ceL').value||'').trim(); t.req=el('ceR').checked;
+  const lk=v1260Url(el('ceL').value); if(lk===null) return toast('The link has to be a web address (https://…).');   // v12.60
+  t.n=n; t.mins=+el('ceM').value||t.mins; t.link=lk; t.req=el('ceR').checked;
   if(el('ceD')) t.desc=(el('ceD').value||'').trim();
   trainSave(); logAudit('Edited training course',n);
   closeAll(); render(); toast('Course updated.');
@@ -12373,7 +12376,7 @@ function staffCourseToggle(sid,tid){
 function courseDocOpen(tid,i){ const t=TRAINING.find(x=>x.id===tid), d=t&&(t.docs||[])[i]; if(d) openStored(d.path,d.url,d.n); }
 function courseStart(tid){
   const t=TRAINING.find(x=>x.id===tid); if(!t) return;
-  if(t.link){ window.open(t.link,'_blank','noopener'); return; }
+  if(t.link&&v1260Url(t.link)){ window.open(v1260Url(t.link),'_blank','noopener'); return; }
   if((t.docs||[]).length) return courseDocOpen(tid,0);
   closeAll(); state.view='trainhub'; state.client=null; state.openTrain=tid; render();
 }
@@ -12957,7 +12960,7 @@ function viewTraining(){
     <div class="card-h"><h2>Your training</h2><div class="right"><span class="pill ok">${TRAINING.filter(t=>!hid('course',t.id)&&t.done.includes(meSid())).length}/${TRAINING.filter(t=>!hid('course',t.id)).length} complete</span></div></div>
     <div class="card-b flush">${TRAINING.filter(t=>!hid('course',t.id)).map(t=>`<div class="checkrow"><div class="cb ${t.done.includes(meSid())?'on':''}">✓</div>
       <div class="ct">${esc(t.n)}${t.req?' <span class="pill neutral">Required</span>':''}<div class="tiny muted">${t.mins} minutes</div></div>
-      ${t.link?`<a class="btn ghost sm" href="${esc(t.link)}" target="_blank" rel="noopener">Open link ↗</a>`:''}${t.done.includes(meSid())?'<span class="pill ok">Current</span>':`${t.due?`<span class="pill warn">Due ${esc(t.due)}</span> `:''}${t.link?'':((t.docs||[]).length?`<button class="btn ghost sm" onclick="courseStart('${t.id}')">Open materials</button> `:'')}<button class="btn gold sm" onclick="courseSelfDone('${t.id}')">Mark complete</button>`}</div>`).join('')}</div>
+      ${t.link?`<a class="btn ghost sm" href="${esc(v1260Url(t.link)||'#')}" target="_blank" rel="noopener">Open link ↗</a>`:''}${t.done.includes(meSid())?'<span class="pill ok">Current</span>':`${t.due?`<span class="pill warn">Due ${esc(t.due)}</span> `:''}${t.link?'':((t.docs||[]).length?`<button class="btn ghost sm" onclick="courseStart('${t.id}')">Open materials</button> `:'')}<button class="btn gold sm" onclick="courseSelfDone('${t.id}')">Mark complete</button>`}</div>`).join('')}</div>
   </section>
   <section class="card">
     <div class="card-h"><h2>How to use the portal</h2><div class="sub">Short walkthroughs from the director</div></div>
@@ -14495,7 +14498,7 @@ function v1257DocRoot(folders,secFolders){
         <button class="btn navy sm" onclick="${fx(()=>uploadDoc('','General',{b:key,sb:''}))}">＋ Add document</button>
         ${binderMenu(key,true,true)}</div>`:''}</div>
     <div class="card-b flush">${binderRowHtml(t,su,key,true)}</div></section>`).join('');
-  return `<div class="page-h v1257-hd"><div><div class="v1256-eye">Binder shelf</div><h1>Documents${aiTag('templates')}</h1><div class="sub">Completed and filed paperwork, organized the way licensing expects. Open a binder to browse its tabs and documents.</div></div>
+  return `<div class="page-h v1257-hd"><div><div class="v1256-eye">Binder shelf</div><h1>Documents${aiTag('templates')}</h1><div class="sub">Completed and filed paperwork, organized the way licensing expects. Open a binder to browse its folders and documents.</div></div>
     <div class="right">${dir&&state.layoutEdit?`<button class="btn gold" onclick="pageEdit()">✓ Done editing</button>`:''}${dir?`<button class="btn ghost" onclick="binderForm()">＋ New binder</button>`:''}<button class="btn navy" onclick="libUpload('Agency','forms')">＋ Upload document</button></div></div>
   ${v1257DocTools('Search all binders and documents')}
   ${q?'':`<section class="v1257-sec"><div class="v1257-sh"><h2 class="v1256-h2">Agency binders</h2><span class="tiny muted">${dir?'Workspace paperwork. Drop documents on a binder to move them there.':'Workspace paperwork, not filed under one client'}</span></div><div class="v1256-dshelfw">${v1256DocShelf(folders)}</div></section>`}
@@ -15395,7 +15398,7 @@ function profTrainingTab(){
       return `<div class="docrow"><div class="di">◉</div>
         <div class="dt"><b>${esc(t.n)}</b>${t.req?' <span class="pill neutral">Required — everyone</span>':` <span class="pill info">Assigned: ${(t.asg||[]).filter(id=>staff(id)).map(id=>staff(id).init).join(', ')||'no one yet'}</span>`}
           <span>${t.mins} min · ${done}/${appl.length} complete${t.link?' · link attached':''}${t.files?` · ${t.files} file${t.files>1?'s':''}`:''}</span></div>
-        ${t.link?`<a class="btn ghost sm" href="${esc(t.link)}" target="_blank" rel="noopener">Open ↗</a>`:''}
+        ${t.link?`<a class="btn ghost sm" href="${esc(v1260Url(t.link)||'#')}" target="_blank" rel="noopener">Open ↗</a>`:''}
         ${t.req?'':`<button class="btn ghost sm" onclick="assignTraining('${t.id}')">Assign</button>`}</div>`;
     }).join('')}
     <div class="tiny muted" style="padding:10px 18px 14px">Add a course, attach a link or file, and assign it to specific staff. Assigned courses land on each person’s dashboard and show in the Staff section.</div>`;
@@ -15421,7 +15424,7 @@ function profOnboardTab(){
     <div class="tiny muted" style="padding:0 18px 14px">These steps apply to every new hire. New staff see them on their own profile and check them off as they go.</div>`;
   }
   const _sid=meSid(), _ob=_sid&&OB_ASSIGN[_sid];                     // v12.22: the checklist shared with this person, ticked for real
-  if(_ob&&_ob.length) return `${_ob.map((o,i)=>`<div class="checkrow" style="cursor:pointer" onclick="obToggle('${_sid}',${i})"><div class="cb ${o.d?'on':''}">✓</div><div class="ct ${o.d?'done':''}">${esc(o.t)}${o.link?` <a href="${esc(o.link)}" target="_blank" rel="noopener" onclick="event.stopPropagation()" class="tiny" style="color:var(--navy);font-weight:700">↗ link</a>`:''}${o.by?` <span class="tiny muted">· ${esc(o.by)} ${esc(o.at||'')}</span>`:''}</div></div>`).join('')}
+  if(_ob&&_ob.length) return `${_ob.map((o,i)=>`<div class="checkrow" style="cursor:pointer" onclick="obToggle('${_sid}',${i})"><div class="cb ${o.d?'on':''}">✓</div><div class="ct ${o.d?'done':''}">${esc(o.t)}${o.link?` <a href="${esc(v1260Url(o.link)||'#')}" target="_blank" rel="noopener" onclick="event.stopPropagation()" class="tiny" style="color:var(--navy);font-weight:700">↗ link</a>`:''}${o.by?` <span class="tiny muted">· ${esc(o.by)} ${esc(o.at||'')}</span>`:''}</div></div>`).join('')}
     <div class="tiny muted" style="padding:10px 18px">${_ob.every(o=>o.d)?'All done. Your director can see each step you ticked.':'Your onboarding checklist, shared by your director. Tick each step as you complete it.'}</div>`;
   return `${ONBOARD.map(o=>`<div class="checkrow"><div class="cb">✓</div><div class="ct">${esc(o)}</div></div>`).join('')}
     <div class="tiny muted" style="padding:10px 18px">The team's standard onboarding steps. Your director has not shared a checklist with you yet.</div>`;
@@ -16097,7 +16100,7 @@ function viewSafety(){
         ${op?`<div style="background:var(--surface-2);border-bottom:1px solid var(--line);padding:10px 14px;display:flex;gap:7px;flex-wrap:wrap" onclick="event.stopPropagation()">
           ${logBtn('insp:'+t.id,'Start inspection',`startInspection('${t.id}')`,'btn navy sm','')}
           <button class="btn ghost sm" onclick="startInspection('${t.id}',1)">Preview</button>
-          ${state.role==='director'?`<button class="btn gold sm" onclick="openInspTemplateForm('${t.id}')">✎ Edit lines</button>
+          ${state.role==='director'?`<button class="btn gold sm" onclick="openInspTemplateForm('${t.id}')">✎ Edit</button>
           <button class="btn ghost sm" onclick="inspTemplateRemove('${t.id}')">✕ Remove</button>`:''}</div>`:''}`;}).join('')}
     </div>
   </section>
@@ -27068,6 +27071,10 @@ function folderRename(key,old,nv){
   moves.forEach(([a,b])=>{ const i=list.indexOf(a); if(i>-1) list[i]=b; else if(a===old) list.push(b); });
   SUB_BINDERS[key]=list;
   moves.forEach(([a,b])=>{ tabRepoint(key,a,b); v1260PlaceMove(key,a,b); });
+  const re=x=>{ const h=moves.find(([a])=>a===x); return h?h[1]:x; };   // the page open on it follows the new name
+  if(state.openBinder===key&&state.docSub) state.docSub=re(state.docSub);
+  if(state.tplLoc&&state.tplLoc.b===key&&state.tplLoc.sub) state.tplLoc.sub=re(state.tplLoc.sub);
+  if(state.fLoc&&state.fLoc.b===key&&state.fLoc.sub) state.fLoc.sub=re(state.fLoc.sub);
   subBindersSave(); logAudit(par?'Renamed subfolder':'Renamed folder',`${FOLDER_NAMES[key]||key} · ${old} → ${full}`);
   render(); toast(`${par?'Subfolder':'Folder'} renamed everywhere it shows, and everything in it moved with it.`);
 }
@@ -27477,10 +27484,12 @@ docFocusOpen=function(k,id){ state.fLoc=null; V1260_DSEL.clear(); return _docFoc
 /* ══ export: picked documents, folders or whole binders, as one printout (Print or save as PDF) or a .zip of the files ══
    Filled-in forms print as they look, signatures included; photos and PDFs print page by page; the zip has the files
    as they were uploaded and each filled-in form as a page of its own. */
+/* who signed: a signature put on the document, else the signed form it is a copy of */
+function v1260Sg(n,fid,s){ if(s) return s; const f=fid&&FILED_DOCS[fid]; return f&&f.status==='final'&&f.signedBy?{by:f.signedBy,at:f.signedAt||f.at||''}:null; }
 function v1260ItemDoc(d){ const own=docOwnerName(d.cid), b=docBinderOf(d), sb=b?docSubOf(d,b):'';
-  return {n:d.n,where:(own?own+' · ':'')+v1260DWhere(d),fid:d.fid,path:d.path,url:d.url,sg:DOC_SIGS[d.n]||null,dir:[own,b?FOLDER_NAMES[b]||b:'',sb].filter(Boolean).join('/')}; }
+  return {n:d.n,where:(own?own+' · ':'')+v1260DWhere(d),fid:d.fid,path:d.path,url:d.url,sg:v1260Sg(d.n,d.fid,DOC_SIGS[d.n]||null),dir:[own,b?FOLDER_NAMES[b]||b:'',sb].filter(Boolean).join('/')}; }
 function v1260ItemComp(key,fl){ const g=subAlias(key,fl.sb||'');
-  return {n:fl.n,where:v1257Where(key,fl),fid:fl.fid,path:fl.path,url:fl.url,sg:sigFor(fl.n,key),dir:[FOLDER_NAMES[key]||key,g].filter(Boolean).join('/')}; }
+  return {n:fl.n,where:v1257Where(key,fl),fid:fl.fid,path:fl.path,url:fl.url,sg:v1260Sg(fl.n,fl.fid,sigFor(fl.n,key)),dir:[FOLDER_NAMES[key]||key,g].filter(Boolean).join('/')}; }
 function v1260CompIn(key,f){ return v1256DocTabs(key).comp.filter(fl=>f==null||fIn(subAlias(key,fl.sb||''),f)); }
 function v1260ExportBinder(key,mode){ const l=v1260CompIn(key,null); if(!l.length) return toast('Nothing is filed in '+(FOLDER_NAMES[key]||key)+' yet.'); v1260Export(l.map(fl=>v1260ItemComp(key,fl)),FOLDER_NAMES[key]||key,mode); }
 function v1260ExportFolder(key,f,mode){ const l=v1260CompIn(key,f); if(!l.length) return toast('Nothing is filed in '+fLeaf(f)+' yet.'); v1260Export(l.map(fl=>v1260ItemComp(key,fl)),(FOLDER_NAMES[key]||key)+' / '+f,mode); }
