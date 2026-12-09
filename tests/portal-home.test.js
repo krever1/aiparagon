@@ -61,12 +61,7 @@ const at = (hm) => new Date(DAY + 'T' + hm + ':00');
     check('home: the next appointment is marked, In 30 min', /^10:30 AM \| Neurology follow-up \| In 30 min$/.test(s.rows[2]) && await page.evaluate(() => document.querySelectorAll('#view .hm-row.next').length === 1), s.rows[2]);
     check('home: the rest of the day in time order, reminders last', s.rows.indexOf('2:00 PM | Evening shift | Scheduled') > s.rows.findIndex((r) => /Dentist/.test(r)) && /^Today \| .* \| Due today$/.test(s.rows[s.rows.length - 1]), s.rows.join(' / '));
     check('home: the day shift groups everyone on it', await page.evaluate(() => /4 staff · Until 5:00 PM/.test(document.querySelector('#view .hm-row .hm-what span').textContent)));
-    const all = s.chips[0], n = +(all.match(/(\d+)$/) || [])[1], parts = s.chips.slice(1).reduce((a, c) => a + +(c.match(/(\d+)$/) || [])[1], 0);
-    check('home: the filter chips add up to All', n === parts && n === s.rows.filter((r) => r !== 'NOW').length, s.chips.join(', '));
-    await page.click('#view .hm-chip:has-text("Shifts")');
-    const f = await home(page);
-    check('home: the Shifts chip shows only the shifts', f.rows.filter((r) => r !== 'NOW').every((r) => /shift/i.test(r)) && f.rows.filter((r) => r !== 'NOW').length === 2, f.rows.join(' / '));
-    await page.click('#view .hm-chip:has-text("All")');
+    check('home: no All / Google Calendar / Reminders buttons above the list (v12.62)', s.chips.length === 0, s.chips.join(', '));
     check('home: the sections, in the standard order (Ask Spectrum off)', JSON.stringify(s.secs) === JSON.stringify(['schedule', 'attention', 'week', 'working', 'coming']), s.secs.join(', '));
     check('home: nothing from the old page editor lands on the home page', await page.evaluate(() => !document.querySelector('#view .lay-bar, #view .add-sec-tile, #layFab')));
     // clicks go where they say

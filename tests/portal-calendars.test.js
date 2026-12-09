@@ -112,7 +112,7 @@ const VAN = 'team-van@group.calendar.google.com', SHARED = 'erica-shared@group.c
   check('home: Google events say which calendar they are from', R.filter((r) => /Board call|Staff birthday/.test(r)).every((r) => /Google Calendar/.test(r)), JSON.stringify(R));
   check('home: an appointment on a person’s own calendar names it; the team’s calendar is not named', R.some((r) => /Supervision with Lee.*Dana’s calendar/.test(r)) && R.some((r) => /Team huddle/.test(r) && !/calendar/i.test(r)), JSON.stringify(R));
   const kinds = await page.evaluate(() => [...document.querySelectorAll('#view .hm-chips .hm-chip')].map((b) => b.textContent.trim()));
-  check('home: the kinds above the list count Google Calendar', kinds.includes('Google Calendar · 2'), JSON.stringify(kinds));
+  check('home: no kind buttons above the list (v12.62)', kinds.length === 0, JSON.stringify(kinds));
   let C = await chips(page, '#view .hm-sched');
   check('home: the calendar chips sit over the schedule: the team’s, the person’s and Google', C.map((c) => c.n).join('|') === 'Company calendar|Dana’s calendar|Google Calendar' && C.every((c) => c.on), JSON.stringify(C));
   check('home: + Add calendar over the schedule offers Add a Google calendar (v12.45)', (await chipBtns(page, '#view .hm-sched')).includes('Add calendar') && (await addMenu(page, '#view .hm-sched')).includes('Add a Google calendar'));

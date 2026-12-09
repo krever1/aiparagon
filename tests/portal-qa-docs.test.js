@@ -134,7 +134,7 @@ const SECRET = [/Maria/, /Gonzalez/, /\bMG\b/, /T\.K\./, /R\.P\./, /(?<!\d)\d{7}
     await doc().locator('.rm-dot').click(); await p.waitForTimeout(120);
     const dm = await p.evaluate(() => [...document.querySelectorAll('#rmPop button')].map((b) => b.innerText.replace(/^\W+/, '').trim()));
     await p.evaluate(() => rmClose());
-    check('a filed document’s ⋯ has Open, Rename, Move to…, Export, Delete (guide)', ['Open', 'Rename', 'Move to…', 'Export', 'Delete'].every((x) => dm.includes(x)), dm.join(', '));
+    check('a filed document’s ⋯ has Open, Rename, Move to…, Print or save as PDF, Download, Delete (guide)', ['Open', 'Rename', 'Move to…', 'Print or save as PDF', 'Download', 'Delete'].every((x) => dm.includes(x)), dm.join(', '));
     // Sign: a refused attempt, then a real one
     await doc().locator('button', { hasText: 'Sign' }).click(); await p.waitForTimeout(200);
     const act0 = await p.evaluate(() => JSON.stringify(DOC_ACT[0] || null));
@@ -153,8 +153,8 @@ const SECRET = [/Maria/, /Gonzalez/, /\bMG\b/, /T\.K\./, /R\.P\./, /(?<!\d)\d{7}
     const moved = await p.evaluate(() => ({ med: (COMPLETED.Medical || []).some((x) => x.n === 'cbc.pdf'), daily: (COMPLETED.Daily || []).find((x) => x.n === 'cbc.pdf'), sig: sigFor('cbc.pdf', 'Daily') }));
     check('...and it moves to Daily Logs / Vital Signs with its signature', !moved.med && moved.daily && moved.daily.sb === 'Vital Signs' && moved.sig && moved.sig.by === 'Rosa Castillo', JSON.stringify(moved));
     await p.evaluate(() => { state.openBinder = 'Daily'; state.openSubs = (state.openSubs || []).concat([subKey('Daily', 'Vital Signs')]); render(); }); await p.waitForTimeout(200);
-    await menu(p, doc(), 'Export');
-    check('Export prints a cover sheet with where it is filed and who signed', /cbc\.pdf Daily Logs binder \/ Vital Signs .* Signed by Rosa Castillo/.test(flat(await printed(p))), flat(await printed(p)).slice(0, 200));
+    await menu(p, doc(), 'Print or save as PDF');   // v12.62: it was Export, a cover sheet only
+    check('Print or save as PDF prints it with where it is filed and who signed', /cbc\.pdf Daily Logs binder \/ Vital Signs .* signed by Rosa Castillo/i.test(flat(await printed(p))), flat(await printed(p)).slice(0, 200));
     await menu(p, doc(), 'Delete');
     await p.evaluate(() => { const b = [...document.querySelectorAll('#mdFoot button')].reverse().find((x) => /delete|remove/i.test(x.textContent)); if (b) b.click(); }); await p.waitForTimeout(300);
     check('Delete takes it out of the binder', !(await p.evaluate(() => (COMPLETED.Daily || []).some((x) => x.n === 'cbc.pdf'))));
