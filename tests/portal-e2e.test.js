@@ -422,8 +422,9 @@ const UCI = '7350214';
     const f = await page.evaluate((n) => { const d = DOCS.find((x) => x.n === n); const fid = d && d.fid; const fd = fid && FILED_DOCS[fid]; return { has: !!d, st: fd && fd.status, sig: fd && Object.values(fd.values || {}).includes(window.__nope || 'Sam Rivera'), allergy: fd && fd.values && fd.values.Allergies, binder: d && docBinderOf(d), tab: d && docSubOf(d, docBinderOf(d)) }; }, docName);
     check('the director sees it after a reload: final, signed by Sam, with his answers, under Agency / Face Sheet', f.has && f.st === 'final' && f.sig && f.allergy === 'Latex' && f.binder === 'Agency' && f.tab === 'Face Sheet', JSON.stringify(f));
     await go(page, 'clients'); await page.locator('#view :text("' + UCI + '")').first().click(); await settle(page, 400); await btn(page, '#view', 'Files').click(); await settle(page, 300);
-    const ft = await page.evaluate(() => el('view').innerText);
-    check('the client’s Files count it in the Agency binder (with the incident report from 9)', /AGENCY BINDER\s+2 files/i.test(ft), (ft.match(/AGENCY BINDER[\s\S]{0,40}/i) || [ft.slice(0, 300)])[0]);
+    // v12.60: the client's Files are a shelf of binder cards; the Agency card counts its documents
+    const ft = await page.evaluate(() => ((document.querySelector('#view .v1260-files [data-fbin="Agency"]') || {}).innerText || el('view').innerText).replace(/\s+/g, ' '));
+    check('the client’s Files count it in the Agency binder (with the incident report from 9)', /Agency binder[\s\S]*2 documents/i.test(ft), ft.slice(0, 200));
   }
 
   // ---------------- 13. Ask Spectrum’s links to a document and to pages ----------------

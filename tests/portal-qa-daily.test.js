@@ -353,8 +353,12 @@ function faithful(B, extra) {
       ap.length === 3 && (ap.find((a) => a.title === 'Eye exam') || {}).cid === cid1 && (ap.find((a) => a.title === 'Movie night') || {}).cid === null && (ap.find((a) => a.title === 'Staff huddle') || {}).type === 'Meeting'
       && B.rows('np_demo_shifts').some((s) => s.staff_id === sid && s.shift_date === today) && B.rows('np_demo_tasks').some((t) => t.title === 'Order supplies' && t.due === today)
       && (B.rows('np_demo_whereabouts')[0] || {}).place === 'Library', JSON.stringify(ap.map((a) => [a.title, a.cid, a.type])));
+    // v12.60: the kind buttons are on Accountability only (the Calendar page shows every kind); each keeps its count, shown or not
+    const calLeg = await page.evaluate(() => document.querySelectorAll('#view .cx-lg').length);
+    await go(page, 'acct');
     const lg = await page.evaluate(() => Object.fromEntries([...document.querySelectorAll('#view .cx-lg')].map((b) => [b.textContent.replace(b.querySelector('b').textContent, '').trim(), b.querySelector('b').textContent])));
-    check('calendar: the legend counts each kind shown (Accountability off here)', lg.Appointments === '1' && lg.Events === '1' && lg.Meetings === '1' && lg.Shifts === '1' && +lg.Reminders >= 1 && lg.Accountability === 'off', JSON.stringify(lg));
+    check('calendar: no kind buttons on the Calendar page; Accountability counts each kind, hidden ones too', calLeg === 0 && lg.Appointments === '1' && lg.Events === '1' && lg.Meetings === '1' && lg.Shifts === '1' && +lg.Reminders >= 1 && lg.Accountability === '1', JSON.stringify({ calLeg, lg }));
+    await go(page, 'calendar');
     check('calendar: the new items each tell Tom (appointment, event, meeting, shift, reminder)', ['New appointment', 'New event', 'New meeting', 'You were scheduled', 'Task assigned to Tom Hale'].every((t) => notes().some((n) => n.title === t && n.for_staff === sid)), JSON.stringify(notes().filter((n) => n.for_staff === sid).map((n) => n.title)));
     // the appointment: note, reschedule, edit details, cancel, restore
     await page.locator('#view .cx-pane .cx-row:has-text("Eye exam") .cx-ti').first().click(); await settle(page, 300);
@@ -409,7 +413,7 @@ function faithful(B, extra) {
     check('google: Connect Google Calendar is offered once np-gcal says there is no connection', /Connect Google Calendar/.test(await acts()), await acts());
     await page.locator('#view button:has-text("Connect Google Calendar")').click(); await settle(page, 1200);
     check('google: Connect sends Google’s one-time code to np-gcal and shows Refresh Google and Disconnect', G.calls.includes('connect') && /Refresh Google/.test(await acts()) && /Disconnect/.test(await acts()) && /stays connected/.test(await toastTxt(page)), await acts());
-    check('google: the person’s Google events show on the day plan, and the legend counts them', /Haircut/.test(await page.evaluate(() => document.querySelector('#view .cx-pane').innerText)) && await page.evaluate(() => /Google Calendar\s*1/.test(document.querySelector('#view .cx-leg').innerText)));
+    check('google: the person’s Google events show on the day plan, with a Google calendar chip', /Haircut/.test(await page.evaluate(() => document.querySelector('#view .cx-pane').innerText)) && await page.evaluate(() => [...document.querySelectorAll('#view .v1243-c')].some((c) => calIsGoogle(c.dataset.cal))));
     await addItem(page, 'appt'); await page.selectOption('#apClient', cid1); await page.fill('#apTitle', 'Podiatry ' + UCI1); await page.fill('#apTime', '13:00'); await page.fill('#apLoc', 'Foot clinic');
     await page.click('#mdFoot .btn.navy'); await settle(page, 900);
     const ins = G.api.find((x) => x.m === 'POST') || {};
@@ -520,9 +524,12 @@ function faithful(B, extra) {
     await page.locator('#mdBody input[data-course]').first().check(); await page.locator('#mdFoot .btn.navy').click(); await settle(page, 400);
     check('training: Assign a course puts the course on Tom’s list and tells him', notes().some((n) => n.title === 'New training assigned' && n.for_staff === sid));
     check('Assign a course does what its window says: "It lands on their task list, due in two weeks" (no task is made and no due date set)', B.rows('np_demo_tasks').some((t) => t.title === 'Fire safety basics') || !/task list/.test(promise), promise.slice(0, 120));
-    await go(page, 'trainhub'); await btn(page, '#view', 'Add guide').click(); await settle(page, 250); await page.fill('#gdT', 'Evacuation plan'); await page.fill('#gdR', 'Read the plan by the door'); await page.locator('#mdFoot .btn.navy').click(); await settle(page, 300);
-    await btn(page, '#view', 'Create new checklist').click(); await settle(page, 250); await page.fill('#olName', 'Night shift onboarding'); await btn(page, '#modal', 'Create checklist').click(); await settle(page, 300);
-    for (const s of ['Tour the house at night', 'Learn the alarm panel']) { await btn(page, '#view', 'Add step').click(); await settle(page, 200); await page.fill('#osT', s); await btn(page, '#modal', 'Save').click(); await settle(page, 250); }
+    // v12.60: guides and checklists are made in the form builder (#v1260B); a new guide is signed when acknowledged
+    await go(page, 'trainhub'); await btn(page, '#view', 'Add guide').click(); await settle(page, 250); await page.fill('#v1260B .v1260-ft', 'Evacuation plan'); await page.fill('#v1260GR', 'Read the plan by the door'); await page.locator('#v1260B .v1260-bact button:has-text("Create")').click(); await settle(page, 300);
+    await btn(page, '#view', 'Create new checklist').click(); await settle(page, 250); await page.fill('#v1260B .v1260-ft', 'Night shift onboarding');
+    await page.locator('#v1260Qs .v1260-qt').first().fill('Tour the house at night');
+    await page.locator('#v1260B button:has-text("Add a step")').click(); await settle(page, 150); await page.locator('#v1260Qs .v1260-qt').nth(1).fill('Learn the alarm panel');
+    await page.locator('#v1260B .v1260-bact button:has-text("Create")').click(); await settle(page, 300);
     check('training: a new checklist with two steps is saved for the team', /Learn the alarm panel/.test(JSON.stringify(B.prog(org, 'oblists') || {})));
     // Tom: the course, the guide, a tick on the onboarding he already has
     await reload(sp); await go(sp, 'home');
@@ -530,7 +537,8 @@ function faithful(B, extra) {
     await until(() => notes().some((n) => /Certification expired/.test(n.title)), 3000);
     check('staff page: expiring and expired credentials notify Tom and the director (on the next page load)', notes().some((n) => /Certification due in 20 days/.test(n.title) && n.for_staff === sid) && notes().some((n) => /Certification expired/.test(n.title) && n.for_staff === '@director'), JSON.stringify(notes().filter((n) => n.kind === 'cert').map((n) => n.title)));
     check('My shift: Tom sees the course and the guide to acknowledge', /Fire safety basics/.test(sh) && /Evacuation plan/.test(sh), sh.slice(0, 200));
-    await sp.locator('#view button:has-text("Acknowledge")').first().click(); await settle(sp, 400);
+    await sp.locator('#view button:has-text("Acknowledge")').first().click(); await settle(sp, 300);
+    if (await sp.evaluate(() => !!el('v1260GSig'))) { await sp.fill('#v1260GSig', 'Tom Hale'); await sp.locator('#mdFoot button:has-text("Acknowledge")').click(); await settle(sp, 400); }
     await until(() => JSON.stringify(B.prog(org, 'guides') || {}).includes('"ack":["' + sid + '"]'));
     check('My shift: Acknowledge saves Tom’s sign-off on the guide', JSON.stringify(B.prog(org, 'guides') || {}).includes('"ack":["' + sid + '"]'));
     check('a staff member acknowledging a guide tells the director ("Guide acknowledged" is on for directors by default; only a director recording it for them sends it)', notes().some((n) => n.kind === 'guideack'), JSON.stringify(notes().slice(-2).map((n) => n.title)));
@@ -629,11 +637,12 @@ function faithful(B, extra) {
     await page.evaluate(() => { SB_FAILS = []; });
     // a log of the team's own
     await btn(page, '#view', 'New log or inspection').click(); await settle(page, 300);
-    await page.fill('#itName', 'Night walk-through'); await page.fill('#itPerWeek', '3');
-    await page.locator('#itQs input.inp').first().fill('Doors locked');
-    await btn(page, '#formFull', 'Create form').click(); await settle(page, 400);
+    // v12.60: the form builder; weekly is the default, 3 times
+    await page.fill('#v1260B .v1260-ft', 'Night walk-through'); await page.fill('#v1260B input[aria-label="How many times"]', '3');
+    await page.locator('#v1260Qs .v1260-qt').first().fill('Doors locked');
+    await page.locator('#v1260B .v1260-bact button:has-text("Create")').click(); await settle(page, 400);
     const sv = await view(page);
-    check('safety: New log or inspection with 3 a week shows in Digital inspections and under Weekly logs (0 / 3)', /Night walk-through/.test(sv) && /0 of 3 this week/.test(sv), sv.slice(0, 200));
+    check('safety: New log or inspection with 3 a week shows in Digital inspections and under Logs due (0 / 3)', /Night walk-through/.test(sv) && /0 of 3 this week/.test(sv), sv.slice(0, 200));
     await page.locator('#view .docrow:has-text("Night walk-through") button:has-text("Run now")').click(); await settle(page, 400);
     await page.locator('#inspFull .chip, #inspFull button').filter({ hasText: /^(Yes|Pass|✓|Compliant)$/ }).first().click().catch(() => {});
     await page.locator('#inspFull button:has-text("Complete")').first().click(); await settle(page, 700);

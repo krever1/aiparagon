@@ -119,12 +119,16 @@ const SECRET = [/Maria/, /Gonzalez/, /\bMG\b/, /T\.K\./, /R\.P\./, /(?<!\d)\d{7}
     check('...and it says a tab means a filed document', /A filed document: it goes in the Lab Works subfolder of Medical binder/.test(await p.evaluate(() => el('libWhere').textContent)));
     await p.locator('#libGo').click(); await p.waitForTimeout(700);
     const tabRow = (n) => p.locator('#view .v1256-fc', { hasText: n }).first();   // v12.56: a binder's tabs are folder cards on its own page
-    check('it is filed in Medical binder / Lab Works, opened on the page', (await p.evaluate(() => el('toastTxt').textContent)) === 'Uploaded and filed in Medical binder / Lab Works.' && /1 document/.test(await tabRow('Lab Works').innerText()));
-    await menu(p, tabRow('Lab Works'), 'Export this tab');
-    check('Export this tab prints the tab’s documents', /Medical binder \/ Lab Works 1 document.*cbc\.pdf/.test(flat(await printed(p))));
-    await menu(p, tabRow('Lab Works'), 'Rename tab');
+    { const tt = await p.evaluate(() => el('toastTxt').textContent), tr = (await tabRow('Lab Works').count()) ? await tabRow('Lab Works').innerText() : '(no card) ' + (await p.evaluate(() => el('view').innerText.slice(0, 300)));
+      check('it is filed in Medical binder / Lab Works, opened on the page', tt === 'Uploaded and filed in Medical binder / Lab Works.' && /1 document/.test(tr), tt + ' | ' + tr.replace(/\s+/g, ' ')); }
+    // v12.60: tabs are folders; Export this tab is Print or save as PDF (every document in the folder, each on its own page)
+    await p.evaluate(() => { window.__v1260Printed = 0; });
+    await menu(p, tabRow('Lab Works'), 'Print or save as PDF');
+    await p.waitForFunction(() => window.__v1260Printed, null, { timeout: 8000 }).catch(() => {});
+    check('Print or save as PDF prints the folder’s documents', /Medical binder \/ Lab Works 1 document.*cbc/.test(flat(await printed(p))), flat(await printed(p)).slice(0, 200));
+    await menu(p, tabRow('Lab Works'), 'Rename folder');
     await p.locator('.rn-inp').fill('Labs'); await p.locator('.rn-inp').press('Enter'); await p.waitForTimeout(300);
-    check('Rename tab keeps its documents under the new name', /1 document/.test(await tabRow('Labs').innerText()) && !(await p.locator('#view .v1256-fc', { hasText: 'Lab Works' }).count()));
+    check('Rename folder keeps its documents under the new name', /1 document/.test(await tabRow('Labs').innerText()) && !(await p.locator('#view .v1256-fc', { hasText: 'Lab Works' }).count()));
     if (!(await p.locator('#view .comp-line', { hasText: 'cbc' }).count())) { await tabRow('Labs').click(); await p.waitForTimeout(200); }
     const doc = () => p.locator('#view .comp-line', { hasText: 'cbc' }).first();
     await doc().locator('.rm-dot').click(); await p.waitForTimeout(120);

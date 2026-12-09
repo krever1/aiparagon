@@ -52,7 +52,7 @@ const NOW = new Date(2026, 10, 11, 9, 0, 0);
     const fol = [...document.querySelectorAll('#view .v1256-fc:not(.v1256-fadd)')].map((f) => ({ n: f.querySelector('.v1256-fc-c b').textContent.trim(), c: +((f.querySelector('.v1256-fc-n').textContent.match(/(\d+) template/) || [0, 0])[1]) }));
     return { crumb: (document.querySelector('#view .v1256-crumb') || {}).innerText || '', h1: document.querySelector('#view h1').textContent, top: rows.filter((r) => !r.sub),
       sf: fol.map((f) => ({ n: f.n, c: f.c, open: true, rows: rows.filter((r) => r.sub === f.n) })) }; }, bk);
-  const sfToggle = async (page, bk, sub) => { await page.evaluate((b) => v1256TplGo(b, ''), bk); await page.waitForTimeout(150); await page.click(`#view .v1256-fc:has(.v1256-fc-c b:text-is("${sub}"))`); await page.waitForTimeout(250); };
+  const sfToggle = async (page, bk, sub) => { await page.evaluate((b) => v1256TplGo(b, ''), bk); await page.waitForTimeout(150); await page.click(`#view .v1256-fc:has(.v1256-fc-c b :text-is("${sub}")), #view .v1256-fc:has(.v1256-fc-c b:text-is("${sub}"))`); await page.waitForTimeout(250); };
   const rowMenu = async (page, name, item) => {
     const ok = await page.evaluate((n) => { state.tplLoc = null; state.tplQ = ''; render(); const r = [...document.querySelectorAll('#view .lrow')].find((x) => x.querySelector('strong') && x.querySelector('strong').textContent.trim() === n);
       if (!r) return [...document.querySelectorAll('#view .lrow strong')].map((x) => x.textContent.trim()).join(' | '); r.scrollIntoView({ block: 'center' }); r.querySelector('.rm-dot').click(); return true; }, name);
@@ -62,9 +62,13 @@ const NOW = new Date(2026, 10, 11, 9, 0, 0);
     if (!k) throw new Error('no draggable row ' + name); return page.locator(`#view .lrow[data-trow="${k.replace(/"/g, '\\"')}"]`); };
   // a drag the way the browser sends it (dragstart, dragover, drop, dragend), for targets far down the page:
   // a real mouse drag that has to scroll on the way loses the drop in headless Chromium (the short one below is real)
-  const dnd = (page, srcSel, dstSel) => page.evaluate(([a, b]) => { const s = document.querySelector(a), d = document.querySelector(b); if (!s || !d) return false; const dt = new DataTransfer();
-    s.dispatchEvent(new DragEvent('dragstart', { bubbles: true, dataTransfer: dt })); d.dispatchEvent(new DragEvent('dragover', { bubbles: true, cancelable: true, dataTransfer: dt }));
-    d.dispatchEvent(new DragEvent('drop', { bubbles: true, cancelable: true, dataTransfer: dt })); if (s.isConnected) s.dispatchEvent(new DragEvent('dragend', { bubbles: true, dataTransfer: dt })); return true; }, [srcSel, dstSel]);
+  // v12.60: rows drag by pointer (a mouse, a finger or a pen), not the browser's own drag; this sends what a pointer sends:
+  // down on the row, a move past the 7px start, the drop target brought on screen, a move over it, and up there
+  const dnd = (page, srcSel, dstSel) => page.evaluate(([a, b]) => { const s = document.querySelector(a), d = document.querySelector(b); if (!s || !d) return false;
+    const at = (n) => { const r = n.getBoundingClientRect(); return { x: r.left + Math.min(r.width / 2, 40), y: r.top + r.height / 2 }; };
+    const ev = (n, type, p) => n.dispatchEvent(new PointerEvent(type, { bubbles: true, cancelable: true, pointerId: 7, isPrimary: true, button: 0, buttons: type === 'pointerup' ? 0 : 1, clientX: p.x, clientY: p.y }));
+    s.scrollIntoView({ block: 'center' }); const p0 = at(s); ev(s, 'pointerdown', p0); ev(s, 'pointermove', { x: p0.x + 12, y: p0.y + 12 });
+    d.scrollIntoView({ block: 'center' }); const p1 = at(d); ev(d, 'pointermove', p1); ev(d, 'pointermove', { x: p1.x + 1, y: p1.y }); ev(d, 'pointerup', p1); return true; }, [srcSel, dstSel]);
   const rowKey = (page, name) => page.evaluate((n) => { const r = [...document.querySelectorAll('#view .lrow[data-trow]')].find((x) => x.querySelector('strong').textContent.trim() === n); return r ? r.getAttribute('data-trow') : null; }, name);
   const md = (page) => page.evaluate(() => ({ t: el('mdTitle').textContent.trim(), b: el('mdBody').innerText, open: el('modal').classList.contains('on') }));
   const lastToast = (page) => page.evaluate(() => (window.__toasts || []).slice(-1)[0] || '');
@@ -123,8 +127,9 @@ const NOW = new Date(2026, 10, 11, 9, 0, 0);
   check('edit mode: every row can be dragged, its ⠿ handle beside the badge (the badge stays)', ed.n === ed.all && ed.n > 10 && /v1247-h/.test(ed.order[0]) && /v1247-b/.test(ed.order[1]), JSON.stringify(ed));
   A = await card(page, 'Agency');
   check('edit mode shows every tab of the binder, empty ones too, to drop into', A.sf.length === (await page.evaluate(() => subsOf('Agency').length)), A.sf.length + '');
-  page.once('dialog', (d) => d.accept('Intake forms'));
-  await page.click('#view .v1256-fadd'); await page.waitForTimeout(350);
+  // v12.60: ＋ Add a folder makes it and puts its name in a box to type over (no prompt)
+  await page.click('#view .v1256-fadd'); await page.waitForTimeout(250);
+  await page.locator('.rn-inp').fill('Intake forms'); await page.locator('.rn-inp').press('Enter'); await page.waitForTimeout(350);
   A = await card(page, 'Agency');
   const sb = row('subbinders');
   check('+ Subfolder adds a tab to the binder (the same tabs Documents uses), open and empty', A.sf.some((s) => s.n === 'Intake forms' && s.open && s.c === 0) && sb && sb.map && (sb.map.Agency || []).includes('Intake forms') && await page.evaluate(() => subsOf('Agency').includes('Intake forms')), JSON.stringify(A.sf.find((s) => s.n === 'Intake forms')));

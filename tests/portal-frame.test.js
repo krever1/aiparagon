@@ -70,7 +70,7 @@ function check(label, ok, detail) {
     await page.click('.app.on>.sidebar .nav-item[onclick*="\'templates\'"]'); await page.waitForTimeout(250);
     check('menu: a real click opens the page and marks it', await page.evaluate(() => state.view === 'templates' && /templates/.test(document.querySelector('#nav .nav-item.active').getAttribute('onclick'))));
     const prog = await page.evaluate(() => ({ other: !!document.querySelector('#sideProg .sprog'), home: (go('home'), !!document.querySelector('#sideProg .sprog')) }));
-    check('This week: in the sidebar on other pages, not on home (home shows it in its own card)', prog.other && !prog.home, JSON.stringify(prog));
+    check('v12.60: This week is no longer in the sidebar on any page (Home has it, picked under the gear)', !prog.other && !prog.home, JSON.stringify(prog));
     const who = await css(page, '.app.on>.sidebar .side-user', ['backgroundColor', 'borderRadius']);
     const av = await css(page, '.app.on>.sidebar .side-user .av', ['backgroundColor', 'color', 'width', 'borderRadius']);
     check('you: on a soft grey card, with your initials on a round deep green badge', who.backgroundColor === 'rgb(244, 243, 238)' && who.borderRadius === '12px' && av.backgroundColor === 'rgb(28, 66, 54)' && av.color === 'rgb(255, 255, 255)' && px(av.width, 38), JSON.stringify([who, av]));
