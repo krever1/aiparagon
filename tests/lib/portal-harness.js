@@ -27,6 +27,18 @@ function pdfjsBuild() {
   return build;
 }
 
+// JSZip, the version the portal loads from cdnjs for Download files (v12.60), kept in tests/.cache (fetched from npm once)
+function jszipBuild() {
+  const dir = path.join(__dirname, '..', '.cache', 'jszip-3.10.1');
+  const f = path.join(dir, 'package', 'dist', 'jszip.min.js');
+  if (!fs.existsSync(f)) {
+    fs.mkdirSync(dir, { recursive: true });
+    execFileSync('npm', ['pack', 'jszip@3.10.1'], { cwd: dir, stdio: 'ignore' });
+    execFileSync('tar', ['xzf', 'jszip-3.10.1.tgz'], { cwd: dir });
+  }
+  return f;
+}
+
 // the in-browser word reader (tesseract.js, its engine, and the English and Spanish data), the versions the
 // portal loads from jsDelivr, kept in tests/.cache the same way
 const OCR_PKGS = { 'tesseract.js@5.1.1': 'tesseract.js@5.1.1', 'tesseract.js-core@5.1.1': 'tesseract.js-core@5.1.1', '@tesseract.js-data/eng@1.0.0': '@tesseract.js-data/eng@1.0.0', '@tesseract.js-data/spa@1.0.0': '@tesseract.js-data/spa@1.0.0', '@tesseract.js-data/rus@1.0.0': '@tesseract.js-data/rus@1.0.0', '@tesseract.js-data/tgl@1.0.0': '@tesseract.js-data/tgl@1.0.0', '@tesseract.js-data/chi_sim@1.0.0': '@tesseract.js-data/chi_sim@1.0.0', '@tesseract.js-data/kor@1.0.0': '@tesseract.js-data/kor@1.0.0' };
@@ -71,6 +83,7 @@ async function newPage(env, opts) {
     const req = route.request();
     const u = req.url();
     if (u.startsWith(env.BASE) || u.startsWith('data:') || u.startsWith('blob:')) return route.continue();
+    if (/jszip\/3\.10\.1\/jszip\.min\.js$/.test(u)) return route.fulfill({ status: 200, contentType: 'application/javascript', body: fs.readFileSync(jszipBuild()) });   // v12.60: Download files
     const m = u.match(/pdf\.js\/3\.11\.174\/(pdf(?:\.worker)?\.min\.js)$/);
     if (m) return route.fulfill({ status: 200, contentType: 'application/javascript', body: fs.readFileSync(path.join(build, m[1])) });
     // opts.noOcr: the word reader cannot be fetched (offline, or blocked)
