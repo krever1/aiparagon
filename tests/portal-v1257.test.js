@@ -115,8 +115,8 @@ function check(label, ok, detail) {
     const ok = await has(page); const { m } = ok ? await seed(page) : { m: [] };
     await page.evaluate(() => { closeAll(); go('templates'); v1256DocGo('Medical'); }); await page.waitForTimeout(300);
     const b = await page.evaluate(() => ({ tabs: document.querySelectorAll('#view .v1256-fc[data-dtab]').length, cap: ((document.querySelector('#view .v1256-folders .v1257-sh') || {}).innerText || ''), hint: ((document.querySelector('#view .v1257-hint') || {}).textContent || ''), rows: document.querySelectorAll('#view .v1257-dr[draggable="true"]').length, edit: !!state.docEdit }));
-    check('a binder’s page: its tabs (“Click a tab to open it.”), and its documents in one table, each draggable without edit mode', b.tabs === m.length + 1 && /Click a tab to open it/.test(b.cap) && b.rows === 3 && !b.edit, JSON.stringify(b));
-    check('...with Erica’s line: drag onto a tab, a binder or the path at the top; Move to… does the same', /Drag documents onto a tab, a binder or the path at the top to move them\. Use Move to… to do the same without dragging/.test(b.hint), b.hint);
+    check('a binder’s page: its tabs (“Click a tab to open it.”), and its documents in one table, each draggable without edit mode', b.tabs === m.length + 1 && /Click a folder to open it/.test(b.cap) && b.rows === 3 && !b.edit, JSON.stringify(b));
+    check('...with Erica’s line: drag onto a tab, a binder or the path at the top; Move to… does the same', /Drag documents onto a folder, a binder or the path at the top to move them\. Use Move to… to do the same without dragging/.test(b.hint), b.hint);
     if (ok) await drag(page, row(page, 'qa-lab-nov.pdf'), page.locator(`#view .v1256-fc[data-dtab="Medical::${m[3]}"]`));
     check('drag a document onto a tab card: it moves under that tab', ((await find(page, 'qa-lab-nov.pdf')) || {}).sb === m[3], JSON.stringify(await find(page, 'qa-lab-nov.pdf')));
     check('...and keeps its place in the binder', (await page.evaluate(() => COMPLETED.Medical[0].n)) === 'qa-lab-nov.pdf');
@@ -154,7 +154,7 @@ function check(label, ok, detail) {
     const t0 = await page.evaluate(() => ({ edit: !!state.docEdit, drag: document.querySelectorAll('#view .v1256-tr[draggable="true"]').length, rows: document.querySelectorAll('#view .v1256-tr').length,
       sort: !!document.querySelector('#view .v1257-sort select'), ur: document.querySelectorAll('#view .v1257-urb').length, hint: ((document.querySelector('#view .v1257-hint') || {}).textContent || '') }));
     check('Templates: every row can be dragged without turning on editing', !t0.edit && t0.drag === t0.rows && t0.rows > 50, JSON.stringify(t0));
-    check('...with Sort, Undo, Redo and the drag line', t0.sort && t0.ur === 2 && /Drag templates onto a binder, a subfolder or the path at the top/.test(t0.hint), JSON.stringify(t0));
+    check('...with Sort, Undo, Redo and the drag line', t0.sort && t0.ur === 2 && /Drag templates onto a binder, a folder or the path at the top/.test(t0.hint), JSON.stringify(t0));
     const k = await page.evaluate(() => { const t = TEMPLATES5.find((x) => !hid('template', x.id) && normBinder(x.dest || 'Agency').b === 'Agency'); return t && 't:' + t.id; });
     await drag(page, page.locator(`#view .v1256-tr[data-k="${k}"]`), page.locator('#view .v1256-bc[data-tbk="Medical"]'));
     const p1 = await page.evaluate((k) => tplRowPlace(k), k);

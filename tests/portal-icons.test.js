@@ -168,7 +168,8 @@ const A3 = { id: 'a3333333333333333', email: 'dana@school.test', tok: 'tokC' };
   let P = await paneRows(page);
   const pD = P.find((r) => r.title === 'Cleaning'), pN = P.find((r) => r.title === 'Coffee with the team'), pM = P.find((r) => r.title === 'Team huddle'), pG = P.find((r) => r.k === 'google');
   check('day plan: the category’s icon on the timeline instead of the dot', pD && pD.ic && !pD.dot && pN && pN.ic, JSON.stringify(P));
-  check('day plan: the category on top (in its colour), then Appointment under it, then the title', pD && pD.cat === 'Dental' && pD.catCol === rgb('#3E7BC4') && pD.kinds.join() === 'Appointment' && pD.order === true, JSON.stringify(pD));
+  const dentalInk = await page.evaluate(() => typeof calTextOn === 'function' ? calTextOn('#3E7BC4') : '#3E7BC4');   // v12.59: deepened just enough to read at 4.5:1
+  check('day plan: the category on top (in its colour), then Appointment under it, then the title', pD && pD.cat === 'Dental' && pD.catCol === rgb(dentalInk) && pD.kinds.join() === 'Appointment' && pD.order === true, JSON.stringify(pD));
   check('day plan: a category the team made reads the same way', pN && pN.cat === 'New!' && pN.kinds.join() === 'Appointment', JSON.stringify(pN));
   check('day plan: a meeting whose category is Meeting says Meeting once', pM && pM.cat === 'Meeting' && pM.kinds.length === 0, JSON.stringify(pM));
   check('day plan: a Google event keeps its dot and its tags', pG && pG.dot && !pG.ic && pG.kinds.join() === 'Google', JSON.stringify(pG));

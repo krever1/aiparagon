@@ -179,24 +179,26 @@ const STF = { email: 'kai@birch.test', pw: 'kai-pass-123', name: 'Kai Moreno' };
   b = await btns(page);
   check('the drill log’s button reads “＋ Record a fire drill”', b.real.some((x) => x.k === 'safety:drills' && x.t === '＋ Record a fire drill'), JSON.stringify(b));
   // New log or inspection: Button text
+  // v12.60: New log or inspection is the form builder (#v1260B)
   await page.evaluate(() => openInspTemplateForm()); await settle(page, 400);
-  await page.fill('#itName', 'Van walkaround');
-  await page.locator('#itQs input').first().fill('Tires look right');
-  await page.fill('#itBtn', 'Begin walkaround');
-  await page.locator('#formFull button:has-text("Create form")').click(); await settle(page, 500);
+  await page.fill('#v1260B .v1260-ft', 'Van walkaround');
+  await page.locator('#v1260Qs .v1260-qt').first().fill('Tires look right');
+  await page.fill('#v1260Btn', 'Begin walkaround');
+  await page.locator('#v1260B .v1260-bact button:has-text("Create")').click(); await settle(page, 500);
   const vanId = await page.evaluate(() => (INSP_TEMPLATES.find((t) => t.name === 'Van walkaround') || {}).id);
   check('New log or inspection takes Button text, saved for the team', !!vanId && bl()['insp:' + vanId] === 'Begin walkaround', JSON.stringify({ vanId, m: bl() }));
   await page.evaluate((id) => { state.openInsp = id; render(); }, vanId); await settle(page, 300);
   b = await btns(page);
   check('…and the form’s Start button reads it', b.real.some((x) => x.k === 'insp:' + vanId && x.t === 'Begin walkaround'), JSON.stringify(b));
   await page.evaluate((id) => openInspTemplateForm(id), vanId); await settle(page, 300);
-  check('editing the form shows its Button text', (await page.inputValue('#itBtn')) === 'Begin walkaround');
-  await page.fill('#itBtn', ''); await page.locator('#formFull button:has-text("Save changes")').click(); await settle(page, 400);
+  check('editing the form shows its Button text', (await page.inputValue('#v1260Btn')) === 'Begin walkaround');
+  await page.fill('#v1260Btn', ''); await page.locator('#v1260B .v1260-bact button:has-text("Save")').click(); await settle(page, 400);
   check('…and clearing it gives back Start inspection', !bl()['insp:' + vanId] && (await btns(page)).real.some((x) => x.k === 'insp:' + vanId && x.t === 'Start inspection'), JSON.stringify(bl()));
   // Settings > Create a log: Button text
   await page.evaluate(() => newLogType()); await settle(page, 300);
-  await page.fill('#nlName', 'Fridge temps'); await page.fill('#nlQs', 'Fridge at 41°F or below'); await page.fill('#nlWk', '7'); await page.fill('#nlBtn', 'Check the fridge');
-  await page.locator('#modal button:has-text("Create log")').click(); await settle(page, 400);
+  await page.fill('#v1260B .v1260-ft', 'Fridge temps'); await page.locator('#v1260Qs .v1260-qt').first().fill('Fridge at 41°F or below');
+  await page.fill('#v1260B input[aria-label="How many times"]', '7'); await page.fill('#v1260Btn', 'Check the fridge');
+  await page.locator('#v1260B .v1260-bact button:has-text("Create")').click(); await settle(page, 400);
   const frId = await page.evaluate(() => (INSP_TEMPLATES.find((t) => t.name === 'Fridge temps') || {}).id);
   b = await btns(page);
   check('Create a log takes Button text: the weekly log’s Run now button reads it', !!frId && bl()['insp:' + frId] === 'Check the fridge' && b.real.some((x) => x.k === 'insp:' + frId && x.t === 'Check the fridge'), JSON.stringify(b.real));

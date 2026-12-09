@@ -142,15 +142,15 @@ function check(label, ok, detail) {
     const { ctx, page } = await demo();
     await page.evaluate(() => { closeAll(); go('templates'); }); await page.waitForTimeout(300);
     const sh = (await shelf(page)).filter((x) => x.b);   // v12.57: client and staff binders are cards too
-    check('Documents: the team binders sit on the same shelf, each saying its files and tabs', sh.length === 3 && sh.map((x) => x.b).join('|') === 'Agency|Medical|Daily' && sh.every((x) => /^\d+ files? · \d+ tabs?$/.test(x.meta)), JSON.stringify(sh));
+    check('Documents: the team binders sit on the same shelf, each saying its files and folders (v12.60: tabs are folders)', sh.length === 3 && sh.map((x) => x.b).join('|') === 'Agency|Medical|Daily' && sh.every((x) => /^\d+ files? · \d+ folders?$/.test(x.meta)), JSON.stringify(sh));
     check('...then Recent documents, Client binders and Staff binders (v12.57, Erica’s v1.5 order)', await page.evaluate(() => { const t = el('view').innerText, i = (w) => t.indexOf(w); return i('Agency binders') > -1 && i('Agency binders') < i('Recent documents') && i('Recent documents') < i('Client binders') && i('Client binders') < i('Staff binders'); }));
     if (await has(page)) await page.evaluate(() => { (COMPLETED.Medical = COMPLETED.Medical || []).unshift({ n: 'qa-dental-visit.pdf', sub: 'Uploaded by QA', sb: 'Dental', at: T }); render(); });
     await page.click('#view [data-binder-row="Medical"] .v1256-open').catch(() => {}); await page.waitForTimeout(300);
     const bp = await page.evaluate(() => ({ h1: document.querySelector('#view h1').textContent.trim(), crumb: ((document.querySelector('#view .v1256-crumb') || {}).innerText || '').replace(/\s+/g, ' '),
-      tabs: [...document.querySelectorAll('#view .v1256-fc:not(.v1256-fadd) .v1256-fc-c b')].map((b) => b.textContent.trim()), want: subsOf('Medical'),
+      tabs: [...document.querySelectorAll('#view .v1256-fc:not(.v1256-fadd) .v1256-fc-c b')].map((b) => b.textContent.trim()), want: topFolders('Medical'),
       tag: (document.querySelector('#view .v1256-fc .v1256-tag') || {}).textContent, doc: ([...document.querySelectorAll('#view .comp-line')].find((r) => /qa-dental-visit/.test(r.innerText)) || {}).innerText || '',
       sec: [...document.querySelectorAll('#view .card-h h2')].map((h) => h.textContent), add: !!document.querySelector('#view .page-h .btn.navy'), gear: !!el('layGear') }));
-    check('a binder opens on its own page: All binders › the binder, its name, its tabs as folder cards (Tab)', bp.h1 === 'Medical binder' && bp.crumb === 'All binders › Medical binder' && bp.tabs.join('|') === bp.want.join('|') && bp.tag === 'Tab', JSON.stringify(bp).slice(0, 300));
+    check('a binder opens on its own page: All binders › the binder, its name, its folders as folder cards (Folder)', bp.h1 === 'Medical binder' && bp.crumb === 'All binders › Medical binder' && bp.tabs.join('|') === bp.want.join('|') && bp.tag === 'Folder', JSON.stringify(bp).slice(0, 900));
     check('...then every document in it, each saying its tab', /Dental · Uploaded by QA/.test(bp.doc.replace(/\s+/g, ' ')), bp.doc);
     check('...its resources and the forms that file there, with Add a document and the gear in its header', bp.sec.includes('Documents in this binder') && bp.sec.includes('Resources and guidelines') && bp.sec.includes('Forms that file here') && bp.add && bp.gear, JSON.stringify(bp.sec));
     await page.click('#view .v1256-fc:has-text("Dental")'); await page.waitForTimeout(300);

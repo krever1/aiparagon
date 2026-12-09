@@ -83,13 +83,11 @@ const NOON = new Date(2026, 9, 22, 10, 0, 0);                         // Thu Oct
     check('the arrows in the plan step a day at a time', nx === new Date(new Date(other.d + 'T12:00:00').getTime() + 864e5).toISOString().slice(0, 10), nx);
     await page.evaluate(() => cxToday('calendar')); await page.waitForTimeout(150);
     // the legend
+    // v12.60: the Calendar page has no kind buttons; it shows every kind (the chips pick calendars). Accountability keeps them.
     let L = await legend(page);
-    check('the legend counts appointments, events, meetings, shifts and reminders; accountability is off here', L.Appointments && +L.Appointments.n > 0 && L.Shifts && +L.Shifts.n > 0 && L.Reminders && L.Accountability && !L.Accountability.on, JSON.stringify(L));
-    await page.click('#view .cx-lg:has-text("Shifts")'); await page.waitForTimeout(200);
-    P = await pane(page); L = await legend(page);
-    check('turning Shifts off takes them off the plan and the legend says off', !P.rows.some((r) => r.k === 'shift') && !L.Shifts.on && L.Shifts.n === 'off', JSON.stringify(L.Shifts));
-    check('...and it is kept for this person', await page.evaluate(() => ((USER_SET[userKey()].cxoff || {}).calendar || []).includes('shift')));
-    await page.click('#view .cx-lg:has-text("Shifts")'); await page.waitForTimeout(150);
+    check('v12.60: no kind buttons on the Calendar page', Object.keys(L).length === 0, JSON.stringify(L));
+    P = await pane(page);
+    check('v12.60: ...and every kind shows on it, even one hidden there before', await page.evaluate(() => { const k = userKey(); USER_SET[k] = USER_SET[k] || {}; const u = USER_SET[k]; const was = u.cxoff; u.cxoff = { calendar: ['shift', 'rem'] }; render(); const ks = new Set(cxDayItems('calendar', T).map((i) => i.k)); u.cxoff = was; render(); return ks.has('shift') && ks.has('rem') && ks.has('appt'); }) && P.rows.some((r) => r.k === 'shift'));
 
     // add an event for the whole team
     await openMenu(page); await page.click('#cxMenu .cx-mi[data-k="event"]'); await page.waitForTimeout(250);
@@ -166,7 +164,7 @@ const NOON = new Date(2026, 9, 22, 10, 0, 0);                         // Thu Oct
     // a family never sees whole-team items
     await page.evaluate(() => signIn('family')); await page.waitForTimeout(200); await page.evaluate(() => go('calendar')); await page.waitForTimeout(250);
     const fam = await page.evaluate(() => ({ h1: document.querySelector('#view h1').textContent, add: !!document.querySelector('#view .cx-add-b'), leg: [...document.querySelectorAll('#view .cx-lg')].map((b) => b.textContent.replace(b.querySelector('b').textContent, '').replace(/\s+/g, ' ').trim()), team: cxDayItems('calendar', T).some((i) => /Bowling night|Weekly team huddle/.test(i.title)), shifts: cxDayItems('calendar', T).some((i) => i.k === 'shift' || i.k === 'rem') }));
-    check('family: Appointments, no Add item, only appointments, events and meetings', fam.h1 === 'Appointments' && !fam.add && fam.leg.join('|') === 'Appointments|Events|Meetings', JSON.stringify(fam));
+    check('family: Appointments, no Add item, no kind buttons', fam.h1 === 'Appointments' && !fam.add && fam.leg.length === 0, JSON.stringify(fam));
     check('family: no whole-team events or meetings, no shifts or reminders', !fam.team && !fam.shifts, JSON.stringify(fam));
     await ctx.close();
   }
@@ -189,6 +187,14 @@ const NOON = new Date(2026, 9, 22, 10, 0, 0);                         // Thu Oct
     await page.keyboard.press('Escape');
     const L = await legend(page);
     check('Accountability: where people were, appointments and events on; shifts, meetings and reminders off', L.Accountability.on && L.Appointments.on && L.Events.on && !L.Shifts.on && !L.Meetings.on && !L.Reminders.on, JSON.stringify(L));
+    check('v12.60: each kind button keeps its count, a hidden one too', +L.Appointments.n > 0 && +L.Shifts.n > 0 && /^\d+$/.test(L.Reminders.n), JSON.stringify(L));
+    await page.click('#view .cx-lg:has-text("Shifts")'); await page.waitForTimeout(200);
+    let L2 = await legend(page);
+    check('turning Shifts on puts them on the plan; the button is picked', L2.Shifts.on && (await pane(page)).rows.some((r) => r.k === 'shift'), JSON.stringify(L2.Shifts));
+    check('...and it is kept for this person', await page.evaluate(() => !((USER_SET[userKey()].cxoff || {}).acct || []).includes('shift')));
+    await page.click('#view .cx-lg:has-text("Shifts")'); await page.waitForTimeout(200);
+    L2 = await legend(page);
+    check('turning it off again greys it out, with its count, no line through it', !L2.Shifts.on && L2.Shifts.n === L.Shifts.n && await page.evaluate(() => { const b = [...document.querySelectorAll('#view .cx-lg')].find((x) => /Shifts/.test(x.textContent)); return getComputedStyle(b).textDecorationLine === 'none' && getComputedStyle(b.querySelector('span')).textDecorationLine === 'none'; }), JSON.stringify(L2.Shifts));
     let P = await pane(page);
     const miss0 = +((P.text.match(/No entry yet for (\d+)/) || [])[1] || 0);
     check('the plan says who has no entry for the day', miss0 > 0, P.text.slice(-200));
