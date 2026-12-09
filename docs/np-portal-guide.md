@@ -48,11 +48,11 @@ On a phone the sidebar is behind the menu button (☰) at the top left.
 
 ### How people get in
 
-**A new team signs up.** On the sign-in page, "Get your team started" (top right) opens **Set up a new team**. The director enters Team name, Your name, Your role, Work email and a password (at least 8 characters) and clicks **Create team account**. If asked to confirm their email first, they confirm it and sign in to finish. Then come the setup questions and the pilot agreement. A new team starts in Development, with no sample records.
+**A new team signs up.** On the sign-in page, "Get your team started" (top right) opens **Set up a new team**. The director enters Team name, Your name, Your role, Work email and a password (at least 8 characters) and clicks **Create team account**. If asked to confirm their email first, they confirm it and sign in to finish. Then come the setup questions and the pilot agreement. A new team starts in Development, with no sample records. Instead of a password the director can fill in the three boxes and click **Continue with Google**, which signs them in with that Google account.
 
-**Staff and other directors join from an invite.** The emailed link opens a page titled "Join <team name>" with their email filled in. They choose a password (or type their existing one) and click **Join <team name>**. They land with the role the invite gave them. A link works once, only for the email it was sent to, and expires after 14 days.
+**Staff and other directors join from an invite.** The emailed link opens a page titled "Join <team name>" with their email filled in. They choose a password (or type their existing one) and click **Join <team name>**. They land with the role the invite gave them. A link works once, only for the email it was sent to, and expires after 14 days. They can also click **Continue with Google**, but only with the Google account for the address the invite was sent to; another account is turned away with the right address named.
 
-**Everyone else signs in** with Work email and Password, then **Sign in**. "Remember my email on this device" is ticked by default; untick it on a shared computer. "Forgot password?" is next to the Password label.
+**Everyone else signs in** with Work email and Password, then **Sign in**. "Remember my email on this device" is ticked by default; untick it on a shared computer. "Forgot password?" is next to the Password label. **Continue with Google** (under Sign in) signs in with a Google account instead: someone who already has a login with that email lands in their own team, the same login. A Google account with no portal login is told to start a team or open their invite link.
 
 The first time each person signs in they must accept the **Pilot Dashboard Agreement**. The director who set up the team signs for the team; people invited later accept it as users. The dashboard does not open until it is accepted.
 
@@ -437,7 +437,7 @@ The gear on Home opens it (staff and families have it too; attention icons are f
 3. Answer the setup questions > Open my workspace. The first is "What's your role?" (Program leadership, Care provider, Family member or guardian, Just looking around). Program leadership then gives the organization name and kind of program, how many people it supports, what to organize first, and how it tracks things today.
 4. Pilot Dashboard Agreement: legal entity name, license number(s), your name and title, tick > Continue.
 
-**2. Join from an invite.** Open the emailed link > choose a password (or enter your existing one) > "Join <team name>" > accept the pilot agreement. "Already used" means sign in instead; "not valid" means ask the director for a new link.
+**2. Join from an invite.** Open the emailed link > choose a password (or enter your existing one) > "Join <team name>" > accept the pilot agreement. Or Continue with Google, with the Google account of the invited address. "Already used" means sign in instead; "not valid" means ask the director for a new link.
 
 **3. Reset a forgotten password.** Sign-in page > Forgot password? > email > Send reset link. The link works once, for an hour.
 

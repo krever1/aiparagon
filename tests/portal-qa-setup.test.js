@@ -321,7 +321,7 @@ const STOP = +(process.env.QA_STOP || 99);                        // development
     await btn(page, '#view', 'Done editing').click(); await settle(page, 400);
     const nm = await page.evaluate(() => ({ nav: [...document.querySelectorAll('#nav .nav-item')].map((b) => [...b.childNodes].filter((x) => x.nodeType === 3).map((x) => x.textContent).join('').trim()), docs: el('view').innerText }));
     check('Names: the menu and the binder show the team\'s words (sidebar, Documents)', nm.nav.includes('People we support') && /Alta binder/.test(nm.docs), nm.nav.join('|'));
-    // houses (how-to 12; v12.58: Calendar settings › Houses) and appointment types (the Calendar page's gear)
+    // houses (how-to 12; v12.59: Calendar settings › Houses) and appointment types (the Calendar page's gear)
     await go(page, 'calendar');
     await page.evaluate(() => closeAll()); await settle(page, 200); await page.locator('#view button.gear').first().click(); await settle(page, 300);
     await page.locator('#modal .seg button:has-text("Houses")').click(); await settle(page, 200);
@@ -551,7 +551,7 @@ const STOP = +(process.env.QA_STOP || 99);                        // development
     check('Lists > Manage task categories > Rename ("Renaming updates existing tasks"): the task in Meds is in Medication after a reload', tc.task === 'Medication', JSON.stringify({ inPage: tc.task, saved: row.category, cats: tc.cats }));
   }
   {
-    // renaming a house moves everyone in it (v12.58: Calendar settings > Houses > the house)
+    // renaming a house moves everyone in it (v12.59: Calendar settings > Houses > the house)
     const page = D.page;
     await go(page, 'calendar');
     await page.evaluate(() => closeAll()); await page.locator('#view button.gear').first().click(); await settle(page, 300);
@@ -583,7 +583,7 @@ const STOP = +(process.env.QA_STOP || 99);                        // development
     await go(sp, 'calendar');
     await sp.locator('#view .page-hd button.gear').first().click(); await settle(sp, 300);
     const stabs = await sp.evaluate(() => [...document.querySelectorAll('#modal .set-tab, #modal .v1246-seg button')].map((b) => b.textContent.trim()));
-    check('staff: the Calendar gear opens Calendar settings with Calendars and (v12.58) Colors and text only', (await modal(sp)) === 'Calendar settings' && stabs.join('|') === 'Calendars|Colors and text', stabs.join('|'));
+    check('staff: the Calendar gear opens Calendar settings with Calendars and (v12.59) Colors and text only', (await modal(sp)) === 'Calendar settings' && stabs.join('|') === 'Calendars|Colors and text', stabs.join('|'));
     await sp.evaluate(() => closeAll());
     // pages limited to the director, opened directly
     const pages = { directory: 'Directory', changelog: 'Change log', team: 'Staff', trainhub: 'Training & onboarding', forms: 'Templates', templates: 'Documents', newclient: 'Add a client' };
