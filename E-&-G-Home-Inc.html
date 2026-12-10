@@ -7304,8 +7304,8 @@ function bootReveal(){ document.documentElement.classList.remove('np-boot'); }
 setTimeout(bootReveal,9000);
 /* v12.63: leaving the portal signs you out (Erica, Dec 10: Back from another website opened it signed in).
    The sign-in this browser keeps is used again only by a reload of the same tab, by the portal's own page
-   changes (npStay, read within a minute), or while another portal tab is open with the same account signed
-   in. Coming back any other way (Back, the address, a bookmark, a browser opened again) shows the sign-in
+   changes (npStay, read within a minute), by a tab the browser unloaded in the background and loads again
+   (a phone switching apps), or while another portal tab is open with the same account signed in. Coming back any other way (Back, the address, a bookmark, a browser opened again) shows the sign-in
    page with the email kept. A page the browser kept in memory when you left (its back-forward cache) is
    hidden as you leave and signed out when you come back, unless another tab is still signed in. */
 const NP_LIVE=(()=>{ try{ return typeof BroadcastChannel==='function'?new BroadcastChannel('np-live:'+NP_WS):null; }catch(e){ return null; } })();
@@ -7335,7 +7335,7 @@ async function npLeaveGate(){
   if(!sbOn()) return;
   let st=null; try{ st=JSON.parse(lsGet('np_auth')||'null'); }catch(e){}
   if(!st||!st.session) return;
-  if(stayed||npNavType()==='reload') return;
+  if(stayed||npNavType()==='reload'||document.wasDiscarded) return;   // wasDiscarded: the browser unloaded this tab in the background and is loading it again
   if(await npLiveTab(st.email,400)) return;
   st.session=null; if(lgNoRemember()) st.email='';
   lsSet('np_auth',JSON.stringify(st)); lsDel('np_resume'); NP_LEFT=true;

@@ -131,6 +131,19 @@ const program = () => [
     check('5c and is used once', left === null, String(left));
   }
 
+  // ---------------- 5d. a tab the browser unloaded in the background and loads again (a phone switching apps) ----------------
+  {
+    const page = A.page;
+    await signIn(page);
+    await page.addInitScript(() => {
+      try { if (sessionStorage.getItem('qa_discard') === '1') { sessionStorage.removeItem('qa_discard'); Object.defineProperty(Document.prototype, 'wasDiscarded', { get: () => true, configurable: true }); } } catch (e) {}
+    });
+    await page.evaluate(() => sessionStorage.setItem('qa_discard', '1'));
+    await goPortal(page);
+    const s = await state(page);
+    check('5d a tab the browser had unloaded in the background comes back signed in', s.app && s.stored, JSON.stringify(s));
+  }
+
   // ---------------- 6. Remember my email unticked ----------------
   {
     const page = A.page;
