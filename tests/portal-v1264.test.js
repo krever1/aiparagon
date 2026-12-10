@@ -83,7 +83,7 @@ const A1 = { id: 'a1111111111111111', email: 'ezra@gmail.test' };
   const { ctx, page } = await signedIn();
 
   // ---------------- 1. before anything goes wrong ----------------
-  check('1a the version is v12.64', await page.evaluate(() => /^v12\.64\b/.test(APP_VERSION)));
+  check('1a the version is v12.64 or later', await page.evaluate(() => /^v12\.(6[4-9]|[7-9]\d)(\.\d+)? beta$/.test(APP_VERSION)));
   const btn = await page.evaluate(() => { const b = [...document.querySelectorAll('#view .page-acts button')].find((x) => /Connect Google Calendar/.test(x.textContent)); return b ? b.title : null; });
   check('1b the Calendar page offers Connect Google Calendar, and its tip says to tick the box for Google Calendar', btn && /Tick the box for Google Calendar, then click Continue/.test(btn), String(btn));
   check('1c no note while nothing has gone wrong', (await note(page, 'cx')) === null);

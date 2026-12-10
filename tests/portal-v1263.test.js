@@ -58,7 +58,7 @@ const program = () => [
     const page = A.page;
     await signIn(page);                                            // a fresh browser: the portal reloads itself after the sign-in (npStay)
     let s = await state(page);
-    check('1a the version is v12.63', /^v12\.63\b/.test(s.version), s.version);
+    check('1a the version is v12.63 or later', /^v12\.(6[3-9]|[7-9]\d)(\.\d+)? beta$/.test(s.version), s.version);
     check('1b a first sign-in opens the dashboard (the portal’s own reload after it keeps the sign-in)', s.app && s.stored, JSON.stringify(s));
     await page.reload({ waitUntil: 'load' }); await booted(page); await page.waitForTimeout(600);
     s = await state(page);
