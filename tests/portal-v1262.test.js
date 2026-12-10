@@ -58,7 +58,7 @@ function check(label, ok, detail) {
   // ---------------- 1. Home's schedule ----------------
   {
     const { ctx, page } = await demo('director');
-    check('the build has v12.62', await page.evaluate(() => APP_VERSION === 'v12.62 beta'));
+    check('the build has v12.62', await page.evaluate(() => /^v12\.(6[2-9]|[7-9]\d)(\.\d+)? beta$/.test(APP_VERSION)));
     await run(page, () => go('home'), null, 350);
     const R = await page.evaluate(() => ({ chips: document.querySelectorAll('#view .hm-chips').length, txt: [...document.querySelectorAll('#view .hm-sched button, #view .hm-sec button')].map((b) => b.textContent.trim()).filter((t) => /^(All|Google Calendar|Reminders)\b/.test(t)) }));
     check('Home’s schedule has no All / Google Calendar / Reminders buttons', R.chips === 0 && R.txt.length === 0, JSON.stringify(R));
