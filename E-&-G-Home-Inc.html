@@ -4658,6 +4658,31 @@ async function gcalDisconnect(id){
   const kept=GCAL.kept; gcalClear();
   logAudit('Disconnected Google Calendar',''); render(); toast(kept?'Google Calendar disconnected on every device.':'Google Calendar disconnected.');
 }
+/* v12.65: Google hands a window's events over a page at a time, and deleted ones count toward each page, so read every
+   page (up to 8). A first answer that is not ok comes back unread, for the caller to say why. */
+async function gcalPages(url,manual,acct){
+  const r=await gcalApi(url,null,manual,acct);
+  if(!r||r===GCAL_NO||!r.ok) return {r,items:[]};
+  let d=await r.json().catch(()=>({}));
+  const items=(d.items||[]).slice();
+  for(let i=1;i<8&&d&&d.nextPageToken;i++){
+    let r2=null;
+    try{ r2=await gcalApi(url+'&pageToken='+encodeURIComponent(d.nextPageToken),null,false,acct); }catch(e){ r2=null; }
+    if(!r2||r2===GCAL_NO||!r2.ok) break;
+    d=await r2.json().catch(()=>({}));
+    items.push(...((d&&d.items)||[]));
+  }
+  return {r,items};
+}
+/* v12.65: what "no events" means: which calendars were read, and for which days */
+function gcalNoneText(tmin,tmax){
+  const day=d=>d.toLocaleDateString('en-US',{month:'short',day:'numeric'});
+  const n=GCAL.accts.length, mine=gcalMine().length;
+  const where=n>1?'the main calendars of your '+n+' Google accounts':'your main Google calendar'+(GCAL.email?' ('+GCAL.email+')':'');
+  return 'No events from '+day(tmin)+' to '+day(tmax)+' on '+where
+    +(mine?' or the '+(mine===1?'other calendar':mine+' other calendars')+' you added':'')
+    +'. If your events are on another Google calendar, add it: ＋ (Add calendar) > Add a Google calendar.';
+}
 async function gcalFetch(quiet){
   if(!GCAL.token&&!GCAL.kept) return;
   const kept=GCAL.kept, who=GCAL.owner;                               // v12.14: as things were when this started
@@ -4667,8 +4692,8 @@ async function gcalFetch(quiet){
     const tmin=new Date(); tmin.setDate(tmin.getDate()-7);
     const tmax=new Date(); tmax.setDate(tmax.getDate()+45);
     const url='https://www.googleapis.com/calendar/v3/calendars/primary/events?singleEvents=true&orderBy=startTime'
-      +'&timeMin='+encodeURIComponent(tmin.toISOString())+'&timeMax='+encodeURIComponent(tmax.toISOString())+'&maxResults=100&showDeleted=true';
-    const r=await gcalApi(url,null,!quiet);                           // v12.14: renews the token when it has run out (a click never waits)
+      +'&timeMin='+encodeURIComponent(tmin.toISOString())+'&timeMax='+encodeURIComponent(tmax.toISOString())+'&maxResults=250&showDeleted=true';
+    const P=await gcalPages(url,!quiet), r=P.r;                       // v12.14: renews the token when it has run out (a click never waits); v12.65: every page
     if(GCAL.owner!==who||!GCAL.connected||who!==gcalWho()){           // signed out, switched or disconnected meanwhile
       if(GCAL.owner&&GCAL.owner!==gcalWho()) gcalClear();
       GCAL.loading=false; render(); return; }
@@ -4676,8 +4701,8 @@ async function gcalFetch(quiet){
       GCAL.loading=false;
       if(kept){ render(); return; }                                   // the renewal already said what happened, or retries later
       GCAL.token=null; GCAL.connected=false; render(); return toast('Google session expired — connect again.'); }
-    const d=await r.json();
     if(!r.ok){
+      const d=await r.json().catch(()=>({}));
       const msg=(d.error&&d.error.message)||('Google returned '+r.status);
       console.warn('[np-demo] gcal fetch error',d);
       GCAL.loading=false; render();
@@ -4687,9 +4712,9 @@ async function gcalFetch(quiet){
     }
     const pad=n=>String(n).padStart(2,'0');
     const rec={moved:0,cxd:0};
-    gcalReconcile(d.items||[],rec);
+    gcalReconcile(P.items,rec);
     const mk=GCAL.main?gcalAcctKey(GCAL.main):undefined, mainId=GCAL.main;   // v12.44: which account these came from
-    GCAL.events=(d.items||[]).filter(ev=>ev.status!=='cancelled').map(ev=>{
+    GCAL.events=P.items.filter(ev=>ev&&ev.status!=='cancelled'&&ev.start).map(ev=>{
       const start=ev.start||{}, allday=!start.dateTime;
       let dt, tm;
       if(allday){ dt=start.date; tm=''; }
@@ -4714,7 +4739,7 @@ async function gcalFetch(quiet){
       ? GCAL.events.length+' Google Calendar event'+(GCAL.events.length>1?'s':'')+' loaded'
         +(mapped?` · ${mapped} matched to clients and anonymized`:'')
         +(dups?` · ${dups} portal duplicate${dups>1?'s':''} hidden`:'')+'.'
-      : 'Google Calendar connected — no events found in the next 45 days.');
+      : gcalNoneText(tmin,tmax));                                     // v12.65: which calendars and days were read
   }catch(e){ console.warn('[np-demo] gcal fetch failed',e); toast('Could not load Google Calendar events.'); }
   GCAL.loading=false; render();
 }
@@ -22577,7 +22602,7 @@ function saveTplAssign(tid){
    The director sets their own email + password — either on the welcome screen or later
    from Account settings. Real Supabase Auth when the project is configured;
    a clearly-labelled local credential otherwise so the pilot still works. */
-const APP_VERSION='v12.64 beta';                                     // v12.22: the one build label, on the sign-in screen and in the sidebar
+const APP_VERSION='v12.65 beta';                                     // v12.22: the one build label, on the sign-in screen and in the sidebar
 try{ const vs=document.getElementById('verStamp'); if(vs) vs.textContent=APP_VERSION; }catch(e){}
 let AUTH={ email:'', session:null, mode:'none' };   // mode: supabase | local | none
 /* ── v9.28: per-user layer ─────────────────────────────────────────────
@@ -26695,30 +26720,28 @@ async function gcalFetchMore(tmin,tmax,who,rec){
   /* v12.44: the person's other Google accounts: each one's main calendar, read with its own connection */
   await Promise.all(GCAL.accts.filter(A=>A.id&&A.id!==GCAL.main).map(async A=>{
     const url='https://www.googleapis.com/calendar/v3/calendars/primary/events?singleEvents=true&orderBy=startTime'+range+'&maxResults=250&showDeleted=true';
-    let r=null;
-    try{ r=await gcalApi(url,null,false,A.id); }catch(e){ r=null; }
+    let r=null, items=[];
+    try{ const P=await gcalPages(url,false,A.id); r=P.r; items=P.items; }catch(e){ r=null; }   // v12.65: every page
     if(!r||r===GCAL_NO||!r.ok){ A.err=r&&r.status===403?'denied':'offline'; return; }
     A.err='';
-    const d=await r.json().catch(()=>({}));
-    gcalReconcile(d.items||[],rec);                                  // a portal appointment sent there before it stopped being the main one
-    (d.items||[]).filter(ev=>ev&&ev.status!=='cancelled'&&ev.start).forEach(ev=>out.push(gcalEvOf(ev,'acct:'+A.id,gcalAcctKey(A.id),A.id)));
+    gcalReconcile(items,rec);                                        // a portal appointment sent there before it stopped being the main one
+    items.filter(ev=>ev&&ev.status!=='cancelled'&&ev.start).forEach(ev=>out.push(gcalEvOf(ev,'acct:'+A.id,gcalAcctKey(A.id),A.id)));
   }));
   /* calendars added by ID, each read with the account that owns it */
   const list=gcalMine(); let adopt=false;
   await Promise.all(list.map(async x=>{
     if(x.acct&&GCAL.accts.length&&!gcalAcct(x.acct)){ GCAL_MORE[x.id]='noacct'; return; }   // its account is no longer connected
     const url='https://www.googleapis.com/calendar/v3/calendars/'+encodeURIComponent(x.id)+'/events?singleEvents=true&orderBy=startTime'+range+'&maxResults=250';
-    let acct=gcalOwnerOf(x), r=null;
-    try{ r=await gcalApi(url,null,false,acct); }catch(e){ r=null; }
+    let acct=gcalOwnerOf(x), r=null, items=[];
+    try{ const P=await gcalPages(url,false,acct); r=P.r; items=P.items; }catch(e){ r=null; }   // v12.65: every page
     if(r&&r.status===403&&!x.acct&&GCAL.accts.length>1){              // added before v12.44: maybe it is another account's
       for(const A of GCAL.accts.filter(A=>A.id!==acct)){
-        let r2=null; try{ r2=await gcalApi(url,null,false,A.id); }catch(e){ r2=null; }
-        if(r2&&r2.ok){ r=r2; acct=A.id; x.acct=A.id; adopt=true; break; } }
+        let P2=null; try{ P2=await gcalPages(url,false,A.id); }catch(e){ P2=null; }
+        if(P2&&P2.r&&P2.r.ok){ r=P2.r; items=P2.items; acct=A.id; x.acct=A.id; adopt=true; break; } }
     }
     if(!r||r===GCAL_NO||!r.ok){ GCAL_MORE[x.id]=r&&r.status===404?'gone':r&&r.status===403?'denied':'offline'; return; }
-    const d=await r.json().catch(()=>({}));
     GCAL_MORE[x.id]='';
-    (d.items||[]).filter(ev=>ev&&ev.status!=='cancelled'&&ev.start).forEach(ev=>out.push(gcalEvOf(ev,x.id,gcalKey(x.id),acct)));
+    items.filter(ev=>ev&&ev.status!=='cancelled'&&ev.start).forEach(ev=>out.push(gcalEvOf(ev,x.id,gcalKey(x.id),acct)));
   }));
   if(adopt&&GCAL.owner===who) gcalMineSave(list);
   return GCAL.owner===who?out:[];
