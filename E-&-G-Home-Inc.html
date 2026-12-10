@@ -3936,6 +3936,18 @@ body.v1260-dragging,body.v1260-dragging *{cursor:grabbing!important;user-select:
 .hm-sched .v1264-gnote{margin:12px 22px 4px}
 @media (max-width:600px){.hm-sched .v1264-gnote{margin:12px 16px 4px}}
 @media (max-width:600px){.v1264-gnote{flex-wrap:wrap}.v1264-gnote>div{flex-basis:calc(100% - 40px)}.v1264-gnote .btn{margin-left:26px}}
+/* v12.66: choose your Google calendars, and Apple and Outlook links */
+.v1266-gcbar{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0 2px}
+.v1266-off{font-style:normal;font-weight:600;color:#866329}
+.v1266-h{margin:14px 0 4px;font-size:12px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:#6B7A74}
+.v1266-h:first-child{margin-top:0}
+.v1266-to{width:100%;max-width:100%}
+.v1266-how{margin:0 0 8px}
+.v1266-how summary{cursor:pointer;font-weight:600;color:#2A3B34}
+.v1266-how[open] summary{margin-bottom:2px}
+.v1266-inote{background:#EEF4F1;border-color:#CFE0D7;color:#24483A;margin-bottom:14px}
+.v1266-warn{margin:10px 0 0;padding:8px 10px;border-radius:8px;background:var(--warn-soft);color:#6E4F14;font-size:12.5px}
+@media (max-width:600px){.v1243-pk b,.v1243-pk em{white-space:normal}}
 </style>
 </head>
 <body>
@@ -4435,6 +4447,7 @@ let SYS_NOTIFS=[];
    Until that server piece is set up, and in the demo view, it works as before: this session only. */
 const GCAL={ token:null, events:[], connected:false, loading:false, email:'', exp:0, kept:false, ready:null, owner:'',
   accts:[], multi:false, max:1, main:'', scopeMiss:false };   // v12.64 scopeMiss: Google's last answer gave no calendar access   // v12.44: every Google account kept for this login ({id,email,token,exp}); token/exp/email are the main one's (where portal appointments go)
+var ICAL={ cals:[], events:[], who:'', loading:false, at:0, err:{}, ready:null };   // v12.66: the person's Apple, Outlook and other linked calendars (np-ical)
 const GCAL_SCOPE='https://www.googleapis.com/auth/calendar.events.owned';   // v12.38.3: events on calendars the person owns (the page only uses their primary one); Google's review asked for the narrowest scope
 /* v12.43: a person's other Google calendars. One they own is added by its ID, which GCAL_SCOPE already covers. A picker
    of every calendar in the account, shared ones too, needs two more permissions (the calendar list, and events on
@@ -4678,9 +4691,12 @@ async function gcalPages(url,manual,acct){
 function gcalNoneText(tmin,tmax){
   const day=d=>d.toLocaleDateString('en-US',{month:'short',day:'numeric'});
   const n=GCAL.accts.length, mine=gcalMine().length;
-  const where=n>1?'the main calendars of your '+n+' Google accounts':'your main Google calendar'+(GCAL.email?' ('+GCAL.email+')':'');
-  return 'No events from '+day(tmin)+' to '+day(tmax)+' on '+where
-    +(mine?' or the '+(mine===1?'other calendar':mine+' other calendars')+' you added':'')
+  const L=gcalAcctList(), on=L.filter(A=>!gcalMainOff(A.id));          // v12.66: a main calendar can be turned off
+  if(!on.length&&!mine) return 'Your main Google calendar is turned off and no other Google calendar is added, so nothing from Google shows. Choose your calendars: ＋ (Add calendar) > Choose your Google calendars.';
+  const where=on.length===L.length?(n>1?'the main calendars of your '+n+' Google accounts':'your main Google calendar'+(GCAL.email?' ('+GCAL.email+')':''))
+    :on.length?(on.length===1?'the main calendar of '+gacctName(on[0]):'the main calendars of '+on.length+' of your Google accounts'):'';
+  const added=mine?(mine===1?'other calendar':mine+' other calendars')+' you added':'';
+  return 'No events from '+day(tmin)+' to '+day(tmax)+' on '+(where?where+(added?' or the '+added:''):'the '+added)
     +'. If your events are on another Google calendar, add it: ＋ (Add calendar) > Add a Google calendar.';
 }
 async function gcalFetch(quiet){
@@ -4693,7 +4709,8 @@ async function gcalFetch(quiet){
     const tmax=new Date(); tmax.setDate(tmax.getDate()+45);
     const url='https://www.googleapis.com/calendar/v3/calendars/primary/events?singleEvents=true&orderBy=startTime'
       +'&timeMin='+encodeURIComponent(tmin.toISOString())+'&timeMax='+encodeURIComponent(tmax.toISOString())+'&maxResults=250&showDeleted=true';
-    const P=await gcalPages(url,!quiet), r=P.r;                       // v12.14: renews the token when it has run out (a click never waits); v12.65: every page
+    const mainOff=gcalMainOff(GCAL.main);                             // v12.66: turned off: read only to follow the portal's own appointments there
+    const P=(!mainOff||gcalSyncNeeded())?await gcalPages(url,!quiet):{r:{ok:true,status:200},items:[]}, r=P.r;   // v12.14: renews the token when it has run out (a click never waits); v12.65: every page
     if(GCAL.owner!==who||!GCAL.connected||who!==gcalWho()){           // signed out, switched or disconnected meanwhile
       if(GCAL.owner&&GCAL.owner!==gcalWho()) gcalClear();
       GCAL.loading=false; render(); return; }
@@ -4714,7 +4731,7 @@ async function gcalFetch(quiet){
     const rec={moved:0,cxd:0};
     gcalReconcile(P.items,rec);
     const mk=GCAL.main?gcalAcctKey(GCAL.main):undefined, mainId=GCAL.main;   // v12.44: which account these came from
-    GCAL.events=P.items.filter(ev=>ev&&ev.status!=='cancelled'&&ev.start).map(ev=>{
+    GCAL.events=(mainOff?[]:P.items).filter(ev=>ev&&ev.status!=='cancelled'&&ev.start).map(ev=>{
       const start=ev.start||{}, allday=!start.dateTime;
       let dt, tm;
       if(allday){ dt=start.date; tm=''; }
@@ -4740,6 +4757,7 @@ async function gcalFetch(quiet){
         +(mapped?` · ${mapped} matched to clients and anonymized`:'')
         +(dups?` · ${dups} portal duplicate${dups>1?'s':''} hidden`:'')+'.'
       : gcalNoneText(tmin,tmax));                                     // v12.65: which calendars and days were read
+    if(!quiet&&icalHas()) icalFetch(true);                            // v12.66: Refresh reads the linked calendars too
   }catch(e){ console.warn('[np-demo] gcal fetch failed',e); toast('Could not load Google Calendar events.'); }
   GCAL.loading=false; render();
 }
@@ -4779,12 +4797,12 @@ function gcalPush(a){ // portal appointment → user's Google Calendar (browser-
   const pad=n=>String(n).padStart(2,'0');
   const endIso=end.getFullYear()+'-'+pad(end.getMonth()+1)+'-'+pad(end.getDate())+'T'+pad(end.getHours())+':'+pad(end.getMinutes())+':00';
   // Google rejects a naive dateTime with 400 unless a timeZone accompanies it
-  const tz=tzEff();
-  gcalApi('https://www.googleapis.com/calendar/v3/calendars/primary/events',{
+  const tz=tzEff(), T=gcalTarget();                                  // v12.66: the calendar the person picked, else the main one
+  gcalApi('https://www.googleapis.com/calendar/v3/calendars/'+encodeURIComponent(T.cal)+'/events',{
     method:'POST', headers:{'Content-Type':'application/json'},
     body:JSON.stringify({ summary:gcalTitle(a), location:extScrub(a.loc), description:GCAL_NOTE,
       start:{dateTime:startIso,timeZone:tz}, end:{dateTime:endIso,timeZone:tz} })
-  },true).then(async r=>{
+  },true,T.acct).then(async r=>{
     if(r.skipped) return toast('Saved here, but Google Calendar couldn\u2019t be reached, so it isn\u2019t on your Google Calendar yet.');
     if(r.ok){
       // show it on the Google lane straight away — no reconnect needed
@@ -4795,11 +4813,11 @@ function gcalPush(a){ // portal appointment → user's Google Calendar (browser-
           sbPatch('np_demo_appointments',a.id,{gcal_id:ev.id});
           // no mirror event injected — the portal appointment already renders;
           // Google's own copy arrives on the next poll and is deduped against it
-          GCAL.events=GCAL.events.filter(g=>g.id!=='g_'+ev.id);
+          GCAL.events=GCAL.events.filter(g=>g.id!=='g_'+ev.id&&g.geid!==ev.id);
           render();
         }
       }catch(e){}
-      toast('Added to your Google Calendar too.'); return;
+      toast(T.cal==='primary'?'Added to your Google Calendar too.':'Added to '+T.name+' in your Google Calendar too.'); return;
     }
     let msg='';
     try{ const d=await r.json(); msg=(d.error&&d.error.message)||''; }catch(e){}
@@ -4817,7 +4835,7 @@ async function gcalUpdate(a){
   const pad=n=>String(n).padStart(2,'0');
   const endIso=end.getFullYear()+'-'+pad(end.getMonth()+1)+'-'+pad(end.getDate())+'T'+pad(end.getHours())+':'+pad(end.getMinutes())+':00';
   try{
-    const r=await gcalOnAny('https://www.googleapis.com/calendar/v3/calendars/primary/events/'+encodeURIComponent(a.gid),{
+    const r=await gcalOnAnyEv(a.gid,{                               // v12.66: wherever it was sent
       method:'PATCH', headers:{'Content-Type':'application/json'},
       body:JSON.stringify({ summary:gcalTitle(a), location:extScrub(a.loc), description:GCAL_NOTE,
         start:{dateTime:startIso,timeZone:tz}, end:{dateTime:endIso,timeZone:tz} })});
@@ -4830,7 +4848,7 @@ async function gcalUpdate(a){
 async function gcalDelete(a){
   if((!GCAL.token&&!GCAL.kept)||!a.gid) return false;
   try{
-    const r=await gcalOnAny('https://www.googleapis.com/calendar/v3/calendars/primary/events/'+encodeURIComponent(a.gid),{
+    const r=await gcalOnAnyEv(a.gid,{                               // v12.66: wherever it was sent
       method:'DELETE'});
     if(!r.ok&&r.status!==410&&r.status!==404){ console.warn('[np-demo] gcal delete failed',r.status); return false; }
     GCAL.events=GCAL.events.filter(x=>x.id!=='g_'+a.gid&&x.geid!==a.gid);
@@ -4960,7 +4978,7 @@ function noAgencyOut(){
   try{ const tk=sbTok(); if(tk&&BACKEND.url) fetch(BACKEND.url+'/auth/v1/logout?scope=local',{method:'POST',keepalive:true,   // this device only
     headers:{apikey:BACKEND.anon,Authorization:'Bearer '+tk}}).catch(()=>{}); }catch(e){}
   orgForget(); AUTH.session=null; AUTH.signedIn=false; saveAuth(); lsDel('np_resume');
-  try{ gcalClear(); }catch(e){}
+  try{ gcalClear(); icalClear(); }catch(e){}
   el('app').classList.remove('on'); closeAll(); hideWelcome(); hideOnboarding(); showLoginPage(); bootReveal();
   const em0=AUTH.email; loginErr('This login is no longer part of a team. If that is a mistake, ask your director for a new invite link.',true);
   const e=el('liEmail'); if(e&&em0) e.value=em0;
@@ -7330,6 +7348,7 @@ function signIn(role){
     setTimeout(()=>personPromptIfNeeded(0),500);                     // v12.13
     teamListEnsure();
     gcalRestore();                                                   // v12.14: a Google Calendar connected earlier comes back by itself
+    icalLoad(true);                                                  // v12.66: and the person's Apple and Outlook links
   });
   idleReset();
   orgResolve().then(()=>accountTouch('login'));
@@ -7440,6 +7459,7 @@ async function signOut(){
   try{ const base='np__'+NP_WS+'__', accts=[NP_ACCT,acctSlug(AUTH.email)].filter(Boolean);
     Object.keys(localStorage).filter(k=>accts.some(a=>k.indexOf(base+a+'__')===0)).forEach(k=>localStorage.removeItem(k)); }catch(e){}            // v12.18: the next person starts on this computer's own zone
   try{ gcalClear(); }catch(e){}                                      // v12.14: this tab forgets the token; the connection itself stays
+  try{ icalClear(); }catch(e){}                                      // v12.66: and the linked calendars' events
   if(lgNoRemember()&&AUTH.mode==='supabase'){ AUTH.email=''; saveAuth(); }   // v12.23: 'Remember my email' was unticked
   if(typeof tourEnd==='function') tourEnd();
   const f=el('tlFull'); if(f) f.remove();
@@ -8341,7 +8361,7 @@ function settingsHub(tab,page,sub){
       const team=calDefsAll().filter(c=>!calIsGoogle(c.key));   // v12.46: Google calendars are listed with their account above, never here
       const who=c=>{ const a=CAL_ACCESS[c.key]; return c.private?' \u00b7 private':(a&&a.mode==='listed'&&c.key!=='personal'?' \u00b7 listed staff only':''); };
       inner=`<div class="tiny muted" style="margin-bottom:10px">The calendars on the board, and the outside calendars connected to the portal. Click one to rename it, recolor it${dir?', choose who sees it or delete it':' or remove it'}.</div>
-        ${g}${gcalCalsCard()}
+        ${g}${gcalCalsCard()}${icalCard()}
         ${dir?`<div class="set-h">Portal calendars</div>
         ${team.map(c=>{ const row=gpRow(c.name+who(c),c.color,c.icon,`closeAll();calMetaForm('${c.key}')`);
           return c.key.indexOf('ct:')===0?`<div class="v1254-calrow">${row}<button type="button" class="v1254-del" title="Delete ${esc(c.name)}" aria-label="Delete ${esc(c.name)}" onclick="calDelAsk('${esc(c.key)}')">\u2715</button></div>`:row; }).join('')}`:''}
@@ -8710,15 +8730,15 @@ setTimeout(()=>['settingsHub','calControls','labelsForm',
   'calLookForm','dirIconForm','dirCatForm','safetySettings','noteCatsForm','manageTasksConfig','protoHub','protoForm',
   'catForm','homeForm','glyphPicker','staffColorForm','notifSettings','homeColorForm','calMetaForm','attnForm',
   'setTempLimit','orgSettings','accountSettings','calAddForm',
-  'gcalAddForm','gcalIdForm','gcalPicker','calAccessForm','clientColorForm','catPick','hmCustDraw'].forEach(mdWrap),0);   // v12.55: Back to Customize your home page   // v12.46: Back on these too
+  'gcalAddForm','gcalIdForm','gcalPicker','calAccessForm','clientColorForm','catPick','hmCustDraw','gcalChoose','icalForm'].forEach(mdWrap),0);   // v12.66: the calendar choice and the link form   // v12.55: Back to Customize your home page   // v12.46: Back on these too
 function tlFit(D){                                                   // widen the day so nothing lands on the edge
   let lo=0, hi=1440;                                                 // the whole day — drag a shift anywhere in it
   const push=(a,b)=>{ if(isFinite(a)&&a<lo) lo=Math.floor(a/60)*60; if(isFinite(b)&&b>hi) hi=Math.ceil(b/60)*60; };
   try{
     visAppts().filter(a=>a.date===D&&!a.cancelled).forEach(a=>{ const m=toMin(a.time); push(m,m+(a.dur||a.mins||60)); });
     visShifts().forEach(x=>push(toMin(x.start),toMin(x.end)));
-    if(typeof GCAL!=='undefined'&&GCAL.connected)                    // the synced events count too — this was the miss
-      (GCAL.events||[]).filter(g=>g.date===D&&!g.allday).forEach(g=>{ const m=toMin(g.time); push(m,m+(g.dur||60)); });
+    extEvents()                                                      // the synced events count too — this was the miss (v12.66: and the linked calendars)
+      .filter(g=>g.date===D&&!g.allday).forEach(g=>{ const m=toMin(g.time); push(m,m+(g.dur||60)); });
   }catch(e){}
   TL.s=0; TL.e=1440;                                                 // never clip the day, so a shift can run to midnight
 }
@@ -8804,7 +8824,7 @@ function tlCard(full){
 
   const _todays=APPTS.filter(a=>(!state.hideSample||!isSampleAppt(a))&&a.date===D&&cl.includes(a.cid)&&!a.cancelled&&calShow(a))   // v12.22: the day the board shows
     .slice().sort((x,y)=>x.time.localeCompare(y.time));
-  const _gtoday=GCAL.connected?GCAL.events.filter(g=>g.date===T&&!g.allday):[];
+  const _gtoday=extEvents().filter(g=>g.date===T&&!g.allday);
   // one lane pass across BOTH kinds — overlapping bars stack first-on-top, next below
   const _all=[..._todays.map(a=>({k:'p',o:a})),..._gtoday.map(g=>({k:'g',o:g}))]
     .sort((x,y)=>String(x.o.time).localeCompare(String(y.o.time)));
@@ -8815,9 +8835,9 @@ function tlCard(full){
          txt:`${o.flag?'⚑ ':''}${catGlyph(o.type,13)} ${esc(o.title)}`,
          tip:`${o.title} — ${(client(o.cid)||{}).uci||''} at ${hm12(o.time)}`,on:`openAppt('${o.id}')`}
       : {l:tlPx(o.time),w:Math.max(74,o.dur/60*TL.hw,tlTextW('🗓 '+o.title)),cls:'b-gcal',_o:o,
-         attrs:`style="${barPaint(calDef('google').color)}"`,
+         attrs:`style="${barPaint(calDef(o.ical?apptCalKey(o):'google').color)}"`,
          txt:`🗓 ${esc(o.title)}`,
-         tip:`${o.title} — your Google Calendar at ${hm12(o.time)}${o.cid?' · '+client(o.cid).uci:''}`,on:`openAppt('${o.id}')`};
+         tip:`${o.title} — ${o.ical?'your '+calDef(apptCalKey(o)).name:'your Google Calendar'} at ${hm12(o.time)}${o.cid?' · '+client(o.cid).uci:''}`,on:`openAppt('${o.id}')`};
   });
   const _lanes=packBars(_bars);
   /* v9.92: the hover text used to name the stacking, which said nothing useful and showed
@@ -8871,14 +8891,15 @@ function tlCard(full){
       rows.push({dot:homeColor(c.home),lab:esc(NAME_MODE==='initials'?c.uci:c.name),sub:esc(c.home),bars:bars.map(tlBar).join(''),
         lane:cLanes>1,h:cLanes>1?(cLanes*21+8):null, on:`openClient('${c.id}')`});
     });
-    if(GCAL.connected && tlState.kind!=='meds'){
-      rows.push({group:'Your Google Calendar'});
-      const gb=GCAL.events.filter(g=>g.date===D&&!g.allday).map(g=>({l:tlPx(g.time),w:Math.max(74,g.dur/60*TL.hw),cls:'b-gcal',
+    if(extOn() && tlState.kind!=='meds'){                            // v12.66: Google and the linked calendars
+      const lk=icalHas();
+      rows.push({group:lk?'Your calendars':'Your Google Calendar'});
+      const gb=extEvents().filter(g=>g.date===D&&!g.allday).map(g=>({l:tlPx(g.time),w:Math.max(74,g.dur/60*TL.hw),cls:'b-gcal',
         txt:`🗓 ${esc(g.title)}`,
-        tip:`${g.title} · your Google Calendar${g.loc?' · '+g.loc:''}`,on:`openAppt('${g.id}')`}));
+        tip:`${g.title} · ${g.ical?'your '+calDef(apptCalKey(g)).name:'your Google Calendar'}${g.loc?' · '+g.loc:''}`,on:`openAppt('${g.id}')`}));
       const gLanes=packBars(gb);
-      rows.push({dot:'#4285F4',lab:'Google',sub:'connected calendar',lane:gLanes>1,h:gLanes>1?(gLanes*21+8):null,
-        bars:gb.map(tlBar).join('')||'<span style="position:absolute;left:8px;top:50%;transform:translateY(-50%);font-size:11.5px;color:var(--muted)">No Google events this day</span>'});
+      rows.push({dot:'#4285F4',lab:lk?'Calendars':'Google',sub:lk?'your own calendars':'connected calendar',lane:gLanes>1,h:gLanes>1?(gLanes*21+8):null,
+        bars:gb.map(tlBar).join('')||`<span style="position:absolute;left:8px;top:50%;transform:translateY(-50%);font-size:11.5px;color:var(--muted)">No ${lk?'calendar':'Google'} events this day</span>`});
     }
     if(state.role!=='family'){
       rows.push({group:'Staff on shift'});
@@ -9121,7 +9142,7 @@ function hmData(){
   });
   let next=null;
   if(ni>=0){ const it=items[ni], m=it.s-nm; it.next=true; if(m<=180) it.st='soon'; it.mins=m;
-    const a=APPTS.find(x=>x.id===it.id)||GCAL.events.find(x=>x.id===it.id)||{}; next={a,when:'in '+hmIn(m),today:true}; }
+    const a=APPTS.find(x=>x.id===it.id)||extEvents().find(x=>x.id===it.id)||{}; next={a,when:'in '+hmIn(m),today:true}; }
   else { const a=visAppts().filter(x=>x.date>T&&!x.cancelled&&calInView(apptCalKey(x))).concat(gcalShown().filter(g=>g.date>T&&!g.allday)).sort((x,y)=>(x.date+(x.time||'')).localeCompare(y.date+(y.time||'')))[0]; if(a) next={a,when:relDay(a.date).toLowerCase()+(a.time?' at '+hm12(a.time):''),today:false}; }
   let change=null;
   visShifts().forEach(s=>{ [s.start,s.end].forEach(t=>{ const m=toMin(t); if(m>nm&&(change==null||m<toMin(change))) change=t; }); });
@@ -9361,7 +9382,7 @@ function hmNextUp(d,bold){
     a.ride&&!/^on site$/i.test(a.ride)?[hmI('person',16),esc(a.ride)]:a.loc?[hmI('pin',16),esc(a.loc)]:null,a.gcal?[hmI('cal',16),esc(calDef(apptCalKey(a)).name)]:null].filter(Boolean);
   return `<div class="hm-next ${bold?'bold':''}"><span class="hm-next-k">Next up · ${esc(d.next.when)}</span><b>${esc(a.title||a.type||'Appointment')}</b>
     <div class="hm-next-l">${lines.map(l=>`<span>${l[0]}${l[1]}</span>`).join('')}</div>
-    <a href="#" onclick="event.preventDefault();${a.gcal?`gcalOpenLink('${gcalSafeId(a.id)}')`:`openAppt('${a.id}')`}">${a.gcal?'Open in Google Calendar':'View details'}${hmI('chev',16)}</a></div>`;
+    <a href="#" onclick="event.preventDefault();${a.gcal?`gcalOpenLink('${gcalSafeId(a.id)}')`:`openAppt('${a.id}')`}">${a.gcal&&!a.ical?'Open in Google Calendar':'View details'}${hmI('chev',16)}</a></div>`;
 }
 function viewHome(){
   const c=hmCfg(), d=hmData(), r=hmRole(), m=ME[state.role]||{name:''}, bold=c.look==='b';
@@ -21257,6 +21278,7 @@ function openGcalEvent(id){
     `<button class="btn ghost" onclick="closeAll()">Close</button>${g.link?`<a class="btn navy" href="${g.link}" target="_blank" rel="noopener" style="text-decoration:none">Open in Google Calendar ↗</a>`:''}`);
 }
 function openAppt(id){ if(String(id).startsWith('gx_')) return gcalOpenLink(gcalSafeId(id));   // v12.43: another Google calendar's event is read only: it opens in Google
+  if(String(id).startsWith('ic_')) return icalOpen(id);           // v12.66: a linked calendar's event: read only, its details here
   if(String(id).startsWith('g_')){ return openGcalEvent(id); }
   const a=APPTS.find(x=>x.id===id), c=client(a.cid);
   const canEdit = state.role!=='family';
@@ -21382,7 +21404,7 @@ function openApptForm(cid,presetDate,presetTime){
     <label class="checkrow" style="border-color:var(--line);cursor:pointer" onclick="var c=el('apGcal');c.checked=!c.checked">
       <input type="checkbox" id="apGcal" checked style="width:16px;height:16px" onclick="event.stopPropagation()">
       <div class="ct"><b>Also send to Google Calendar</b><div class="tiny muted">${GCAL.connected
-        ?'Added to your connected Google Calendar'+(GCAL.accts.length>1&&GCAL.email?' ('+esc(GCAL.email)+')':'')+' with its title, time and place. Client names, initials and UCIs are left out and stay in the portal.'
+        ?(gcalTarget().cal!=='primary'?'Added to '+esc(gcalTarget().name)+' in your Google Calendar':'Added to your connected Google Calendar'+(GCAL.accts.length>1&&GCAL.email?' ('+esc(GCAL.email)+')':''))+' with its title, time and place. Client names, initials and UCIs are left out and stay in the portal.'
         :'Opens Google Calendar prefilled, one click to save. It gets the title, time and place. Client names, initials and UCIs are left out and stay in the portal.'}</div></div></label>
     </div></div>`,   // v12.38.4: what really goes to Google since v12.33. v12.45: two columns, so nothing is below the fold
     `<button class="btn ghost" onclick="closeAll()">Cancel</button><button class="btn navy" onclick="saveAppt()">Save appointment</button>`);
@@ -22258,7 +22280,7 @@ function upcomingReminders(){
   APPTS.filter(a=>!a.cancelled&&cl.includes(a.cid)&&calMine(a)).forEach(a=>
     add(new Date(a.date+'T'+a.time+':00'), `${a.title} — ${client(a.cid).init} (${client(a.cid).uci})`,
       `${fmtDate(a.date)} at ${hm12(a.time)}${a.loc?' · '+a.loc:''}${a.flag?' · flag: '+a.flag:''}`, a.id));
-  if(GCAL.connected) GCAL.events.filter(g=>!g.allday&&calShow(g)).forEach(g=>
+  extEvents().filter(g=>!g.allday&&calShow(g)).forEach(g=>          // v12.66: and the linked calendars
     add(new Date(g.date+'T'+g.time+':00'), g.title, `${fmtDate(g.date)} at ${hm12(g.time)} · ${calDef(apptCalKey(g)).name}`, g.id));
   return out.sort((a,b)=>a.when-b.when);
 }
@@ -22602,7 +22624,7 @@ function saveTplAssign(tid){
    The director sets their own email + password — either on the welcome screen or later
    from Account settings. Real Supabase Auth when the project is configured;
    a clearly-labelled local credential otherwise so the pilot still works. */
-const APP_VERSION='v12.65 beta';                                     // v12.22: the one build label, on the sign-in screen and in the sidebar
+const APP_VERSION='v12.66 beta';                                     // v12.22: the one build label, on the sign-in screen and in the sidebar
 try{ const vs=document.getElementById('verStamp'); if(vs) vs.textContent=APP_VERSION; }catch(e){}
 let AUTH={ email:'', session:null, mode:'none' };   // mode: supabase | local | none
 /* ── v9.28: per-user layer ─────────────────────────────────────────────
@@ -24167,7 +24189,7 @@ function apptIcon(a){ return catGlyph(a.type,15)||'▤'; }
 let CAL_ACCESS={};                                                   // {calKey:{mode:'all'|'listed', sids:[...]}}
 function calAccessSave(){ sbUpsert('np_demo_program',{key:'calaccess',value:{map:CAL_ACCESS},updated_by:auditActor()}); }
 function canSeeCal(key){
-  if(String(key).indexOf('gcal:')===0||String(key).indexOf('gacct:')===0) return true;   // v12.43: a person's own Google calendar (v12.44: or another account's)
+  if(String(key).indexOf('gcal:')===0||String(key).indexOf('gacct:')===0||String(key).indexOf('ical:')===0) return true;   // v12.43: a person's own Google calendar (v12.44: or another account's; v12.66: or a linked one)
   if((CAL_META[key]||{}).private&&state.role!=='director') return false;   // director keeps a calendar to himself
   if(state.role==='director') return true;
   if(key==='personal') return true;
@@ -24185,7 +24207,8 @@ function calDefsAll(){
     {key:'company', name:((ONB.org&&ONB.org!=='Spectrum')?ONB.org:'Company')+' calendar', color:'#2A5245', icon:'briefcase'},
     {key:'personal', name:(()=>{ const n=(typeof actorName==='function'&&realSession())?String(actorName()||'').split(' ')[0]:''; return n?n+'\u2019s calendar':'My calendar'; })(), color:'#7A5CC6', icon:'id-card'},   // v12.22: a name, not an email
     ...CONTRACTORS.map(ct=>({key:'ct:'+ct.id, name:ct.name, color:ct.color||'#B0602F', icon:'users'})),
-    ...gcalCalDefs()                                                   // v12.43: the main Google calendar and the person's others
+    ...gcalCalDefs(),                                                  // v12.43: the main Google calendar and the person's others
+    ...icalCalDefs()                                                   // v12.66: the person's Apple, Outlook and other linked calendars
   ];
   return base.map(c=>Object.assign({},c,{name:meta(c.key).name||c.name, color:meta(c.key).color||c.color,
     icon:meta(c.key).icon||c.icon, private:!!meta(c.key).private}));
@@ -24850,7 +24873,7 @@ function askContext(lbl){
 
   const upAppts=APPTS.filter(a=>a.date>=T&&clIds.includes(a.cid)&&!a.cancelled&&!hid('appt',a.id)).sort((a,b)=>(a.date+a.time).localeCompare(b.date+b.time)).slice(0,25)
     .map(a=>`- ${a.date} ${hm12(a.time)} · ${ci(a.cid)} · ${a.title} (${a.type}) · ${a.loc||''}${a.provider?' · '+a.provider:''}${a.flag?' · FLAG: '+askTr(a.flag,60):''}`);
-  if(GCAL.connected) GCAL.events.filter(g=>calShow(g)).slice(0,20).forEach(g=>upAppts.push(`- ${g.date} ${g.allday?'all day':hm12(g.time)} · ${g.cid?ci(g.cid)+' · ':''}${askTr(g.title,80)} (Google Calendar)`));
+  extEvents().filter(g=>calShow(g)).slice(0,20).forEach(g=>upAppts.push(`- ${g.date} ${g.allday?'all day':hm12(g.time)} · ${g.cid?ci(g.cid)+' · ':''}${askTr(g.title,80)} (${g.ical?'their own calendar':'Google Calendar'})`));
   sec('Appointments (portal + connected Google Calendar)', upAppts);
 
   if(role!=='family'){
@@ -26313,7 +26336,7 @@ const CX_OFF_DEFAULT={calendar:['where'],acct:['meeting','shift','rem','google']
 const CX_DOW=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
 function cxAllowed(){
   if(state.role==='family') return ['appt','event','meeting'];
-  return CX_KINDS.map(x=>x.k).filter(k=>k!=='google'||GCAL.connected);
+  return CX_KINDS.map(x=>x.k).filter(k=>k!=='google'||extOn());     // v12.66: Google or a linked calendar
 }
 function cxAddKinds(p){
   if(state.role==='family') return [];
@@ -26364,7 +26387,7 @@ function cxAppts(p){
   if(p==='calendar'){
     if(state.calFilter.type) list=list.filter(a=>a.type===state.calFilter.type);
     if(state.calFilter.client) list=list.filter(a=>a.cid===state.calFilter.client);
-    if(GCAL.connected&&!state.calFilter.type&&!state.calFilter.client) list=list.concat(GCAL.events.filter(g=>calShowV(g)));
+    if(!state.calFilter.type&&!state.calFilter.client) list=list.concat(extEvents().filter(g=>calShowV(g)));   // v12.66: and the linked calendars
   }
   return list;
 }
@@ -26381,7 +26404,7 @@ function cxDayItems(p,d,A){
       cat:a.gcal?calDef(apptCalKey(a)).name:(a.type||''),catC:a.gcal?calDef(apptCalKey(a)).color:((cat&&cat.color)||cxKind(k).c),   // v12.43: which Google calendar; one on a person's own calendar isn't the whole team's
       lines:[c?'Client '+c.uci:((a.gcal||apptCalKey(a)==='personal')?'':'Whole team'),(!a.gcal&&apptCalKey(a)!=='company')?calDef(apptCalKey(a)).name:'',a.provider,a.loc].filter(Boolean),note:a.flag||'',cx:!!a.cancelled,
       ride:k==='appt'&&!fam&&!a.ride&&!a.cancelled&&!a.gcal,
-      go:a.gcal?(a.link?`window.open('${esc(a.link)}','_blank')`:''):`openAppt('${a.id}')`});
+      go:a.ical?`icalOpen('${a.id}')`:a.gcal?(a.link?`window.open('${esc(a.link)}','_blank')`:''):`openAppt('${a.id}')`});
   });
   if(on('shift')&&!fam){                                             // grouped: the day, evening and overnight shift
     const g={};
@@ -26694,13 +26717,14 @@ function gcalOwnerOf(x){ return (x&&x.acct)||GCAL.main; }
 function gcalCalDefs(){
   if(typeof GCAL==='undefined'||!GCAL.connected) return [];
   const L=gcalAcctList(), many=L.length>1, list=gcalMine();
-  return [].concat(...L.map((A,i)=>[{key:gcalAcctKey(A.id), name:many?gacctName(A):(gacctMeta(A.id).name||'Google Calendar'), color:gacctColor(A,i), icon:'calendar', acct:A.id, gmain:1}]
+  return [].concat(...L.map((A,i)=>(gcalMainOff(A.id)?[]:[{key:gcalAcctKey(A.id), name:many?gacctName(A):(gacctMeta(A.id).name||'Google Calendar'), color:gacctColor(A,i), icon:'calendar', acct:A.id, gmain:1}])   /* v12.66: a main calendar can be turned off */
     .concat(list.filter(x=>gcalOwnerOf(x)===A.id).map(x=>({key:gcalKey(x.id), name:x.name||'Google calendar', color:gcalHex(x.color)||GCAL_COLORS[0], icon:'calendar', acct:A.id})))));
 }
-function gcalShown(){ return (typeof GCAL!=='undefined'&&GCAL.connected)?GCAL.events.filter(g=>calShowV(g)):[]; }
+function gcalShown(){ return extEvents().filter(g=>calShowV(g)); }   // v12.66: Google and the linked calendars
 function hmShownAppts(){ return visAppts().filter(a=>calInView(apptCalKey(a))).concat(gcalShown()); }
 function gcalOpenLink(id){
-  const g=GCAL.events.find(x=>gcalSafeId(x.id)===id);
+  const g=extEvents().find(x=>gcalSafeId(x.id)===id);
+  if(g&&g.ical) return icalOpen(g.id);                               // v12.66: a linked calendar's event opens here
   if(g&&/^https:\/\//.test(g.link||'')) window.open(g.link,'_blank','noopener'); else toast('That event has no link to Google Calendar.');
 }
 function gcalHash(s){ let h=5381; for(const ch of String(s)) h=((h<<5)+h+ch.charCodeAt(0))>>>0; return h.toString(36); }
@@ -26719,19 +26743,20 @@ async function gcalFetchMore(tmin,tmax,who,rec){
   rec=rec||{moved:0,cxd:0};
   /* v12.44: the person's other Google accounts: each one's main calendar, read with its own connection */
   await Promise.all(GCAL.accts.filter(A=>A.id&&A.id!==GCAL.main).map(async A=>{
+    if(gcalMainOff(A.id)&&!gcalSyncNeeded()){ A.err=''; return; }   // v12.66: turned off, and nothing of the portal's to follow there
     const url='https://www.googleapis.com/calendar/v3/calendars/primary/events?singleEvents=true&orderBy=startTime'+range+'&maxResults=250&showDeleted=true';
     let r=null, items=[];
     try{ const P=await gcalPages(url,false,A.id); r=P.r; items=P.items; }catch(e){ r=null; }   // v12.65: every page
     if(!r||r===GCAL_NO||!r.ok){ A.err=r&&r.status===403?'denied':'offline'; return; }
     A.err='';
     gcalReconcile(items,rec);                                        // a portal appointment sent there before it stopped being the main one
-    items.filter(ev=>ev&&ev.status!=='cancelled'&&ev.start).forEach(ev=>out.push(gcalEvOf(ev,'acct:'+A.id,gcalAcctKey(A.id),A.id)));
+    if(!gcalMainOff(A.id)) items.filter(ev=>ev&&ev.status!=='cancelled'&&ev.start).forEach(ev=>out.push(gcalEvOf(ev,'acct:'+A.id,gcalAcctKey(A.id),A.id)));
   }));
   /* calendars added by ID, each read with the account that owns it */
   const list=gcalMine(); let adopt=false;
   await Promise.all(list.map(async x=>{
     if(x.acct&&GCAL.accts.length&&!gcalAcct(x.acct)){ GCAL_MORE[x.id]='noacct'; return; }   // its account is no longer connected
-    const url='https://www.googleapis.com/calendar/v3/calendars/'+encodeURIComponent(x.id)+'/events?singleEvents=true&orderBy=startTime'+range+'&maxResults=250';
+    const url='https://www.googleapis.com/calendar/v3/calendars/'+encodeURIComponent(x.id)+'/events?singleEvents=true&orderBy=startTime'+range+'&maxResults=250&showDeleted=true';   // v12.66: deleted ones too, to follow portal appointments sent there
     let acct=gcalOwnerOf(x), r=null, items=[];
     try{ const P=await gcalPages(url,false,acct); r=P.r; items=P.items; }catch(e){ r=null; }   // v12.65: every page
     if(r&&r.status===403&&!x.acct&&GCAL.accts.length>1){              // added before v12.44: maybe it is another account's
@@ -26741,6 +26766,7 @@ async function gcalFetchMore(tmin,tmax,who,rec){
     }
     if(!r||r===GCAL_NO||!r.ok){ GCAL_MORE[x.id]=r&&r.status===404?'gone':r&&r.status===403?'denied':'offline'; return; }
     GCAL_MORE[x.id]='';
+    gcalReconcile(items,rec);                                        // v12.66: portal appointments sent to it
     items.filter(ev=>ev&&ev.status!=='cancelled'&&ev.start).forEach(ev=>out.push(gcalEvOf(ev,x.id,gcalKey(x.id),acct)));
   }));
   if(adopt&&GCAL.owner===who) gcalMineSave(list);
@@ -26764,6 +26790,7 @@ function calChipRowOnly(where){
     return `<span class="v1244-gp"><button type="button" class="v1244-g${anyOn?'':' is-off'}" data-grp="${esc(g)}" aria-pressed="${anyOn}" title="${anyOn?'Hide':'Show'} every calendar in ${esc(label)}" aria-label="${anyOn?'Hide':'Show'} every calendar in ${esc(label)}" onclick="calGroupToggle(this.dataset.grp)">${esc(label)}</button>${cs.map(chip).join('')}</span>`; };
   const body=grouped
     ? grp('portal','Portal',defs.filter(c=>!calIsGoogle(c.key)))+L.map(A=>grp('g:'+A.id,gacctName(A),defs.filter(c=>c.acct===A.id))).join('')
+      +grp('ical','Linked calendars',defs.filter(c=>icalKeyIs(c.key)))   /* v12.66 */
     : defs.map(chip).join('');
   return `${calViewBar(where)}<div class="v1243-cc" role="group" aria-label="Calendars to show">${where==='cx'?'<span class="v1243-cl">Calendars</span>':''}
     ${body}
@@ -26783,14 +26810,16 @@ function gcalCalsCard(){
   const list=gcalMine(), L=gcalAcctList(), many=L.length>1;
   const why=x=>GCAL_MORE[x.id]==='denied'?'Can’t be read with this Google account. Only calendars you own can be added.':GCAL_MORE[x.id]==='gone'?'Google no longer has this calendar.'
     :GCAL_MORE[x.id]==='noacct'?'Its Google account isn’t connected. Connect it again to see this calendar, or remove it.':'';
+  const T=gcalTarget();                                                // v12.66: where portal appointments go
   const calRow=x=>{ const i=list.indexOf(x);
-    return `<div class="v1243-gr${many?' v1244-sub':''}"><i style="background:${gcalHex(x.color)||GCAL_COLORS[0]}"></i><div><b>${esc(x.name||'Google calendar')}</b>${why(x)?`<span class="bad">${why(x)}</span>`:'<span>Shows next to the portal’s calendars, only to you</span>'}</div>
+    return `<div class="v1243-gr${many?' v1244-sub':''}"><i style="background:${gcalHex(x.color)||GCAL_COLORS[0]}"></i><div><b>${esc(x.name||'Google calendar')}</b>${why(x)?`<span class="bad">${why(x)}</span>`:`<span>Shows next to the portal’s calendars, only to you${T.cal===x.id?'. Portal appointments you send to Google go here.':''}</span>`}</div>
       <button class="btn ghost sm" onclick="closeAll();gcalCalEdit(${i})" title="Rename or recolor" aria-label="Rename or recolor ${esc(x.name||'this calendar')}">✎</button>
       <button class="btn ghost sm" onclick="gcalCalDel(${i})" title="Remove from the portal" aria-label="Remove ${esc(x.name||'this calendar')} from the portal">✕</button></div>`; };
   const acctRow=(A,k)=>{
     const main=A.id===GCAL.main, nm=many?gacctName(A):(gacctMeta(A.id).name||'Google Calendar');
-    const sub=many?`${A.email&&A.email!==nm?esc(A.email)+' · ':''}${main?'Portal appointments you send to Google go here.':'Its main calendar shows here, only to you.'}${A.err==='denied'?' <em class="bad">Google isn’t letting the portal read it. Disconnect it and connect it again.</em>':''}`
-      :`Your main calendar${GCAL.email?' · '+esc(GCAL.email):''}. Portal appointments you send to Google go here.`;
+    const off=gcalMainOff(A.id), here=main&&T.cal==='primary';          // v12.66: turned off, and where appointments go
+    const sub=many?`${A.email&&A.email!==nm?esc(A.email)+' · ':''}${off?'<em class="v1266-off">Main calendar hidden here.</em>'+(here?' Portal appointments you send to Google still go to it.':''):here?'Portal appointments you send to Google go here.':main?'Its main calendar shows here, only to you. Portal appointments go to '+esc(T.name)+'.':'Its main calendar shows here, only to you.'}${A.err==='denied'?' <em class="bad">Google isn’t letting the portal read it. Disconnect it and connect it again.</em>':''}`
+      :`Your main calendar${GCAL.email?' · '+esc(GCAL.email):''}.${off?' <em class="v1266-off">Hidden here.</em>':''}${here?' Portal appointments you send to Google go here.':''}`;
     return `<div class="v1243-gr" data-acct="${esc(A.id)}"><i style="background:${gacctColor(A,k)}"></i><div><b>${esc(nm)}${many&&main?' <em class="v1244-main">Main</em>':''}</b><span>${sub}</span></div>
       ${many&&!main?`<button class="btn ghost sm" onclick="gcalSetMain(this.closest('[data-acct]').dataset.acct)" title="Send portal appointments to this account">Use for appointments</button>`:''}
       ${A.id?`<button class="btn ghost sm" onclick="closeAll();gacctEdit(this.closest('[data-acct]').dataset.acct)" title="Rename or recolor" aria-label="Rename or recolor ${esc(nm)}">✎</button>`:''}
@@ -26799,7 +26828,8 @@ function gcalCalsCard(){
   const orphans=list.filter(x=>x.acct&&GCAL.accts.length&&!gcalAcct(x.acct));
   return `<div class="v1243-gc" data-gcals><div class="set-h">${many?'Your Google accounts':'Your Google calendars'}</div>
     ${L.map(acctRow).join('')}
-    ${orphans.map(calRow).join('')}</div>`;   /* v12.46: added through the one Add calendar button */
+    ${orphans.map(calRow).join('')}
+    <div class="v1266-gcbar"><button type="button" class="btn ghost sm" onclick="closeAll();gcalChoose()">Choose which calendars show</button></div></div>`;   /* v12.46: added through the one Add calendar button; v12.66: chosen in one place */
 }
 function gcalAddForm(){
   if(!GCAL.connected) return toast('Connect Google Calendar first.');
@@ -27003,11 +27033,12 @@ async function gcalDisconnectOne(id){
   gcalFetch(true);
 }
 /* views */
-function calIsGoogle(k){ return k==='google'||String(k).indexOf('gacct:')===0||String(k).indexOf('gcal:')===0; }
+function calIsGoogle(k){ return k==='google'||String(k).indexOf('gacct:')===0||String(k).indexOf('gcal:')===0||String(k).indexOf('ical:')===0; }   // v12.66: means not a portal calendar, so a linked one too
 var CAL_VIEW='all';                                                  // v12.53: the view is for this visit only, never saved; Calendar and Home open on All
 function calViewOf(){
   const v=String(CAL_VIEW||'all');
   if(v==='portal') return v;
+  if(v==='ical'&&icalHas()) return v;                                // v12.66: the linked calendars only
   if(v.indexOf('g:')===0&&gcalAcctList().some(A=>A.id===v.slice(2))) return v;
   return 'all';                                                       // an account no longer connected: everything
 }
@@ -27015,6 +27046,7 @@ function calViewHas(k){
   const v=calViewOf();
   if(v==='all') return true;
   if(v==='portal') return !calIsGoogle(k);
+  if(v==='ical') return icalKeyIs(k);
   const d=gcalCalDefs().find(c=>c.key===k);
   return !!d&&d.acct===v.slice(2);
 }
@@ -27022,12 +27054,13 @@ function calInView(k){ return calVisible(k)&&calViewHas(k); }
 function calShowV(a){ return calMine(a)&&calInView(apptCalKey(a)); }
 function calSetView(v){ CAL_VIEW=String(v||'all'); render(); }
 function calGroupToggle(g){                                           // a group's calendars all at once: any shown hides them all, else shows them all
-  const keys=calDefs().filter(c=>g==='portal'?!calIsGoogle(c.key):c.acct===g.slice(2)).map(c=>c.key);
+  const keys=calDefs().filter(c=>g==='portal'?!calIsGoogle(c.key):g==='ical'?icalKeyIs(c.key):c.acct===g.slice(2)).map(c=>c.key);
   const off=(((USER_SET[userKey()]||{}).calsOff)||[]).slice(), anyOn=keys.some(k=>!off.includes(k));
   userSetSave({calsOff:anyOn?off.concat(keys.filter(k=>!off.includes(k))):off.filter(k=>!keys.includes(k))}); render();
 }
 /* v12.45: the Google account a calendar chip belongs to, for its hover text */
 function calChipAcct(c){
+  if(c&&icalKeyIs(c.key)) return c.kindName||'';                    // v12.66: Apple calendar, Outlook calendar
   if(!c||!calIsGoogle(c.key)) return '';
   const A=c.acct!==undefined?gcalAcctList().find(a=>a.id===c.acct):null, em=(A&&A.email)||(c.acct===GCAL.main?GCAL.email:'')||'';
   return em?(c.gmain?em:'from '+em):'';
@@ -27041,9 +27074,11 @@ function icName(t){ return '<span class="v1254-sr">'+esc(t)+'</span>'; }
 function calAddOpts(where){
   if(state.role==='family') return [];
   const o=[];
+  if(gcalReady()&&!GCAL.connected&&!gcalChecking()) o.push({k:'gconn',t:'Connect Google Calendar',s:'Your Google events next to the team’s, only to you',go:'gcalConnect()'});
+  if(gcalReady()&&GCAL.connected) o.push({k:'gpick',t:'Choose your Google calendars',s:'Which ones show, and where portal appointments go',go:'gcalChoose()'});   // v12.66
   if(gcalReady()&&GCAL.connected) o.push({k:'gcal',t:'Add a Google calendar',s:gcalListOn()?'Pick from your Google calendars':'One you own, by its calendar ID',go:'gcalAddForm()'});
   if(gcalCanAdd()) o.push({k:'gacct',t:'Link another Google account',s:'Its calendar shows next to the others, only to you',go:'gcalConnect(true)'});
-  if(gcalReady()&&!GCAL.connected&&!gcalChecking()) o.push({k:'gconn',t:'Connect Google Calendar',s:'Your Google events next to the team’s, only to you',go:'gcalConnect()'});
+  if(icalOn()) o.push({k:'ical',t:'Add an Apple or Outlook calendar',s:'iCloud, Outlook or any calendar’s private link, read only',go:'icalForm()'});   // v12.66
   if(state.role==='director') o.push({k:'portal',t:'Create a portal calendar',s:'The team’s own, like Therapy, a day program or the van',go:'calAddForm()'});
   return o;
 }
@@ -27062,10 +27097,289 @@ function calAddMenu(btn,where){
   const first=m.querySelector('.cx-mi'); if(first) first.focus({preventScroll:true});
 }
 function calViewBar(where){
-  if(!GCAL.connected) return '';
+  if(!GCAL.connected&&!icalHas()) return '';                         // v12.66: a linked calendar gets the views too
   const L=gcalAcctList(), many=L.length>1, v=calViewOf();
-  const opts=[['all','All'],['portal','Portal']].concat(L.map(A=>['g:'+A.id,many?gacctName(A):'Google']));
-  return `<div class="v1244-vb" role="group" aria-label="View"><span class="v1244-vl">View</span>${opts.map(([k,l])=>`<button type="button" class="v1244-v${v===k?' on':''}" aria-pressed="${v===k}" data-view="${esc(k)}" title="${esc(k==='all'?'Every calendar':k==='portal'?'The portal’s calendars only':'Only '+l)}" onclick="calSetView(this.dataset.view)">${esc(l)}</button>`).join('')}</div>`;
+  const opts=[['all','All'],['portal','Portal']].concat(L.map(A=>['g:'+A.id,many?gacctName(A):'Google'])).concat(icalHas()?[['ical','Linked']]:[]);
+  return `<div class="v1244-vb" role="group" aria-label="View"><span class="v1244-vl">View</span>${opts.map(([k,l])=>`<button type="button" class="v1244-v${v===k?' on':''}" aria-pressed="${v===k}" data-view="${esc(k)}" title="${esc(k==='all'?'Every calendar':k==='portal'?'The portal’s calendars only':k==='ical'?'Only your Apple, Outlook and other linked calendars':'Only '+l)}" onclick="calSetView(this.dataset.view)">${esc(l)}</button>`).join('')}</div>`;
+}
+/* ══ v12.66: CHOOSE YOUR CALENDARS, AND APPLE AND OUTLOOK LINKS ══
+   Erica (Dec 10): Ezra keeps his personal appointments on his main Google calendar and wants only a calendar such as
+   "ENG Home" in the portal, and some people keep theirs in Apple's iCloud. So:
+   - Choose your Google calendars (one window): each account's main calendar can be turned off (USER_SET.gcalNoMain,
+     account ids; '' for a connection the server gave no id), the calendars added by ID are kept or dropped there, and
+     the person picks where portal appointments go (USER_SET.gcalTo, a calendar added by ID; empty is the main
+     account's main calendar). A main calendar turned off is still read when the portal has appointments in Google,
+     only to follow their moves and cancellations there; none of its events are kept.
+   - Apple iCloud, Outlook or any Google calendar's private link (.ics): np-ical keeps the link on the server (in Vault,
+     never in the page or a settings row), reads it when asked and gives back only the events in the window, only to the
+     person who added it. They show on the Calendar page and Home like Google's, keyed ical:<id>, read only: they open
+     in a details window here and are changed in their own app.
+   - One Add calendar menu for all of it. */
+function gcalNoMainList(){ const v=((USER_SET[userKey()]||{}).gcalNoMain); return Array.isArray(v)?v.filter(x=>typeof x==='string'):[]; }
+function gcalMainOff(id){ return gcalNoMainList().includes(String(id||'')); }
+function gcalSyncNeeded(){ return APPTS.some(a=>a&&a.gid); }        // portal appointments sent to Google, whose moves and cancellations come back
+function gcalTarget(){                                                // where portal appointments go: {cal, acct (undefined is the main account), name}
+  const id=String(((USER_SET[userKey()]||{}).gcalTo)||''), x=id?gcalMine().find(y=>y.id===id):null;
+  if(x&&(!x.acct||!GCAL.accts.length||gcalAcct(x.acct))){ const o=gcalOwnerOf(x); return {cal:x.id,acct:o&&o!==GCAL.main?o:undefined,name:x.name||'Google calendar'}; }
+  const A=gcalAcct(GCAL.main);
+  return {cal:'primary',acct:undefined,name:A&&gcalAcctList().length>1?'the main calendar of '+gacctName(A):'your main Google calendar'};
+}
+/* a portal appointment's Google copy: in the calendar appointments go to now, else wherever it was sent before */
+async function gcalOnAnyEv(gid,opts){
+  const T=gcalTarget(), seen=new Set(), tries=[];
+  const add=(cal,acct)=>{ const k=cal+'|'+(acct||''); if(!seen.has(k)){ seen.add(k); tries.push([cal,acct]); } };
+  add(T.cal,T.acct);
+  add('primary',undefined);
+  GCAL.accts.filter(A=>A.id&&A.id!==GCAL.main).forEach(A=>add('primary',A.id));
+  gcalMine().forEach(x=>{ if(x.acct&&GCAL.accts.length&&!gcalAcct(x.acct)) return; const o=gcalOwnerOf(x); add(x.id,o&&o!==GCAL.main?o:undefined); });
+  let r=GCAL_NO;
+  for(const [cal,acct] of tries){
+    r=await gcalApi('https://www.googleapis.com/calendar/v3/calendars/'+encodeURIComponent(cal)+'/events/'+encodeURIComponent(gid),opts,true,acct);
+    if(r.status!==404&&r.status!==410&&r.status!==403) return r;
+  }
+  return r;
+}
+
+/* ---- Choose your Google calendars ---- */
+function gcalToVal(){ const T=gcalTarget(); return T.cal==='primary'?'main:'+(GCAL.main||''):'cal:'+T.cal; }
+function gcalChoose(){
+  if(!GCAL.connected) return toast('Connect Google Calendar first.');
+  if(!MD_BACKING||!window._gch) window._gch={off:gcalNoMainList().slice(),drop:[],to:gcalToVal()};
+  const D=window._gch, L=gcalAcctList(), many=L.length>1, list=gcalMine();
+  const box=(attr,id,on,col,b,em)=>`<label class="v1243-pk"><input type="checkbox" ${attr}="${esc(id)}" ${on?'checked':''} onchange="gcalChooseSet()"><i style="background:${col}"></i><span><b>${esc(b)}</b><em>${esc(em)}</em></span></label>`;
+  const calBox=x=>box('data-gch-cal',x.id,!D.drop.includes(x.id),gcalHex(x.color)||GCAL_COLORS[0],x.name||'Google calendar',GCAL_MORE[x.id]==='noacct'?'Its Google account isn’t connected':'Added by its calendar ID');
+  const acctBlock=(A,k)=>`${many?`<div class="v1244-pkh">${esc(gacctName(A))}</div>`:''}
+    ${box('data-gch-main',A.id||'',!D.off.includes(String(A.id||'')),gacctColor(A,k),'Main calendar',(A.email||GCAL.email||'Your Google account')+(A.id===GCAL.main||!many?'':' · read only here'))}
+    ${list.filter(x=>gcalOwnerOf(x)===A.id).map(calBox).join('')}`;
+  const orphans=list.filter(x=>x.acct&&GCAL.accts.length&&!gcalAcct(x.acct));
+  const opts=L.map(A=>['main:'+(A.id||''),many?'Main calendar of '+gacctName(A):'Main calendar'+((A.email||GCAL.email)?' ('+(A.email||GCAL.email)+')':'')])
+    .concat(list.filter(x=>!(x.acct&&GCAL.accts.length&&!gcalAcct(x.acct))).map(x=>['cal:'+x.id,(x.name||'Google calendar')+(many?' · '+gacctName(gcalAcct(gcalOwnerOf(x))||{}):'')]));
+  openModal('Choose your Google calendars',`
+    <div class="tiny muted" style="margin-bottom:6px">Tick the calendars to show in the portal, next to its own. They show only to you. Untick one to keep it out, like a calendar of personal appointments.</div>
+    <div class="v1266-h">Show in the portal</div>
+    <div id="gchList">${L.map(acctBlock).join('')}${orphans.map(calBox).join('')}</div>
+    <div class="v1266-gcbar"><button type="button" class="btn ghost sm" onclick="gcalAddForm()">＋ Add another Google calendar</button></div>
+    <div class="tiny muted">A calendar such as “ENG Home” in the same Google account: add it here, then untick the main calendar.</div>
+    <div class="v1266-h" style="margin-top:16px"><label for="gchTo">Portal appointments go to</label></div>
+    <select class="inp v1266-to" id="gchTo" onchange="gcalChooseSet()">${opts.map(([v,l])=>`<option value="${esc(v)}">${esc(l)}</option>`).join('')}</select>
+    <div class="tiny muted" style="margin-top:6px">When an appointment has Also send to Google Calendar ticked, it goes to this calendar. Client names, initials and UCIs are left out.</div>
+    <div id="gchWarn" class="v1266-warn" role="status" hidden></div>`,
+    `<button class="btn ghost" onclick="window._gch=null;closeAll()">Cancel</button><button class="btn navy" id="gchSave" onclick="gcalChooseSave()">Save</button>`);
+  const s=el('gchTo'); if(s){ s.value=D.to; if(s.value!==D.to) s.value='main:'+(GCAL.main||''); }
+  gcalChooseSet();
+}
+function gcalChooseSet(){                                             // the window's ticks and pick, kept while it is open (and when Back returns to it)
+  const D=window._gch, m=el('modal'); if(!D||!m) return;
+  m.querySelectorAll('[data-gch-main]').forEach(c=>{ const id=c.getAttribute('data-gch-main'), i=D.off.indexOf(id);
+    if(c.checked&&i>-1) D.off.splice(i,1); else if(!c.checked&&i<0) D.off.push(id); });
+  m.querySelectorAll('[data-gch-cal]').forEach(c=>{ const id=c.getAttribute('data-gch-cal'), i=D.drop.indexOf(id);
+    if(c.checked&&i>-1) D.drop.splice(i,1); else if(!c.checked&&i<0) D.drop.push(id); });
+  const s=el('gchTo');
+  if(s){ if(s.value.indexOf('cal:')===0&&D.drop.includes(s.value.slice(4))) s.value='main:'+(GCAL.main||''); D.to=s.value; }
+  const w=el('gchWarn'); if(!w) return;
+  const anyOn=[...m.querySelectorAll('[data-gch-main],[data-gch-cal]')].some(c=>c.checked);
+  const toMain=String(D.to).indexOf('main:')===0, mainOff=toMain&&D.off.includes(String(D.to).slice(5));
+  const t=!anyOn?'Nothing from Google will show in the portal.':mainOff?'Portal appointments will still go to that main calendar. To keep them off it, pick another calendar under Portal appointments go to.':'';
+  w.textContent=t; w.hidden=!t;
+}
+function gcalChooseSave(){
+  gcalChooseSet();
+  const D=window._gch; if(!D) return closeAll();
+  const L=gcalAcctList(), list=gcalMine();
+  const off=L.map(A=>String(A.id||'')).filter(id=>D.off.includes(id));
+  const keep=list.filter(x=>!D.drop.includes(x.id)), dropped=list.filter(x=>D.drop.includes(x.id));
+  let to='', newMain='';
+  if(String(D.to).indexOf('cal:')===0){ const id=D.to.slice(4); if(keep.some(x=>x.id===id)) to=id; }
+  else if(String(D.to).indexOf('main:')===0){ const id=D.to.slice(5); if(id&&id!==GCAL.main&&gcalAcct(id)) newMain=id; }
+  if(dropped.length) gcalMineSave(keep);
+  const patch={gcalNoMain:off,gcalTo:to}; if(newMain) patch.gcalMain=newMain;
+  userSetSave(patch); if(newMain) gcalUseMain();
+  const gone=new Set(dropped.map(x=>gcalKey(x.id)).concat(L.filter(A=>off.includes(String(A.id||''))).map(A=>gcalAcctKey(A.id))));
+  GCAL.events=GCAL.events.filter(g=>!gone.has(apptCalKey(g)));    // gone at once; the next read brings the rest up to date
+  window._gch=null;
+  logAudit('Chose which Google calendars show','Shown to the person who chose them only');
+  closeAll(); render(); mdReturn();
+  const shown=L.length-off.length+keep.length, T=gcalTarget();
+  toast((shown?'Saved. '+shown+' Google calendar'+(shown>1?'s show':' shows')+' here':'Saved. Nothing from Google shows here now')
+    +'. Portal appointments you send to Google go to '+T.name+'.');
+  gcalFetch(true);
+}
+
+/* ---- Apple, Outlook and other linked calendars (np-ical) ---- */
+const ICAL_KIND={apple:'Apple calendar',outlook:'Outlook calendar',google:'Google calendar'};
+const ICAL_COLORS=['#C2410C','#0F766E','#BE185D','#B45309','#8E5BD0'];   // the first apart from the person's own calendar (purple)
+const ICAL_ID_RX=/^i[0-9a-f]{12}$/;
+function icalKeyIs(k){ return String(k||'').indexOf('ical:')===0; }
+function icalOn(){ return realSession()&&!DEMO_VIEW&&sbOn()&&state.role!=='family'; }
+function icalHas(){ return typeof ICAL!=='undefined'&&!!ICAL.who&&ICAL.who===gcalWho()&&ICAL.cals.length>0; }
+function icalEvs(){ return icalHas()?ICAL.events:[]; }
+function extOn(){ return (typeof GCAL!=='undefined'&&GCAL.connected)||icalHas(); }
+function extEvents(){ return ((typeof GCAL!=='undefined'&&GCAL.connected)?GCAL.events:[]).concat(icalEvs()); }   // the person's own events: Google and the links
+function icalKind(host){ host=String(host||'').toLowerCase(); return /(^|\.)icloud\.com$/.test(host)?'apple':/(^|\.)outlook\.(office365|office|live)\.com$/.test(host)?'outlook':host==='calendar.google.com'?'google':''; }
+function icalMeta(id){ return ((((USER_SET[userKey()]||{}).icals)||{})[id])||{}; }
+function icalCalsOf(arr){ return (Array.isArray(arr)?arr:[]).filter(c=>c&&ICAL_ID_RX.test(String(c.id||''))).slice(0,10)
+  .map(c=>({id:String(c.id),name:String(c.name||'').slice(0,80),host:String(c.host||'').slice(0,120)})); }
+function icalCalDefs(){
+  if(!icalHas()) return [];
+  return ICAL.cals.map((c,i)=>{ const m=icalMeta(c.id), kn=ICAL_KIND[icalKind(c.host)]||'Linked calendar';
+    return {key:'ical:'+c.id,name:String(m.name||c.name||kn).slice(0,80),color:gcalHex(m.color)||ICAL_COLORS[i%ICAL_COLORS.length],icon:'calendar',ical:c.id,kindName:kn}; });
+}
+function icalLabels(){                                                // the legend says Your calendars once a link is in
+  try{ const on=icalHas();
+    if(typeof HM_KIND!=='undefined'&&HM_KIND.google) HM_KIND.google[0]=on?'Your calendars':'Google Calendar';
+    const k=(typeof CX_KINDS!=='undefined')&&CX_KINDS.find(x=>x.k==='google'); if(k){ k.many=on?'Your calendars':'Google Calendar'; k.one=on?'Calendar':'Google'; }
+  }catch(e){}
+}
+function icalClear(){ ICAL.cals=[]; ICAL.events=[]; ICAL.who=''; ICAL.err={}; ICAL.at=0; ICAL.loading=false; icalLabels(); }
+async function icalSrv(action,extra){                                 // the np-ical server function, as the signed-in person
+  if(!icalOn()) return {status:0,ready:false};
+  const url=String(BACKEND.url).replace(/\/+$/,'')+'/functions/v1/np-ical';
+  const pinned=BACKEND.fnRegion?url+'?forceFunctionRegion='+encodeURIComponent(BACKEND.fnRegion):url;   // next to the database, as np-gcal
+  if(AUTH.session&&AUTH.session.at&&Date.now()-AUTH.session.at>50*60000) await sbRefresh();
+  const send=u=>fetch(u||pinned,{method:'POST',headers:{'Content-Type':'application/json',apikey:BACKEND.anon,
+    Authorization:'Bearer '+sbTok(),'X-Requested-With':'XmlHttpRequest'},body:JSON.stringify(Object.assign({action},extra||{}))});
+  try{
+    let r;
+    try{ r=await send(); }catch(e){ r=await send(url); }
+    if(r.status===401&&sbTok()&&await sbRefresh()) r=await send();
+    const d=await r.json().catch(()=>({}));
+    return Object.assign({},(d&&typeof d==='object'&&!Array.isArray(d))?d:{},{status:r.status});
+  }catch(e){ return {status:0,error:'offline'}; }
+}
+let _icalTimer=null;
+async function icalLoad(quiet){
+  if(!icalOn()) return;
+  const me=gcalWho(); if(!me) return;
+  if(!_icalTimer) _icalTimer=setInterval(()=>{                         // every 15 minutes while the page is open
+    if(document.hidden||ICAL.loading||!icalOn()) return;
+    if(ICAL.who===gcalWho()){ if(ICAL.cals.length) icalFetch(true); } else icalLoad(true); },15*60*1000);
+  if(ICAL.who&&ICAL.who!==me) icalClear();
+  const d=await icalSrv('list');
+  if(gcalWho()!==me) return;
+  if(d.status!==200||!d.ok) return;                                   // not set up, or a passing problem: the next round asks again
+  ICAL.ready=true; ICAL.who=me; ICAL.cals=icalCalsOf(d.cals); icalLabels();
+  if(ICAL.cals.length) await icalFetch(quiet); else { ICAL.events=[]; render(); }
+}
+function icalEvOf(e){                                                 // an event from a link, as the page keeps it
+  const pad=n=>String(n).padStart(2,'0'), allday=!!e.allday;
+  let dt, tm='', dur=30;
+  if(allday) dt=String(e.start||'').slice(0,10);
+  else{ const s=new Date(e.start); if(isNaN(+s)) return null;
+    const sd=zOf(s); dt=sd.getFullYear()+'-'+pad(sd.getMonth()+1)+'-'+pad(sd.getDate()); tm=pad(sd.getHours())+':'+pad(sd.getMinutes());
+    const en=e.end?new Date(e.end):null; if(en&&!isNaN(+en)) dur=Math.max(15,Math.round((en-s)/60000)); }
+  if(!/^\d{4}-\d\d-\d\d$/.test(dt)) return null;
+  const cal=String(e.cal);
+  return gcalMapClient({ id:'ic_'+gcalHash(cal)+'_'+gcalHash(String(e.uid||'')+'|'+String(e.rid||'')+'|'+String(e.start||'')), gcal:true, ical:cal, gkey:'ical:'+cal, acct:null, geid:'',
+    title:String(e.title||'(no title)').slice(0,200), date:dt, time:tm||'09:00', allday, dur, loc:String(e.loc||'').slice(0,200), link:'',
+    cancelled:0, type:'Calendar', provider:'', flag:'', ride:'', notes:[], files:[] });
+}
+async function icalFetch(quiet){
+  if(!icalOn()||!icalHas()) return;
+  const me=ICAL.who, tmin=new Date(), tmax=new Date(); tmin.setDate(tmin.getDate()-7); tmax.setDate(tmax.getDate()+45);
+  ICAL.loading=true;
+  const d=await icalSrv('events',{from:tmin.toISOString(),to:tmax.toISOString()});
+  ICAL.loading=false;
+  if(ICAL.who!==me||gcalWho()!==me) return;
+  if(d.status!==200||!d.ok){
+    if(!quiet) toast(d.error||(d.status===0?'Your linked calendars couldn’t be reached. Check your connection and try again.':'Your linked calendars couldn’t be read right now. Try again in a moment.'));
+    return; }
+  const err={}; (Array.isArray(d.cals)?d.cals:[]).forEach(c=>{ if(c&&ICAL_ID_RX.test(String(c.id||''))) err[c.id]=c.ok===false?String(c.error||'That calendar couldn’t be read.').slice(0,200):''; });
+  ICAL.err=err; ICAL.at=Date.now();
+  const ids=new Set(ICAL.cals.map(c=>c.id));
+  ICAL.events=(Array.isArray(d.events)?d.events:[]).filter(e=>e&&ids.has(String(e.cal))).map(icalEvOf).filter(e=>e&&!e.dup);
+  render();
+  if(!quiet){
+    const n=ICAL.events.length, bad=Object.values(err).filter(Boolean).length, many=ICAL.cals.length>1;
+    const day=x=>x.toLocaleDateString('en-US',{month:'short',day:'numeric'});
+    toast((n?n+' event'+(n>1?'s':'')+' loaded from your linked calendar'+(many?'s':'')+'.':'No events from '+day(tmin)+' to '+day(tmax)+' on your linked calendar'+(many?'s':'')+'.')
+      +(bad?' '+(bad===1?'One':bad)+' couldn’t be read: see Calendar settings.':''));
+  }
+}
+function icalForm(note){
+  if(!icalOn()) return toast('Sign in to add a calendar.');
+  openModal('Add an Apple or Outlook calendar',`
+    <div class="tiny muted" style="margin-bottom:10px">Show a calendar from Apple iCloud, Outlook or another Google account here, next to the portal’s. Paste its link: the portal keeps it on its server, reads the calendar to show its events only to you, and never changes it.</div>
+    <div class="field"><label for="icUrl">Calendar link</label><input class="inp" id="icUrl" placeholder="webcal://…icloud.com/published/… or https://…/calendar.ics" autocomplete="off" autocapitalize="off" spellcheck="false"
+      onkeydown="if(event.key==='Enter'){event.preventDefault();icalAdd();}"></div>
+    <div class="field"><label for="icName">Name in the portal (optional)</label><input class="inp" id="icName" maxlength="80" placeholder="e.g. ENG Home" autocomplete="off"></div>
+    <details class="v1243-how v1266-how" open><summary>Apple iCloud (iPhone, iPad or Mac)</summary><ol>
+      <li>On an iPhone or iPad, open Calendar and tap Calendars.</li>
+      <li>Tap the ⓘ next to the calendar, turn on Public Calendar, then tap Share Link and Copy.</li>
+      <li>On a Mac, open Calendar, Control-click the calendar, choose Share Calendar, tick Public and copy the link.</li></ol></details>
+    <details class="v1243-how v1266-how"><summary>Outlook or Microsoft 365</summary><ol>
+      <li>Open Outlook on the web and go to Settings (the gear), Calendar, Shared calendars.</li>
+      <li>Under Publish a calendar, pick the calendar and Can view all details, then Publish.</li>
+      <li>Copy the ICS link.</li></ol></details>
+    <details class="v1243-how v1266-how"><summary>Another Google account</summary><ol>
+      <li>Open Google Calendar on a computer and go to Settings (the gear).</li>
+      <li>Click the calendar, scroll to Integrate calendar and copy the Secret address in iCal format.</li></ol></details>
+    <div class="tiny muted">Anyone who has this link can see the calendar, so share it only here. Turn the link off in Apple or Outlook any time, and the portal stops showing it. Changes can take a while to show: Apple and Outlook update these links on their own schedule.</div>
+    <div id="icMsg" class="tiny" role="alert" style="color:#9A3B2E;margin-top:8px;min-height:1em">${note?esc(note):''}</div>`,
+    `<button class="btn ghost" onclick="closeAll()">Cancel</button><button class="btn navy" id="icGo" onclick="icalAdd()">Add calendar</button>`);
+  setTimeout(()=>{ const i=el('icUrl'); if(i) i.focus(); },60);
+}
+async function icalAdd(){
+  const msg=t=>{ const m=el('icMsg'); if(m) m.textContent=t; };
+  const url=String((el('icUrl')||{}).value||'').trim(), name=String((el('icName')||{}).value||'').trim().slice(0,80);
+  if(!url) return msg('Paste the calendar’s link first.');
+  if(!/^(webcals?|https?):\/\//i.test(url)) return msg('That doesn’t look like a calendar link. It starts with webcal:// or https://.');
+  if(icalHas()&&ICAL.cals.length>=10) return msg('You can add up to 10 calendar links. Remove one first.');
+  const b=el('icGo'); if(b){ b.disabled=true; b.textContent='Checking…'; }
+  const me=gcalWho(), d=await icalSrv('add',Object.assign({url},name?{name}:{}));
+  if(b){ b.disabled=false; b.textContent='Add calendar'; }
+  if(gcalWho()!==me) return;
+  if(d.status===404) return msg('Linked calendars need a server update that isn’t in yet.');
+  if(!d.ok) return msg(d.error||(d.status===0?'The portal couldn’t be reached. Check your connection and try again.':'That calendar couldn’t be added. Try again in a moment.'));
+  ICAL.ready=true; ICAL.who=me; ICAL.cals=icalCalsOf(d.cals); icalLabels();
+  const c=ICAL.cals.find(x=>x.id===d.id), nm=(c&&c.name)||ICAL_KIND[d.kind]||'Your calendar';
+  if(!d.existing) logAudit('Added a linked calendar','Shown to the person who added it only');
+  closeAll(); render(); mdReturn();
+  toast(d.existing?'That calendar is already added.':nm+' added. Its events show on your calendar and home page, only to you.');
+  icalFetch(true);
+}
+function icalEdit(id){
+  const D=icalCalDefs().find(c=>c.ical===id); if(!D) return;
+  glyphPicker({ heading:'Edit linked calendar', nameLabel:'Calendar', name:D.name, placeholder:D.kindName, color:D.color, icon:'calendar',
+    note:'Only you see this calendar in the portal. A new name or colour here doesn’t change it in '+(D.kindName==='Linked calendar'?'its own app':D.kindName.replace(' calendar',''))+'.',
+    onSave:g=>{ const all=Object.assign({},((USER_SET[userKey()]||{}).icals)||{}), nm=String(g.name||'').trim().slice(0,80);
+      all[id]={name:nm&&nm!==D.name?nm:(icalMeta(id).name||''),color:gcalHex(g.color)||''};
+      userSetSave({icals:all}); closeAll(); render(); toast('Calendar saved.'); } });
+}
+async function icalDel(id){
+  const D=icalCalDefs().find(c=>c.ical===id); if(!D) return;
+  const d=await icalSrv('remove',{id});
+  if(!d.ok) return toast(d.error||'That calendar couldn’t be removed right now. Try again in a moment.');
+  ICAL.cals=icalCalsOf(d.cals); ICAL.events=ICAL.events.filter(g=>g.ical!==id); icalLabels();
+  const all=Object.assign({},((USER_SET[userKey()]||{}).icals)||{}); if(all[id]){ delete all[id]; userSetSave({icals:all}); }
+  logAudit('Removed a linked calendar','');
+  if(typeof _setHub!=='undefined'&&_setHub&&el('modal')&&el('modal').classList.contains('on')) settingsHub.apply(null,_setHub);
+  render(); toast(D.name+' removed from the portal, and its link is deleted from the server. Nothing changed in the calendar itself.');
+}
+function icalCard(){                                                  // Calendar settings: the person's linked calendars
+  if(!icalOn()||!icalHas()) return '';
+  const defs=icalCalDefs();
+  return `<div class="v1243-gc" data-icals><div class="set-h">Your linked calendars</div>
+    ${defs.map(c=>{ const er=(ICAL.err||{})[c.ical];
+      return `<div class="v1243-gr" data-ical="${esc(c.ical)}"><i style="background:${c.color}"></i><div><b>${esc(c.name)}</b>${er?`<span class="bad">${esc(er)}</span>`:`<span>${esc(c.kindName)} · read only, shows only to you</span>`}</div>
+        <button class="btn ghost sm" onclick="closeAll();icalEdit(this.closest('[data-ical]').dataset.ical)" title="Rename or recolor" aria-label="Rename or recolor ${esc(c.name)}">✎</button>
+        <button class="btn ghost sm" onclick="icalDel(this.closest('[data-ical]').dataset.ical)" title="Remove from the portal" aria-label="Remove ${esc(c.name)} from the portal">✕</button></div>`; }).join('')}
+    <div class="v1266-gcbar"><button type="button" class="btn ghost sm" onclick="icalFetch()">⟳ Refresh</button></div></div>`;
+}
+function icalOpen(id){                                                // a linked calendar's event: its details, read only
+  const g=icalEvs().find(x=>x.id===id); if(!g) return;
+  const c=g.cid?client(g.cid):null, cal=calDef(apptCalKey(g)), kn=(icalCalDefs().find(x=>x.ical===g.ical)||{}).kindName||'Linked calendar';
+  const when=g.allday?'All day':relDay(g.date)+' at '+hm12(g.time);
+  openDrawer(esc(g.title), esc(when),`
+    <div class="sec-note v1266-inote"><span>↗</span><div><b>From your ${esc(cal.name)}</b>Read only. Change it in ${kn==='Apple calendar'?'Apple Calendar':kn==='Outlook calendar'?'Outlook':kn==='Google calendar'?'Google Calendar':'its own app'}; the portal shows the change the next time it reads the calendar.</div></div>
+    <section class="card"><div class="card-h"><h2>Details</h2></div><div class="card-b">
+      ${[['When',g.allday?fmtDate(g.date)+' · all day':fmtDate(g.date)+' at '+hm12(g.time)],
+         ...(!g.allday?[['Duration',g.dur+' minutes']]:[]),
+         ...(c?[['Client','UCI '+c.uci]]:[]),
+         ...(g.loc?[['Location',g.loc]]:[]),
+         ['Source',cal.name+(cal.name!==kn?' ('+kn+')':'')]]
+        .map(([k,v])=>`<div style="display:flex;justify-content:space-between;gap:12px;padding:7px 0;border-bottom:1px solid var(--line)"><span class="muted tiny">${k}</span><b style="font-size:13.2px;text-align:right">${esc(v)}</b></div>`).join('')}
+    </div></section>`,
+    `<button class="btn ghost" onclick="closeAll()">Close</button>`);
 }
 
 /*@@v1260js*/

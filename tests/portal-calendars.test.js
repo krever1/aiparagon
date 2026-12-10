@@ -132,7 +132,7 @@ const VAN = 'team-van@group.calendar.google.com', SHARED = 'erica-shared@group.c
   const dirMenu = await addMenu(page, '#view .cx-card');
   check('Calendar page: the chips are labelled Calendars, with one + Add calendar: a Google calendar or a portal calendar for a director (v12.45)',
     await page.evaluate(() => (document.querySelector('#view .cx-card .v1243-cl') || {}).textContent === 'Calendars') && (await chipBtns(page, '#view .cx-card')).join('|') === 'Show all|Add calendar'
-      && dirMenu.join('|') === 'Add a Google calendar|Create a portal calendar',
+      && dirMenu.join('|') === 'Choose your Google calendars|Add a Google calendar|Add an Apple or Outlook calendar|Create a portal calendar',   // v12.66: and choosing calendars, and Apple or Outlook links
     JSON.stringify({ btns: await chipBtns(page, '#view .cx-card'), dirMenu }));
   await clickChip(page, '#view .cx-card', 'Google Calendar');
   P = await pane(page);

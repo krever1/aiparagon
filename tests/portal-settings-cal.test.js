@@ -100,7 +100,7 @@ const A1 = { id: 'a1111111111111111', email: 'dana@gmail.test', tok: 'tokA' };
   check('the portal calendars are listed: the team’s, my own and the one the team made', R.some((r) => /^Maple Care calendar/.test(r)) && R.some((r) => /^Dana’s calendar/.test(r)) && R.includes('Misc Calendar'), JSON.stringify(R));
   check('no Google calendar in the portal list (it is listed with its account above)', !R.some((r) => /Google/.test(r)) && /Your Google calendars/i.test(M.body), JSON.stringify(R));
   let menu = await menuOf(page);
-  check('+ Add calendar offers a Google calendar by ID, another Google account and a portal calendar', menu.join('|') === 'Add a Google calendar|Link another Google account|Create a portal calendar', JSON.stringify(menu));
+  check('+ Add calendar offers a Google calendar by ID, another Google account and a portal calendar (v12.66: and choosing calendars, and Apple or Outlook links)', menu.join('|') === 'Choose your Google calendars|Add a Google calendar|Link another Google account|Add an Apple or Outlook calendar|Create a portal calendar', JSON.stringify(menu));
   await page.keyboard.press('Escape'); await page.waitForTimeout(150);
   M = await md(page);
   check('Esc closes the menu and leaves Settings open', M.open && /Portal calendars/i.test(M.body) && await page.evaluate(() => !el('cxMenu')), M.title);
