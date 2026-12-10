@@ -384,7 +384,7 @@ Click your name at the bottom of the sidebar for your **profile**: credentials (
 - **Demonstration view** (director).
 - **Dashboard page names** (director): **Rename pages** gives each page in the menu the team's own name (the family menu's pages are under their own heading). Binders are renamed on the Documents and Templates pages: click the gear, then click the binder's name.
 - **Certification reminders** (director): how many days ahead, and who is told.
-- **Session**: auto sign-out after 15 minutes, 30 minutes or 1 hour idle, or Never. Your setting only.
+- **Session**: auto sign-out after 15 minutes, 30 minutes or 1 hour idle, or Never. Your setting only. Leaving the portal signs you out whatever this says (see Sign out).
 - **Staff display** (director): Full names or Initials only.
 - **Switch view** (directors).
 
@@ -459,6 +459,8 @@ The gear on Home opens it (staff and families have it too; attention icons are f
 **4. Change your password.** Your name (sidebar) > Settings > Security > Change password.
 
 **5. Sign out.** The power button on your name card, or profile > Sign out. This signs out this device only.
+
+Leaving the portal also signs you out. Go to another website, close the tab or close the browser, and coming back (the Back arrow, the address, a bookmark) shows the sign-in page with your email filled in and "You were signed out when you left the portal." Reloading the page keeps you signed in, and so does opening the portal in a second tab while another tab is still signed in.
 
 ### Setup and settings
 
