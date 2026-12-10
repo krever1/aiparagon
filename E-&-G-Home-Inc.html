@@ -3924,6 +3924,8 @@ body.v1260-dragging,body.v1260-dragging *{cursor:grabbing!important;user-select:
 .v1262-mv{display:flex;gap:4px;flex:none}
 .v1262-mv .btn{min-width:32px;min-height:32px;padding:0;justify-content:center}
 @media(max-width:600px){.v1262-tgr{grid-template-columns:minmax(0,1fr) 64px 100px}}
+/* v12.62.1: a name typed over in place breaks if it has no spaces, so a long one never pushes the page sideways */
+#view .rn{overflow-wrap:anywhere}
 /*@@v1262css-end*/
 </style>
 </head>
@@ -8010,7 +8012,9 @@ function layoutChrome(page,cols,cards,cfg){
       if(!window._layDrag) return;                                   // v12.22: only a section being moved; other drops carry on to their own handlers
       e.preventDefault(); e.stopPropagation();
       const src=cards.find(x=>x.dataset.lid===window._layDrag);
-      if(src&&src!==sec){ sec.parentElement.insertBefore(src,sec); layoutSaveFromDom(page); render(); }
+      /* v12.62.1: a card that is not in a column (a client's Profile across the top) is not a place to drop: the section went
+         outside the columns, the save left it out and it came back somewhere else. It goes to the top of the first column. */
+      if(src&&src!==sec){ if(cols.some(c=>c.contains(sec))) sec.parentElement.insertBefore(src,sec); else cols[0].insertBefore(src,cols[0].firstChild); layoutSaveFromDom(page); render(); }
       window._layDrag=null;
     });
   });
@@ -10025,9 +10029,11 @@ function keepExt(old,nv){ const m=String(old).match(/(\.[a-z0-9]{2,5})$/i); retu
 const encQ=v=>encodeURIComponent(v);
 
 /* ── binders ── */
+function v12621BinderTaken(n,except){ n=String(n||'').trim().toLowerCase(); return binderKeys().find(k=>k!==except&&String(FOLDER_NAMES[k]||k).trim().toLowerCase()===n); }   // v12.62.1
 function binderRenameTo(key,nv){
-  nv=String(nv||'').trim(); if(!nv) return render();
+  nv=String(nv||'').replace(/\s+/g,' ').trim().slice(0,80); if(!nv) return render();   // v12.62.1: 80 characters at most
   const old=FOLDER_NAMES[key]||key; if(nv===old) return render();
+  const dup=v12621BinderTaken(nv,key); if(dup){ render(); return toast(`There is already a binder called ${FOLDER_NAMES[dup]||dup}. Pick another name.`); }   // v12.62.1
   FOLDER_NAMES[key]=nv; const cb=CUSTOM_BINDERS.find(b=>b.key===key); if(cb) cb.name=nv;
   bindersSave(); logAudit('Renamed binder',`${old} → ${nv}`);
   try{ renderNav(); }catch(e){}
@@ -14600,7 +14606,7 @@ function v1257AutoScroll(y){                                          // near th
   if(y<m) window.scrollBy(0,-Math.ceil((m-y)/3)); else if(y>h-m) window.scrollBy(0,Math.ceil((y-(h-m))/3));
 }
 document.addEventListener('dragstart',e=>{
-  const r=e.target&&e.target.closest&&e.target.closest('[data-ddn]'); if(!r||state.role!=='director') return;
+  const r=e.target&&e.target.closest&&e.target.closest('[data-ddn]'); if(!r||state.role!=='director'){ V1257_DRAG=null; return; }   // v12.62.1: any other drag forgets an old one
   const id=r.getAttribute('data-dk'); V1257_DRAG=V1257_SEL.has(id)&&V1257_SEL.size>1?[...V1257_SEL]:[id];
   binderDrag=null; subDrag=null; TPL_DRAG=null;
   if(V1257_DRAG.length>1) document.querySelectorAll('#view .v1257-dr').forEach(x=>{ if(V1257_SEL.has(x.dataset.dk)) x.classList.add('v1247-drag'); }); else r.classList.add('v1247-drag');
@@ -17053,7 +17059,8 @@ function binderForm(){
     `<button class="btn ghost" onclick="closeAll()">Cancel</button><button class="btn navy" onclick="binderAdd()">Create binder</button>`);
 }
 function binderAdd(){
-  const n=(el('nbN').value||'').trim(); if(!n) return toast('Name the binder.');
+  const n=(el('nbN').value||'').replace(/\s+/g,' ').trim().slice(0,80); if(!n) return toast('Name the binder.');
+  if(v12621BinderTaken(n)) return toast(`There is already a binder called ${n}. Pick another name.`);   // v12.62.1
   const key='cb_'+Date.now();
   CUSTOM_BINDERS.push({key,name:n,sub:(el('nbS').value||'').trim(),section:!!(el('nbSec')&&el('nbSec').checked)});
   FOLDER_NAMES[key]=n;
@@ -22497,7 +22504,7 @@ function saveTplAssign(tid){
    The director sets their own email + password — either on the welcome screen or later
    from Account settings. Real Supabase Auth when the project is configured;
    a clearly-labelled local credential otherwise so the pilot still works. */
-const APP_VERSION='v12.62 beta';                                     // v12.22: the one build label, on the sign-in screen and in the sidebar
+const APP_VERSION='v12.62.1 beta';                                     // v12.22: the one build label, on the sign-in screen and in the sidebar
 try{ const vs=document.getElementById('verStamp'); if(vs) vs.textContent=APP_VERSION; }catch(e){}
 let AUTH={ email:'', session:null, mode:'none' };   // mode: supabase | local | none
 /* ── v9.28: per-user layer ─────────────────────────────────────────────
@@ -27467,7 +27474,8 @@ function v1260BinderForm(forWho){
     `<button class="btn ghost" onclick="closeAll()">Cancel</button><button class="btn navy" onclick="v1260BinderAdd()">Create binder</button>`);
 }
 function v1260BinderAdd(){
-  const n=fClean(el('nbN').value); if(!n) return toast('Name the binder.');
+  const n=fClean(el('nbN').value).slice(0,80); if(!n) return toast('Name the binder.');
+  if(v12621BinderTaken(n)) return toast(`There is already a binder called ${n}. Pick another name.`);   // v12.62.1
   const forWho=window._v1260BFor==='staff'?'staff':'clients', key='cb_'+Date.now();
   CUSTOM_BINDERS.push({key,name:n,sub:(el('nbS').value||'').trim(),section:false,for:forWho});
   FOLDER_NAMES[key]=n;
@@ -28227,7 +28235,7 @@ function v1260DueCard(){
 const V1260_ROW='[data-ddn],[data-v1260d],[data-trow]';
 const V1260_NODRAG='input,button,a,select,textarea,label,.rn-inp,.rm-dot,.v1256-ckw,[contenteditable="true"]';
 let V1260_PD=null;
-document.addEventListener('dragstart',e=>{ const r=e.target&&e.target.closest&&e.target.closest(V1260_ROW); if(!r) return; e.preventDefault(); e.stopImmediatePropagation(); },true);
+document.addEventListener('dragstart',e=>{ const r=e.target&&e.target.closest&&e.target.closest(V1260_ROW); if(!r) return; e.preventDefault(); e.stopImmediatePropagation(); V1257_DRAG=null; TPL_DRAG=null; TPL_MANY=null; },true);   /* v12.62.1: the browser's own drag never ends here, so forget what the older drag handlers recorded (a later binder drag moved that document) */
 function v1260Target(x,y,kind){
   const g=el('v1260Ghost'); if(g) g.style.display='none';
   const n=document.elementFromPoint(x,y); if(g) g.style.display='';
