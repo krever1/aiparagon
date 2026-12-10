@@ -3928,6 +3928,14 @@ body.v1260-dragging,body.v1260-dragging *{cursor:grabbing!important;user-select:
 /* v12.62.1: a name typed over in place breaks if it has no spaces, so a long one never pushes the page sideways */
 #view .rn{overflow-wrap:anywhere}
 /*@@v1262css-end*/
+/* v12.64: Google gave no calendar access: what to tick next time */
+.v1264-gnote{background:var(--warn-soft);border-color:#E8D6AE;color:#6E4F14;margin:0 0 12px;align-items:center}
+.v1264-gnote b{color:#5A3F0C}
+.v1264-gnote>div{flex:1;min-width:0}
+.v1264-gnote .btn{flex:none}
+.hm-sched .v1264-gnote{margin:12px 22px 4px}
+@media (max-width:600px){.hm-sched .v1264-gnote{margin:12px 16px 4px}}
+@media (max-width:600px){.v1264-gnote{flex-wrap:wrap}.v1264-gnote>div{flex-basis:calc(100% - 40px)}.v1264-gnote .btn{margin-left:26px}}
 </style>
 </head>
 <body>
@@ -4426,7 +4434,7 @@ let SYS_NOTIFS=[];
    Calendar events are still never stored: they are read live from Google.
    Until that server piece is set up, and in the demo view, it works as before: this session only. */
 const GCAL={ token:null, events:[], connected:false, loading:false, email:'', exp:0, kept:false, ready:null, owner:'',
-  accts:[], multi:false, max:1, main:'' };   // v12.44: every Google account kept for this login ({id,email,token,exp}); token/exp/email are the main one's (where portal appointments go)
+  accts:[], multi:false, max:1, main:'', scopeMiss:false };   // v12.64 scopeMiss: Google's last answer gave no calendar access   // v12.44: every Google account kept for this login ({id,email,token,exp}); token/exp/email are the main one's (where portal appointments go)
 const GCAL_SCOPE='https://www.googleapis.com/auth/calendar.events.owned';   // v12.38.3: events on calendars the person owns (the page only uses their primary one); Google's review asked for the narrowest scope
 /* v12.43: a person's other Google calendars. One they own is added by its ID, which GCAL_SCOPE already covers. A picker
    of every calendar in the account, shared ones too, needs two more permissions (the calendar list, and events on
@@ -4594,6 +4602,15 @@ function gcalConnect(add){                                             // v12.44
     tc.requestAccessToken();
   });
 }
+/* v12.64: Google lists each permission with its own box, and they start unticked. Ticking nothing still signs the
+   person in, but gives no calendar access, so np-gcal refuses it (reason scope). The page says what to tick. */
+const GCAL_TIP='Google asks which permissions to allow. Tick the box for Google Calendar, then click Continue.';
+const GCAL_SCOPE_TOAST='Google didn’t give the portal access to your calendar. Click Connect again and, on Google’s screen, tick the box for Google Calendar, then Continue.';
+function gcalScopeNote(where){
+  if(!GCAL.scopeMiss||GCAL.connected||!gcalReady()||state.role==='family') return '';
+  return `<div class="sec-note v1264-gnote" role="status" data-gnote="${where||''}"><span>!</span><div><b>Google didn’t give the portal access to your calendar</b>On Google’s screen each permission has its own box, and they start unticked. Click Connect again, tick the box for Google Calendar, then click Continue.</div>
+    <button type="button" class="btn gold sm" onclick="closeAll();gcalConnect()">Connect again</button></div>`;
+}
 function gcalConnectKept(add){                                        // v12.14: Google hands over a one-time code; the server keeps the connection
   gcalLoadSdk(()=>{
     let cc;
@@ -4611,6 +4628,7 @@ function gcalConnectKept(add){                                        // v12.14:
           GCAL.loading=false;
           if(gcalWho()!==me){ render(); return; }
           if(d.access_token){
+            GCAL.scopeMiss=false;                                     // v12.64
             gcalApply(d); render();
             const again=had.includes(d.account||''), more=had.length>0&&!again;
             logAudit(more?'Connected another Google account':'Connected Google Calendar','Stays connected until disconnected — events are never stored');
@@ -4622,6 +4640,7 @@ function gcalConnectKept(add){                                        // v12.14:
           }
           gcalSrvInfo(d,true);                                         // a refusal: what the server can do, never a new list
           if(gcalNotSetUp(d)){ GCAL.ready=false; render(); return toast('Staying connected needs a server update that isn’t in yet. Click Connect Google Calendar again to connect for this session.'); }
+          if(d.reason==='scope'){ GCAL.scopeMiss=true; render(); return toast(GCAL_SCOPE_TOAST); }   // v12.64: the calendar box was left unticked
           render(); toast(d.error||'Google Calendar could not be connected. Try again in a moment.');
         },
         error_callback:(e)=>{ toast(e&&e.type==='popup_failed_to_open'?'Your browser blocked Google’s sign-in window. Allow pop-ups for this site, then connect again.':'Google sign-in was closed before it finished.'); }
@@ -8292,8 +8311,8 @@ function settingsHub(tab,page,sub){
             <button class="btn ghost sm" onclick="closeAll();gcalDisconnect()">Disconnect</button></div>`)
         :gcalChecking()?`<div class="set-int"><div class="set-int-t"><b>Google Calendar</b><span>Checking for a connection you made earlier\u2026</span></div>
             <button class="btn ghost sm" disabled>Checking\u2026</button></div>`   // v12.40
-        :`<div class="set-int"><div class="set-int-t"><b>Google Calendar</b><span>Not connected. Connect it to see your Google events on the board and send portal appointments to Google.</span></div>
-            <button class="btn gold sm" onclick="closeAll();gcalConnect()">${GCAL.loading?'Connecting\u2026':'Connect'}</button></div>`):'';
+        :`${gcalScopeNote('set')}<div class="set-int"><div class="set-int-t"><b>Google Calendar</b><span>Not connected. Connect it to see your Google events on the board and send portal appointments to Google. Google asks which permissions to allow: tick the box for Google Calendar.</span></div>
+            <button class="btn gold sm" onclick="closeAll();gcalConnect()" title="${esc(GCAL_TIP)}">${GCAL.loading?'Connecting\u2026':'Connect'}</button></div>`):'';
       const team=calDefsAll().filter(c=>!calIsGoogle(c.key));   // v12.46: Google calendars are listed with their account above, never here
       const who=c=>{ const a=CAL_ACCESS[c.key]; return c.private?' \u00b7 private':(a&&a.mode==='listed'&&c.key!=='personal'?' \u00b7 listed staff only':''); };
       inner=`<div class="tiny muted" style="margin-bottom:10px">The calendars on the board, and the outside calendars connected to the portal. Click one to rename it, recolor it${dir?', choose who sees it or delete it':' or remove it'}.</div>
@@ -22558,7 +22577,7 @@ function saveTplAssign(tid){
    The director sets their own email + password — either on the welcome screen or later
    from Account settings. Real Supabase Auth when the project is configured;
    a clearly-labelled local credential otherwise so the pilot still works. */
-const APP_VERSION='v12.63 beta';                                     // v12.22: the one build label, on the sign-in screen and in the sidebar
+const APP_VERSION='v12.64 beta';                                     // v12.22: the one build label, on the sign-in screen and in the sidebar
 try{ const vs=document.getElementById('verStamp'); if(vs) vs.textContent=APP_VERSION; }catch(e){}
 let AUTH={ email:'', session:null, mode:'none' };   // mode: supabase | local | none
 /* ── v9.28: per-user layer ─────────────────────────────────────────────
@@ -26581,7 +26600,7 @@ function cxPage(p){
            ${GCAL.accts.length>1?`<button class="btn ghost sm" onclick="settingsHub('cal','calendar')" title="Your Google accounts: where portal appointments go, names, colours, disconnect">Google ✓ · ${GCAL.accts.length} accounts</button>`   /* v12.44 */
            :`<button class="btn ghost sm" onclick="gcalDisconnect()" title="${GCAL.kept?esc('Connected'+(GCAL.email?' as '+GCAL.email:'')+' · stays connected until you disconnect'):'Connected for this session only'}">Google ✓ · Disconnect</button>`}`
         :gcalChecking()?`<button class="btn ghost sm" disabled title="Looking for a Google Calendar connection you made earlier">Checking Google Calendar…</button>`   /* v12.40 */
-        :`<button class="btn gold sm" onclick="gcalConnect()">${GCAL.loading?'Connecting…':'Connect Google Calendar'}</button>`):''}
+        :`<button class="btn gold sm" onclick="gcalConnect()" title="${esc(GCAL_TIP)}">${GCAL.loading?'Connecting…':'Connect Google Calendar'}</button>`):''}
       ${seg}
       ${cxAddBtn(p,'')}
       <button type="button" id="v1259QB" class="btn ghost sm v1259-qb" aria-expanded="${!!state.cxLook}" aria-controls="v1259Q" onclick="calQuick()">${V1259_SLIDERS}Colors and text</button>
@@ -26608,7 +26627,7 @@ function cxPage(p){
       ${state.role==='director'?`<button type="button" class="v1254-ib" title="Add category" onclick="catForm(null)">${icPlus()}${icName('Add category')}</button><button type="button" class="v1254-ib" title="Edit categories" onclick="catPick()">${icPencil()}${icName('Edit categories')}</button>`:''}</div>`:''}
   </div>`;
   const body=v==='list'?cxList(p,A):`<div class="cx-wrap${v==='week'?' is-week':''}">${v==='week'?cxWeek(p,A):cxGrid(p,A)}${cxPane(p,A)}</div>`;
-  return head+`<section class="card cx-card" data-cx="${p}">
+  return head+(p==='calendar'?gcalScopeNote('cx'):'')+`<section class="card cx-card" data-cx="${p}">
     ${p==='calendar'&&state.cxLook?calQuickBar(A):''}
     <div class="cx-top">${p==='calendar'?calChipRow('cx'):cxLegend(p,v1260Counts(p,A))}${tools}</div>
     <div class="cx-body">${body}</div>
@@ -26707,6 +26726,9 @@ async function gcalFetchMore(tmin,tmax,who,rec){
 /* the chips: each calendar the person can see; hidden ones stay listed, struck through. v12.44: only the calendars of the
    view picked (All, Portal, or one Google account), and in All, grouped by account, each group shown or hidden at once */
 function calChipRow(where){
+  return (where==='hm'?gcalScopeNote('hm'):'')+calChipRowOnly(where);   // v12.64: on Home, the note when Google gave no calendar access
+}
+function calChipRowOnly(where){
   const all=calDefs(); if(!all.length) return '';
   if(where==='hm'&&all.length<2) return '';
   const defs=all.filter(c=>calViewHas(c.key));
