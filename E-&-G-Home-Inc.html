@@ -63,6 +63,7 @@ a{color:inherit}
 /* ══ LOGIN ══ */
 /* v12.12: nothing is shown until the page knows where you belong (dashboard or sign-in) */
 html.np-boot body>*:not(#bootSplash){visibility:hidden!important}
+html.np-away body>*{visibility:hidden!important}                    /* v12.63: a page kept by the browser when you left shows nothing until it knows you are still signed in */
 #bootSplash{display:none}
 html.np-boot #bootSplash{display:flex;position:fixed;inset:0;z-index:9999;align-items:center;justify-content:center;background:var(--bg)}
 #bootSplash .bs-ring{width:28px;height:28px;border-radius:50%;border:3px solid var(--line);border-top-color:var(--navy);animation:bsSpin .8s linear infinite}
@@ -7301,7 +7302,60 @@ function signIn(role){
    makes sure a slow or offline backend can never leave someone staring at it. */
 function bootReveal(){ document.documentElement.classList.remove('np-boot'); }
 setTimeout(bootReveal,9000);
-window.addEventListener('DOMContentLoaded',()=>{ setTimeout(bootPortal,40); });
+/* v12.63: leaving the portal signs you out (Erica, Dec 10: Back from another website opened it signed in).
+   The sign-in this browser keeps is used again only by a reload of the same tab, by the portal's own page
+   changes (npStay, read within a minute), by a tab the browser unloaded in the background and loads again
+   (a phone switching apps), or while another portal tab is open with the same account signed in. Coming back any other way (Back, the address, a bookmark, a browser opened again) shows the sign-in
+   page with the email kept. A page the browser kept in memory when you left (its back-forward cache) is
+   hidden as you leave and signed out when you come back, unless another tab is still signed in. */
+const NP_LIVE=(()=>{ try{ return typeof BroadcastChannel==='function'?new BroadcastChannel('np-live:'+NP_WS):null; }catch(e){ return null; } })();
+if(NP_LIVE) NP_LIVE.addEventListener('message',e=>{                // another tab asks: is anyone here still signed in?
+  const d=e.data||{};
+  if(d.q!=='live?'||!AUTH.signedIn||!AUTH.session||SB_DEAD||document.documentElement.classList.contains('np-away')) return;
+  if(String(AUTH.email||'').toLowerCase()!==String(d.em||'').toLowerCase()) return;
+  try{ NP_LIVE.postMessage({a:'live',id:d.id}); }catch(x){}
+});
+function npLiveTab(em,ms){                                          // true when another tab answers in time
+  return new Promise(res=>{
+    if(!NP_LIVE||!em) return res(false);
+    const id=Math.random().toString(36).slice(2); let t=null, done=false;
+    const h=e=>{ const d=e.data||{}; if(d.a==='live'&&d.id===id) end(true); };
+    const end=v=>{ if(done) return; done=true; clearTimeout(t); NP_LIVE.removeEventListener('message',h); res(v); };
+    NP_LIVE.addEventListener('message',h); t=setTimeout(()=>end(false),ms||400);
+    try{ NP_LIVE.postMessage({q:'live?',id,em:String(em).toLowerCase()}); }catch(x){ end(false); }
+  });
+}
+function npStay(){ try{ sessionStorage.setItem('np_stay',String(Date.now())); }catch(e){} }   // before the portal reloads itself
+function npStayed(){ let t=0; try{ t=+sessionStorage.getItem('np_stay')||0; sessionStorage.removeItem('np_stay'); }catch(e){} return !!t&&Date.now()-t>=0&&Date.now()-t<60000; }
+function npNavType(){ try{ const n=performance.getEntriesByType('navigation'); return (n&&n[0]&&n[0].type)||''; }catch(e){ return ''; } }
+let NP_LEFT=false;                                                  // the sign-in page says why
+async function npLeaveGate(){
+  try{ if(sessionStorage.getItem('np_left')){ sessionStorage.removeItem('np_left'); NP_LEFT=true; } }catch(e){}
+  const stayed=npStayed();                                          // read once, and cleared, on every load
+  if(!sbOn()) return;
+  let st=null; try{ st=JSON.parse(lsGet('np_auth')||'null'); }catch(e){}
+  if(!st||!st.session) return;
+  if(stayed||npNavType()==='reload'||document.wasDiscarded) return;   // wasDiscarded: the browser unloaded this tab in the background and is loading it again
+  if(await npLiveTab(st.email,400)) return;
+  st.session=null; if(lgNoRemember()) st.email='';
+  lsSet('np_auth',JSON.stringify(st)); lsDel('np_resume'); NP_LEFT=true;
+}
+function npLeftSay(){
+  if(!NP_LEFT||AUTH.signedIn) return; NP_LEFT=false;
+  const lg=el('login'); if(!lg||lg.style.display==='none'||!el('liErr')) return;
+  loginErr('You were signed out when you left the portal. Sign in again to keep going.');
+}
+window.addEventListener('pagehide',e=>{ if(e.persisted&&AUTH.signedIn&&sbOn()) document.documentElement.classList.add('np-away'); });
+window.addEventListener('pageshow',e=>{
+  const de=document.documentElement;
+  if(!e.persisted||!de.classList.contains('np-away')) return;
+  npLiveTab(AUTH.email,400).then(live=>{
+    if(live||!AUTH.signedIn){ de.classList.remove('np-away'); return; }
+    try{ sessionStorage.setItem('np_left','1'); }catch(x){}
+    signOut();                                                      // ends it on the server too, then opens a clean sign-in page
+  });
+});
+window.addEventListener('DOMContentLoaded',()=>{ setTimeout(()=>{ npLeaveGate().catch(()=>{}).then(()=>{ bootPortal(); npLeftSay(); }); },40); });
 function printSheet(html){ let p=el('printArea'); if(!p){ p=document.createElement('div'); p.id='printArea'; document.body.appendChild(p);} p.innerHTML=html;
   if(p.querySelector('.ov-doc')){ toast('Getting the pages ready to print\u2026'); return ovHydrate(p).then(()=>{
       if(p.querySelector('.ov-missing')) return toast('The original form could not be loaded, so it was not printed. Check your connection and try again.');
@@ -22504,7 +22558,7 @@ function saveTplAssign(tid){
    The director sets their own email + password — either on the welcome screen or later
    from Account settings. Real Supabase Auth when the project is configured;
    a clearly-labelled local credential otherwise so the pilot still works. */
-const APP_VERSION='v12.62.1 beta';                                     // v12.22: the one build label, on the sign-in screen and in the sidebar
+const APP_VERSION='v12.63 beta';                                     // v12.22: the one build label, on the sign-in screen and in the sidebar
 try{ const vs=document.getElementById('verStamp'); if(vs) vs.textContent=APP_VERSION; }catch(e){}
 let AUTH={ email:'', session:null, mode:'none' };   // mode: supabase | local | none
 /* ── v9.28: per-user layer ─────────────────────────────────────────────
@@ -23150,7 +23204,7 @@ async function finishRegister(){
     const e2=el('liEmail'); if(e2) e2.value=AUTH.email||em;
     return;
   }
-  location.replace(location.pathname+location.search);               // a clean page for the new agency
+  npStay(); location.replace(location.pathname+location.search);     // a clean page for the new agency (v12.63: npStay keeps the sign-in)
 }
 async function newAgencySave(){
   if(!sbOn()||!sbAuthed()||!ORG_ID) return;
@@ -23210,8 +23264,8 @@ async function doLogin(){
   try{ lsSet('np_resume','1'); }catch(e){}
   /* v12.9: this page still holds whatever the last account loaded. Another account starts
      from a clean page, so nothing of one agency can show in, or be saved into, another. */
-  if(NP_ACCT!==BOOT_ACCT){ location.replace(location.pathname+location.search); return; }
-  if(iso(zNow())!==T){ location.replace(location.pathname+location.search); return; }   // v12.19: the sign-in page was opened on an earlier day; open today's dashboard
+  if(NP_ACCT!==BOOT_ACCT){ npStay(); location.replace(location.pathname+location.search); return; }   // v12.63: npStay keeps the sign-in
+  if(iso(zNow())!==T){ npStay(); location.replace(location.pathname+location.search); return; }   // v12.19: the sign-in page was opened on an earlier day; open today's dashboard
   if(lsGet('np_setup_pending')) return newAgencyContinue();
   SB_DEAD=false;                                                     // v12.37: what waited for this sign-in goes first
   if(SB_HELD.length){ try{ await sbHeldFlush(); }catch(e){} }
