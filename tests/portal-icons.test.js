@@ -201,8 +201,8 @@ const A3 = { id: 'a3333333333333333', email: 'dana@school.test', tok: 'tokC' };
   const btns = await page.evaluate(() => [...document.querySelectorAll('#view .cx-card .v1243-x, #view .cx-card .v1254-ib.cx-add-b')].map((b) => b.textContent.trim()));   // v12.54: an icon button named in a hidden span
   check('one + Add calendar button (no separate Google calendar, Google account or Calendar buttons)', btns.join('|') === 'Add calendar', JSON.stringify(btns));
   let menu = await addMenu(page, '#view .cx-card');
-  check('director: the menu offers a Google calendar by ID, another Google account and a portal calendar (v12.66: and choosing calendars, and Apple or Outlook links)', menu.join('|') === 'Choose your Google calendars|Add a Google calendar|Link another Google account|Add an Apple or Outlook calendar|Create a portal calendar', JSON.stringify(menu));
-  check('home: the same button over the schedule', (await addMenu(page, '#view')).length === 5 || (await page.evaluate(() => { go('home'); return true; }) && (await addMenu(page, '#view .hm-sched')).length === 5));
+  check('director: the menu offers a Google calendar by ID, another Google account and a portal calendar (v12.66: and choosing calendars, and Apple or Outlook links)', menu.join('|') === 'Choose your Google calendars|Link another Google account|Add an Apple or Outlook calendar|Create a portal calendar', JSON.stringify(menu));   // v12.67: no Add a Google calendar with the list on
+  check('home: the same button over the schedule', (await addMenu(page, '#view')).length === 4 || (await page.evaluate(() => { go('home'); return true; }) && (await addMenu(page, '#view .hm-sched')).length === 4));
   await page.evaluate(() => go('calendar')); await page.waitForTimeout(250);
   await page.click('#view .cx-card .v1245-add'); await page.waitForTimeout(150);
   const mstate = await page.evaluate(() => ({ open: !!el('cxMenu'), exp: document.querySelector('#view .cx-card .v1245-add').getAttribute('aria-expanded'), focus: document.activeElement && document.activeElement.classList.contains('cx-mi') }));
@@ -214,8 +214,8 @@ const A3 = { id: 'a3333333333333333', email: 'dana@school.test', tok: 'tokC' };
   check('Create a portal calendar opens New calendar', await page.evaluate(() => /New calendar$/.test(el('mdTitle').textContent) && !el('cxMenu')));
   await page.evaluate(() => closeAll());
   await page.click('#view .cx-card .v1245-add'); await page.waitForTimeout(150);
-  await page.click('#cxMenu .cx-mi:has-text("Add a Google calendar")'); await page.waitForTimeout(250);
-  check('Add a Google calendar opens the calendar ID box', await page.evaluate(() => el('mdTitle').textContent === 'Add a Google calendar' && !!el('gcId')));
+  await page.click('#cxMenu .cx-mi:has-text("Choose your Google calendars")'); await page.waitForTimeout(250);
+  check('Choose your Google calendars opens the list of Google calendars (v12.67: in place of Add a Google calendar)', await page.evaluate(() => el('mdTitle').textContent === 'Choose your Google calendars' && !!el('gchList')));
   await page.evaluate(() => closeAll());
   const connected = await page.evaluate(() => { const prev = window.google; let asked = null;
     window.google = { accounts: { oauth2: { initCodeClient: (c) => { asked = c; return { requestCode() {} }; }, revoke() {} } } };

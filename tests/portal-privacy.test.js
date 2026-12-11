@@ -208,9 +208,12 @@ const leaks = (s, home) => SECRET.concat(home ? [/Elm Street House/] : []).filte
       return seen;
     });
     const OWNED = 'https://www.googleapis.com/auth/calendar.events.owned';
+    // v12.67: the calendar list is on for everyone, so the two read-only list permissions come along
+    const LISTS = ' https://www.googleapis.com/auth/calendar.calendarlist.readonly https://www.googleapis.com/auth/calendar.events.readonly';
     const code = asked.find((x) => x.kind === 'code'), tok = asked.find((x) => x.kind === 'token');
-    check('Google: connecting asks for calendar.events.owned (with openid, so the server knows the account)', code && code.scope === 'openid ' + OWNED, JSON.stringify(asked));
-    check('Google: connecting for this session only asks for calendar.events.owned alone', tok && tok.scope === OWNED, JSON.stringify(asked));
+    check('Google: connecting asks for calendar.events.owned and the read-only calendar list (with openid, so the server knows the account)', code && code.scope === 'openid ' + OWNED + LISTS, JSON.stringify(asked));
+    check('Google: connecting for this session only asks for calendar.events.owned and the read-only list', tok && tok.scope === OWNED + LISTS, JSON.stringify(asked));
+    check('Google: never calendar.readonly or the full calendar permission', asked.every((x) => !x.scope.split(' ').some((sc) => /\/calendar(\.readonly)?$/.test(sc))), JSON.stringify(asked));
     check('Google: never the wider calendar.events, and never a permission granted before', asked.length === 2 && asked.every((x) => x.incl === false && !x.scope.split(' ').includes('https://www.googleapis.com/auth/calendar.events')), JSON.stringify(asked));
     // the booking form says what really goes to Google (v12.38.4): title, time and place, no client details
     const note = await page.evaluate(() => {

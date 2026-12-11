@@ -73,7 +73,8 @@ async function start(file) {
 }
 
 // opts: viewport, bucket (page errors), calls (array that records Supabase calls), session (a stub account, below),
-// noOcr (the word reader cannot be fetched), relay (answers the np-relay, see below), rest (answers other calls first)
+// noOcr (the word reader cannot be fetched), relay (answers the np-relay, see below), rest (answers other calls first),
+// gcalHeads (v12.67: show the heads-up before connecting Google)
 async function newPage(env, opts) {
   opts = opts || {};
   const build = pdfjsBuild();
@@ -146,6 +147,9 @@ async function newPage(env, opts) {
     }
     return route.abort();
   });
+  // v12.67: the heads-up before connecting Google (shown once per device while Google reviews the calendar list) is
+  // taken as read, so suites that connect go straight to Google's stand-in; opts.gcalHeads keeps it
+  if (!opts.gcalHeads) await ctx.addInitScript(() => { try { if (!localStorage.getItem('np_gcal_heads')) localStorage.setItem('np_gcal_heads', '1'); } catch (e) {} });
   const page = await ctx.newPage();
   if (opts.bucket) page.on('pageerror', (e) => opts.bucket.push(e.message));
   return { ctx, page, calls };

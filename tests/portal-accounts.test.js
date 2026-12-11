@@ -250,7 +250,7 @@ const A3 = { id: 'a3333333333333333', email: 'dana@school.test', tok: 'tokC' };
   await page.evaluate(() => go('calendar')); await page.waitForTimeout(250);
   await page.click('#view .cx-card .v1245-add'); await page.waitForTimeout(150);
   const am = await page.evaluate(() => [...document.querySelectorAll('#cxMenu .cx-mi b')].map((x) => x.textContent.trim())); await page.evaluate(() => cxMenuClose());
-  check('Calendar page: + Add calendar offers Link another Google account (v12.45: one button)', am.includes('Link another Google account') && am.includes('Add a Google calendar'), JSON.stringify(am));
+  check('Calendar page: + Add calendar offers Link another Google account (v12.45: one button)', am.includes('Link another Google account') && am.includes('Choose your Google calendars'), JSON.stringify(am));   // v12.67: Choose has every Google calendar
   const hdr = await page.evaluate(() => [...document.querySelectorAll('.page-acts button')].map((b) => b.textContent.trim()).join(' | '));
   check('Calendar page: the header says how many Google accounts (it opens them), not Disconnect', /Google ✓ · 2 accounts/.test(hdr) && !/Google ✓ · Disconnect/.test(hdr), hdr);
   const connect = async (acct) => {
@@ -266,7 +266,7 @@ const A3 = { id: 'a3333333333333333', email: 'dana@school.test', tok: 'tokC' };
   };
   const cc = await connect(A3);
   const cb = NG.calls.filter((c) => c.action === 'connect').slice(-1)[0];
-  check('+ Google account opens Google’s account chooser, asking for the same permission as before', cc.select === true && cc.scope === 'openid https://www.googleapis.com/auth/calendar.events.owned', JSON.stringify(cc));
+  check('+ Google account opens Google’s account chooser, asking for the same permission as before', cc.select === true && cc.scope === 'openid https://www.googleapis.com/auth/calendar.events.owned https://www.googleapis.com/auth/calendar.calendarlist.readonly https://www.googleapis.com/auth/calendar.events.readonly', JSON.stringify(cc));   // v12.67: plus the read-only calendar list
   check('the page asks np-gcal to add it, keeping the others', cb && cb.add === true && cb.code === 'qa-code', JSON.stringify(cb));
   await page.waitForFunction(() => GCAL.accts.length === 3 && GCAL.events.some((g) => g.title === 'School pickup'), null, { timeout: 5000 }).catch(() => {});
   check('the third account is added, its events read with its own token, the main account unchanged', (await page.evaluate(() => GCAL.accts.length === 3 && GCAL.main === 'a2222222222222222')) && G.asked.some((a) => a.who === 'tokC'), JSON.stringify(await page.evaluate(() => GCAL.accts.map((a) => a.id))));
