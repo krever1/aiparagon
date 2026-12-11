@@ -101,7 +101,9 @@ const VAN = 'team-van@group.calendar.google.com', SHARED = 'erica-shared@group.c
   const saved = (k) => { const r = S.program.find((x) => x.key === 'usersettings'); return r && r.value && r.value.map && r.value.map[dir] ? r.value.map[dir][k] : undefined; };
 
   // ======================= 1. signed in, Google connected =======================
-  const { ctx, page } = await signedIn();
+  // v12.67: the calendar list is on for everyone; sections 1 and 2 are about adding one by its ID, so this device has it
+  // turned off (?gcallist=0), as before Google's review. Section 3 has the list on.
+  const { ctx, page } = await signedIn('?gcallist=0');
   check('the page is on Monday Nov 9 with the Google connection kept', await page.evaluate(() => T === '2026-11-09' && GCAL.connected && GCAL.kept), await page.evaluate(() => [T, GCAL.connected, GCAL.kept].join()));
   check('the main Google calendar was read', G.asked.some((a) => a.startsWith('/calendar/v3/calendars/primary/events')));
 
@@ -246,8 +248,8 @@ const VAN = 'team-van@group.calendar.google.com', SHARED = 'erica-shared@group.c
     return seen;
   });
   let sc = await scopes();
-  check('picker off (the default): connecting asks only for events on the person’s own calendars', sc.length === 2 && sc[0] === 'openid ' + OWNED && sc[1] === OWNED, JSON.stringify(sc));
-  check('picker off: + Google calendar opens the ID box', await page.evaluate(async () => { gcalAddForm(); await new Promise((r) => setTimeout(r, 150)); const t = el('mdTitle').textContent; closeAll(); return t === 'Add a Google calendar'; }));
+  check('picker off on this device (?gcallist=0): connecting asks only for events on the person’s own calendars', sc.length === 2 && sc[0] === 'openid ' + OWNED && sc[1] === OWNED, JSON.stringify(sc));
+  check('picker off on this device: + Google calendar opens the ID box', await page.evaluate(async () => { gcalAddForm(); await new Promise((r) => setTimeout(r, 150)); const t = el('mdTitle').textContent; closeAll(); return t === 'Add a Google calendar'; }));
   await ctx.close();
 
   // turned on for this device, as for the review video
@@ -259,26 +261,28 @@ const VAN = 'team-van@group.calendar.google.com', SHARED = 'erica-shared@group.c
     GCAL.loading = false; const r = GCAL.ready; GCAL.ready = null; gcalConnect(); GCAL.ready = r; window.google = prev; return seen; });
   check('picker on: connecting also asks to see the calendar list and events on calendars shared with the person (read only)', sc[0] === ['openid', OWNED, LIST, EVRO].join(' '), JSON.stringify(sc));
   check('picker on: never the wider calendar.events or calendar.readonly', !sc[0].split(' ').some((s) => /\/calendar\.events$|\/calendar\.readonly$|\/calendar$/.test(s)), sc[0]);
-  await p2.evaluate(() => gcalAddForm()); await p2.waitForTimeout(400);
+  // v12.67: + Google calendar opens Choose your Google calendars, which lists every calendar in the account
+  await p2.evaluate(() => gcalAddForm()); await p2.waitForTimeout(500);
   const pk = await p2.evaluate(() => ({ t: el('mdTitle').textContent, rows: [...document.querySelectorAll('#modal .v1243-pk')].map((l) => l.innerText.replace(/\s+/g, ' ').trim()), html: el('modal').innerHTML.includes('<img') }));
-  check('picker: + Google calendar lists the person’s other calendars, theirs and shared, never the main one', pk.t === 'Add Google calendars' && pk.rows.join('|') === 'Van schedule Yours|Erica’s calendar Shared with you', JSON.stringify(pk));
+  check('picker: + Google calendar opens Choose, listing the person’s other calendars, theirs and shared, never the main one twice', pk.t === 'Choose your Google calendars' && pk.rows.join('|') === 'Main calendar dana@gmail.test|Van schedule Yours|Erica’s calendar Shared with you · read only', JSON.stringify(pk));
   check('picker: an entry whose ID isn’t a calendar ID is left out, and nothing in it becomes markup', !pk.html && !pk.rows.some((r) => /Not an id/.test(r)));
-  await p2.check('#modal [data-gcp="1"]'); await p2.click('#mdFoot .btn.navy');
+  await p2.check(`#modal [data-gch-new="${SHARED}"]`); await p2.click('#gchSave');
   await p2.waitForFunction(() => GCAL.events.some((g) => g.title === 'Site visit'), null, { timeout: 5000 }).catch(() => {});
   await p2.waitForTimeout(250);
   check('picker: ticking a shared calendar adds it, under its Google name and colour', JSON.stringify((saved('gcals') || []).map((x) => [x.id, x.name, x.color])) === JSON.stringify([[SHARED, 'Erica’s calendar', '#e67c73']]), JSON.stringify(saved('gcals')));
+  check('picker: a shared calendar is kept as read only', (saved('gcals') || [])[0] && (saved('gcals') || [])[0].ro === 1, JSON.stringify(saved('gcals')));
   check('picker: its events show on the home page', (await rows(p2)).some((r) => /^1:00 PM Site visit/.test(r) && /Erica’s calendar/.test(r)), JSON.stringify(await rows(p2)));
-  await p2.evaluate(() => gcalAddForm()); await p2.waitForTimeout(400);
-  check('picker: opened again, the calendars shown are ticked', await p2.evaluate(() => document.querySelector('#modal [data-gcp="1"]').checked && !document.querySelector('#modal [data-gcp="0"]').checked));
-  await p2.uncheck('#modal [data-gcp="1"]'); await p2.click('#mdFoot .btn.navy'); await p2.waitForTimeout(300);
+  await p2.evaluate(() => gcalAddForm()); await p2.waitForTimeout(500);
+  check('picker: opened again, the calendars shown are ticked', await p2.evaluate((ids) => document.querySelector(`#modal [data-gch-cal="${ids[0]}"]`).checked && !document.querySelector(`#modal [data-gch-new="${ids[1]}"]`).checked, [SHARED, VAN]));
+  await p2.uncheck(`#modal [data-gch-cal="${SHARED}"]`); await p2.click('#gchSave'); await p2.waitForTimeout(300);
   check('picker: unticking takes it away', (saved('gcals') || []).length === 0 && !(await rows(p2)).some((r) => /Site visit/.test(r)));
   G.list = 'no';
-  await p2.evaluate(() => gcalAddForm()); await p2.waitForTimeout(400);
-  const fb = await p2.evaluate(() => ({ t: el('mdTitle').textContent, m: el('gcIdMsg') && el('gcIdMsg').textContent }));
-  check('picker: without the list permission granted, it says to reconnect and offers the ID box', fb.t === 'Add a Google calendar' && /disconnect Google Calendar and connect it again/.test(fb.m), JSON.stringify(fb));
+  await p2.evaluate(() => gcalAddForm()); await p2.waitForTimeout(500);
+  const fb = await p2.evaluate(() => ({ t: el('mdTitle').textContent, m: el('modal').innerText, add: !![...document.querySelectorAll('#modal button')].find((b) => /Add another Google calendar/.test(b.textContent)) }));
+  check('picker: without the list permission granted, it says to connect again and offers the ID box', fb.t === 'Choose your Google calendars' && /To list every calendar here, connect Google again/.test(fb.m) && fb.add, JSON.stringify(fb));
   await p2.evaluate(() => closeAll());
   await p2.goto(env.BASE + '/portal.html?gcallist=0', { waitUntil: 'load' }); await booted(p2);
-  check('?gcallist=0 turns it off again', await p2.evaluate(() => !gcalListOn() && localStorage.getItem('np_gcal_list') === null));
+  check('?gcallist=0 turns it off again on this device (v12.67: the list is on for everyone otherwise)', await p2.evaluate(() => !gcalListOn() && localStorage.getItem('np_gcal_list') === '0'));
   G.list = 'ok';
   await B.ctx.close();
 

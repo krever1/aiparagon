@@ -3948,6 +3948,40 @@ body.v1260-dragging,body.v1260-dragging *{cursor:grabbing!important;user-select:
 .v1266-inote{background:#EEF4F1;border-color:#CFE0D7;color:#24483A;margin-bottom:14px}
 .v1266-warn{margin:10px 0 0;padding:8px 10px;border-radius:8px;background:var(--warn-soft);color:#6E4F14;font-size:12.5px}
 @media (max-width:600px){.v1243-pk b,.v1243-pk em{white-space:normal}}
+/* v12.67: every Google calendar in Choose, and the heads-up before connecting */
+.v1267-load{margin:6px 0 2px 26px}
+#modal .v1267-gnote{margin:8px 0 4px}
+.v1267-steps p{margin:0 0 10px}
+.v1267-steps ol{margin:0 0 12px;padding-left:20px}
+.v1267-steps li{margin:0 0 8px;line-height:1.5}
+.v1267-steps li b{color:var(--ink)}
+/* v12.67: a picture of a binder or folders, in Ask Spectrum */
+.ask-in .v1267-pic{background:#fff;color:var(--navy);border:1px solid var(--line)}
+.ask-in .v1267-pic:hover{background:var(--cream)}
+.v1267-att{display:flex;align-items:center;gap:8px;padding:8px 13px 0;font-size:12.5px;color:#4B5A55}
+.v1267-att img{width:40px;height:40px;object-fit:cover;border-radius:8px;border:1px solid var(--line);flex:none}
+.v1267-att span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.v1267-att button{width:32px;height:32px;border-radius:8px;border:1px solid var(--line);background:#fff;flex:none;color:var(--ink)}
+.ask-panel.v1267-drop{outline:2px dashed var(--gold,#B8963E);outline-offset:-6px}
+.msg.me.v1267-me{display:flex;flex-direction:column;gap:6px;align-items:flex-end}
+.v1267-thumb{max-width:180px;max-height:140px;border-radius:9px;display:block;object-fit:cover;background:#fff}
+.msg.bot.v1267-card{max-width:94%}
+.v1267-where{margin:8px 0 6px;padding:7px 9px;border-radius:8px;background:#fff;border:1px solid var(--line);font-size:12.5px;overflow-wrap:anywhere}
+.v1267-where b{display:block;font-size:11px;letter-spacing:.04em;text-transform:uppercase;color:#6B7A74;margin-bottom:2px}
+.v1267-tree{margin:4px 0 8px;padding-left:18px;font-size:12.8px;overflow-wrap:anywhere}
+.v1267-tree li{margin:1px 0}
+.v1267-tree li.sub{margin-left:16px;list-style:circle}
+.v1267-acts{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+#askPanel .v1267-acts .btn{min-height:34px}
+.v1267-done{margin-top:8px;font-weight:600;color:#38725e}
+.v1267-done .btn{margin-left:6px;font-weight:600}
+.v1267-row{display:flex;gap:6px;align-items:center;margin:0 0 6px}
+.v1267-row.sub{padding-left:26px}
+.v1267-row .inp{flex:1;min-width:0}
+#modal .v1267-row .btn{min-width:34px;min-height:34px;padding:0;justify-content:center;flex:none}
+#v67Err{color:#9A3B2E;min-height:1em;margin-top:6px}
+.v1267-pv{display:block;max-width:100%;max-height:160px;border-radius:9px;border:1px solid var(--line);margin:0 0 12px;object-fit:contain;background:#fff}
+/*@@v1267css-end*/
 </style>
 </head>
 <body>
@@ -4346,7 +4380,7 @@ body.v1260-dragging,body.v1260-dragging *{cursor:grabbing!important;user-select:
 <div class="toast" id="toast" role="status" aria-live="polite"><b aria-hidden="true">✓</b><span id="toastTxt"></span></div>
 
 <button class="ask-fab" id="askFab" onclick="toggleAsk()"><span class="sp"></span><svg class="ai-ic" viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z"></path><path d="M19 15l.7 2.3L22 18l-2.3.7L19 21l-.7-2.3L16 18l2.3-.7z"></path></svg> Ask Spectrum</button>
-<div class="ask-panel" id="askPanel">
+<div class="ask-panel" id="askPanel" ondragover="v1267Over(event)" ondragleave="v1267Leave(event)" ondrop="v1267Drop(event)">
   <div class="ask-h">
     <span class="sp" style="width:8px;height:8px;border-radius:50%;background:var(--gold)"></span>
     <b>Ask Spectrum</b><span class="ai-pill"><svg class="ai-ic" viewBox="0 0 24 24" width="12" height="12" aria-hidden="true"><path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z"></path><path d="M19 15l.7 2.3L22 18l-2.3.7L19 21l-.7-2.3L16 18l2.3-.7z"></path></svg> AI</span>
@@ -4359,8 +4393,11 @@ body.v1260-dragging,body.v1260-dragging *{cursor:grabbing!important;user-select:
   <div class="v1249-bar" id="askVoice" hidden></div>
   <div class="ask-log" id="askLog"></div>
   <div class="ask-sug" id="askSug"></div>
+  <div class="v1267-att" id="askAtt" hidden></div>
   <div class="ask-in">
-    <input id="askInput" placeholder="Ask about a client, policy or shift…" onkeydown="if(event.key==='Enter')askSend()">
+    <input type="file" id="askPicIn" accept="image/*" hidden onchange="v1267Pick(this)">
+    <button id="askPic" class="v1267-pic" onclick="el('askPicIn').click()" title="Add a photo or screenshot of a binder or folders" aria-label="Add a photo or screenshot of a binder or folders" style="display:none"><svg viewBox="0 0 24 24" width="17" height="17" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2.5"/><circle cx="9" cy="10" r="1.8"/><path d="M21 16l-5-5-8 9"/></svg></button>
+    <input id="askInput" placeholder="Ask about a client, policy or shift…" onkeydown="if(event.key==='Enter')askSend()" onpaste="v1267Paste(event)">
     <button id="askTalk" class="v1249-talk" onclick="voiceToggle()" title="Talk with Ask Spectrum out loud" aria-label="Talk with Ask Spectrum out loud" aria-pressed="false" style="display:none"><svg viewBox="0 0 24 24" width="17" height="17" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 10v4M8 7v10M12 4v16M16 7v10M20 10v4"/></svg></button>
     <button onclick="askSend()" aria-label="Send" title="Send">↑</button>
   </div>
@@ -4454,7 +4491,8 @@ const GCAL_SCOPE='https://www.googleapis.com/auth/calendar.events.owned';   // v
    calendars shared with them, read only), so it waits for Google's review: it is off unless GCAL_LIST_LIVE is set
    (once Google approves) or this device turned it on to record the review video (?gcallist=1; ?gcallist=0 turns it off). */
 const GCAL_LIST_SCOPES=['https://www.googleapis.com/auth/calendar.calendarlist.readonly','https://www.googleapis.com/auth/calendar.events.readonly'];
-const GCAL_LIST_LIVE=false;
+const GCAL_LIST_LIVE=true;                                          // v12.67: on for everyone before Google's review of it is done (Kaeser, Dec 11)
+const GCAL_LIST_PENDING=true;                                       // v12.67: Google hasn't approved the two list permissions yet, so its screen warns first. Set to false once it has.
 function gcalReady(){ return !!BACKEND.googleClientId; }
 let _gsiLoad=null;
 function gcalLoadSdk(cb,quiet){
@@ -4599,6 +4637,7 @@ async function gcalRestore1(){                                        // signed 
 }
 function gcalConnect(add){                                             // v12.44: add, another Google account next to the ones connected
   if(!gcalReady()||GCAL.loading) return;
+  if(gcalHeadsNeeded()) return gcalHeads(add);                        // v12.67: what Google's screen will say, first
   if(gcalSrvOn()&&GCAL.ready!==false) return gcalConnectKept(!!add);
   gcalLoadSdk(()=>{                                                   // this session only: the demo view, or before the server piece is in
     const tc=google.accounts.oauth2.initTokenClient({
@@ -4615,9 +4654,29 @@ function gcalConnect(add){                                             // v12.44
     tc.requestAccessToken();
   });
 }
+/* v12.67: the calendar list is switched on before Google has finished reviewing it, so Google's screen first says it
+   hasn't verified the app. Before the first connect on a device, the page says what Google will show and what to click.
+   GCAL_LIST_PENDING goes to false once Google approves, and this never shows again. */
+function gcalHeadsNeeded(){ if(!GCAL_LIST_PENDING||!gcalListOn()) return false; try{ return localStorage.getItem('np_gcal_heads')!=='1'; }catch(e){ return false; } }
+function gcalHeads(add){
+  gcalLoadSdk(()=>{},true);                                           // ready by the time Continue is clicked, so the window isn't blocked
+  openModal('Connect Google Calendar',`
+    <div class="v1267-steps">
+      <p>Google opens its sign-in window. Two things to know before you start:</p>
+      <ol>
+        <li><b>Google may say “Google hasn’t verified this app.”</b> Google is still reviewing the part that lists all your calendars. Click <b>Advanced</b>, then the <b>Go to</b> link under it, to carry on.</li>
+        <li><b>Tick every box for Google Calendar</b>, then click <b>Continue</b>. They start unticked.</li>
+      </ol>
+      <p class="tiny muted">The portal reads your calendars to show them here, only to you. It writes only portal appointments, to the one calendar you pick. You can disconnect any time.</p>
+    </div>`,
+    `<button class="btn ghost" onclick="closeAll()">Cancel</button><button class="btn navy" id="gcHeadsGo" onclick="gcalHeadsGo(${add?'true':'false'})">Continue to Google</button>`);
+}
+function gcalHeadsGo(add){ try{ localStorage.setItem('np_gcal_heads','1'); }catch(e){} closeAll(); gcalConnect(add); }
 /* v12.64: Google lists each permission with its own box, and they start unticked. Ticking nothing still signs the
    person in, but gives no calendar access, so np-gcal refuses it (reason scope). The page says what to tick. */
 const GCAL_TIP='Google asks which permissions to allow. Tick the box for Google Calendar, then click Continue.';
+const GCAL_TIP_LIST='Google asks which permissions to allow. Tick every box for Google Calendar, then click Continue.';   // v12.67: three boxes with the list on
+function gcalTip(){ return gcalListOn()?GCAL_TIP_LIST:GCAL_TIP; }
 const GCAL_SCOPE_TOAST='Google didn’t give the portal access to your calendar. Click Connect again and, on Google’s screen, tick the box for Google Calendar, then Continue.';
 function gcalScopeNote(where){
   if(!GCAL.scopeMiss||GCAL.connected||!gcalReady()||state.role==='family') return '';
@@ -4645,10 +4704,12 @@ function gcalConnectKept(add){                                        // v12.14:
             gcalApply(d); render();
             const again=had.includes(d.account||''), more=had.length>0&&!again;
             logAudit(more?'Connected another Google account':'Connected Google Calendar','Stays connected until disconnected — events are never stored');
-            toast(again&&add?'That Google account'+(d.email?' ('+d.email+')':'')+' is already connected.'
+            toast(again&&add&&window._gcalReopen?'Connected again'+(d.email?' ('+d.email+')':'')+'. Loading your calendars…'   // v12.67: from Choose's Connect again
+              :again&&add?'That Google account'+(d.email?' ('+d.email+')':'')+' is already connected.'
               :more?'Google account'+(d.email?' '+d.email:'')+' added. Its calendar shows next to the others, and it stays connected until you disconnect it.'
               :'Google Calendar connected'+(d.email?' ('+d.email+')':'')+'. It stays connected until you disconnect it.');
             gcalHubAgain();
+            gcalChooseAfter(again);                                   // v12.67: every calendar in the account, to tick
             gcalFetch(true); return;
           }
           gcalSrvInfo(d,true);                                         // a refusal: what the server can do, never a new list
@@ -8356,8 +8417,8 @@ function settingsHub(tab,page,sub){
             <button class="btn ghost sm" onclick="closeAll();gcalDisconnect()">Disconnect</button></div>`)
         :gcalChecking()?`<div class="set-int"><div class="set-int-t"><b>Google Calendar</b><span>Checking for a connection you made earlier\u2026</span></div>
             <button class="btn ghost sm" disabled>Checking\u2026</button></div>`   // v12.40
-        :`${gcalScopeNote('set')}<div class="set-int"><div class="set-int-t"><b>Google Calendar</b><span>Not connected. Connect it to see your Google events on the board and send portal appointments to Google. Google asks which permissions to allow: tick the box for Google Calendar.</span></div>
-            <button class="btn gold sm" onclick="closeAll();gcalConnect()" title="${esc(GCAL_TIP)}">${GCAL.loading?'Connecting\u2026':'Connect'}</button></div>`):'';
+        :`${gcalScopeNote('set')}<div class="set-int"><div class="set-int-t"><b>Google Calendar</b><span>Not connected. Connect it to see your Google events on the board and send portal appointments to Google. Google asks which permissions to allow: tick ${gcalListOn()?'every box':'the box'} for Google Calendar.</span></div>
+            <button class="btn gold sm" onclick="closeAll();gcalConnect()" title="${esc(gcalTip())}">${GCAL.loading?'Connecting\u2026':'Connect'}</button></div>`):'';
       const team=calDefsAll().filter(c=>!calIsGoogle(c.key));   // v12.46: Google calendars are listed with their account above, never here
       const who=c=>{ const a=CAL_ACCESS[c.key]; return c.private?' \u00b7 private':(a&&a.mode==='listed'&&c.key!=='personal'?' \u00b7 listed staff only':''); };
       inner=`<div class="tiny muted" style="margin-bottom:10px">The calendars on the board, and the outside calendars connected to the portal. Click one to rename it, recolor it${dir?', choose who sees it or delete it':' or remove it'}.</div>
@@ -22624,7 +22685,7 @@ function saveTplAssign(tid){
    The director sets their own email + password — either on the welcome screen or later
    from Account settings. Real Supabase Auth when the project is configured;
    a clearly-labelled local credential otherwise so the pilot still works. */
-const APP_VERSION='v12.66 beta';                                     // v12.22: the one build label, on the sign-in screen and in the sidebar
+const APP_VERSION='v12.67 beta';                                     // v12.22: the one build label, on the sign-in screen and in the sidebar
 try{ const vs=document.getElementById('verStamp'); if(vs) vs.textContent=APP_VERSION; }catch(e){}
 let AUTH={ email:'', session:null, mode:'none' };   // mode: supabase | local | none
 /* ── v9.28: per-user layer ─────────────────────────────────────────────
@@ -25238,6 +25299,7 @@ function askDel(id){
   askHistory();
 }
 function askSend(preset){
+  if(typeof v1267Wants==='function'&&v1267Wants(preset)) return;    // v12.67: a picture of a binder or folders
   const inp=el('askInput'); const q=preset||inp.value.trim(); if(!q) return;
   inp.value=''; el('askSug').innerHTML='';
   const log=el('askLog');
@@ -25317,6 +25379,344 @@ function askAnswer(q){
   const found=askSearch(q);
   if(found) return found;
   return 'I can answer from client records, medications, appointments, tasks and the documents in the binders. Try asking about a specific person, form, or policy.';
+}
+
+/* ══ v12.67: A PICTURE OF A BINDER OR FOLDERS, IN ASK SPECTRUM ══
+   A director adds a photo of a paper binder's tabs, or a screenshot of folders (Google Drive, a computer's folder list),
+   to Ask Spectrum: the picture button, a paste or a drop. The page reads the words in it on this device, with the same
+   word reader that reads uploaded forms (nothing about the picture is sent anywhere, so a client's name on a tab never
+   leaves the browser), works out the binder's name, its folders and their subfolders (a name set in from the left is a
+   subfolder of the one above it), and answers with what it found and where it would go: a new binder on Documents, a
+   new client or staff binder, or more folders in a binder the team has. Add it makes them; Change it first opens the
+   names, the order and the place to fix what the reader got wrong. Folders go one level down, as on Documents. */
+var V1267={ pic:null, n:0, props:{} };
+function v1267Can(){ return state.role==='director'; }
+function v1267Btn(){ const b=el('askPic'); if(b) b.style.display=v1267Can()?'':'none'; if(!v1267Can()&&V1267.pic) v1267Clear(); }
+const _v1267Toggle=toggleAsk;
+toggleAsk=function(){ v1267Btn(); return _v1267Toggle.apply(this,arguments); };
+const _v1267Render=render;
+render=function(){ const r=_v1267Render.apply(this,arguments); try{ v1267Btn(); }catch(e){} return r; };   // a role switch shows or hides the picture button
+function v1267SetPic(file){
+  if(!v1267Can()) return;
+  if(!file||!/^image\//.test(file.type||'')) return toast('That isn’t a picture. Add a photo or a screenshot (JPG or PNG).');
+  if(file.size>15*1024*1024) return toast('That picture is over 15 MB. Try a smaller one, or a screenshot.');
+  v1267Clear();
+  V1267.pic={file,url:URL.createObjectURL(file),name:String(file.name||'Picture')};
+  v1267AttPaint();
+  const i=el('askInput'); if(i){ i.placeholder='Say where it goes, or just press send'; i.focus(); }
+}
+function v1267Clear(){
+  if(V1267.pic&&V1267.pic.keep!==true) try{ URL.revokeObjectURL(V1267.pic.url); }catch(e){}
+  V1267.pic=null; v1267AttPaint();
+  const i=el('askInput'); if(i) i.placeholder='Ask about a client, policy or shift…';
+}
+function v1267AttPaint(){
+  const a=el('askAtt'); if(!a) return;
+  const P=V1267.pic;
+  if(!P){ a.hidden=true; a.innerHTML=''; return; }
+  a.hidden=false;
+  a.innerHTML=`<img src="${esc(P.url)}" alt=""><span>${esc(P.name)}</span><button type="button" onclick="v1267Clear()" title="Take the picture off" aria-label="Take the picture off">✕</button>`;
+}
+function v1267Pick(inp){ const f=inp&&inp.files&&inp.files[0]; if(inp) inp.value=''; if(f) v1267SetPic(f); }
+function v1267Paste(e){
+  if(!v1267Can()) return;
+  const it=[...((e.clipboardData&&e.clipboardData.items)||[])].find(x=>x.kind==='file'&&/^image\//.test(x.type));
+  if(!it) return;
+  e.preventDefault(); v1267SetPic(it.getAsFile());
+}
+function v1267HasFile(e){ return v1267Can()&&e.dataTransfer&&[...(e.dataTransfer.types||[])].includes('Files'); }
+function v1267Over(e){ if(!v1267HasFile(e)) return; e.preventDefault(); el('askPanel').classList.add('v1267-drop'); }
+function v1267Leave(e){ const p=el('askPanel'); if(p&&(!e.relatedTarget||!p.contains(e.relatedTarget))) p.classList.remove('v1267-drop'); }
+function v1267Drop(e){
+  const p=el('askPanel'); if(p) p.classList.remove('v1267-drop');
+  if(!v1267HasFile(e)) return;
+  e.preventDefault();
+  const f=[...(e.dataTransfer.files||[])].find(x=>/^image\//.test(x.type||''));
+  if(f) v1267SetPic(f); else toast('That isn’t a picture. Add a photo or a screenshot (JPG or PNG).');
+}
+/* asked in words how to do it: say so, without sending anything */
+const V1267_HOW=/\b(photo|picture|pic|screenshot|image|scan)\b/i, V1267_WHAT=/\b(binders?|folders?|tabs?)\b/i, V1267_DO=/\b(add|set up|setup|make|create|upload|import|build|turn|copy)\b/i;
+function v1267Wants(preset){
+  if(V1267.pic&&!preset){ v1267Send((el('askInput').value||'').trim()); return true; }
+  const q=preset||((el('askInput')||{}).value||'').trim();
+  if(!q||!V1267_HOW.test(q)||!V1267_WHAT.test(q)||!V1267_DO.test(q)) return false;
+  const inp=el('askInput'); inp.value=''; el('askSug').innerHTML='';
+  const log=el('askLog');
+  log.insertAdjacentHTML('beforeend',`<div class="msg me">${esc(q)}</div>`); askRecord('me',q);
+  const a=v1267Can()?'Yes. Click the picture button next to the message box (or paste a screenshot, or drop a photo here), then press send. I read the binder’s name and its folders on this device, show you where they would go, and add them when you say so. The picture isn’t sent anywhere.'
+    :'Only a director can add binders and folders. Ask your director to send me a photo or screenshot of it.';
+  log.insertAdjacentHTML('beforeend',`<div class="msg bot">${esc(a)}</div>`); askRecord('bot',a);
+  log.scrollTop=log.scrollHeight;
+  return true;
+}
+async function v1267Canvas(file){
+  const url=URL.createObjectURL(file);
+  try{
+    const img=await new Promise((res,rej)=>{ const im=new Image(); im.onload=()=>res(im); im.onerror=()=>rej(new Error('img')); im.src=url; });
+    const w=img.naturalWidth||img.width, h=img.naturalHeight||img.height; if(!w||!h) throw new Error('img');
+    const big=Math.max(w,h);
+    const k=w<1400?Math.min(2,2600/big):big>2600?2600/big:1;           // small screenshots read better a little larger
+    const cv=document.createElement('canvas'); cv.width=Math.max(1,Math.round(w*k)); cv.height=Math.max(1,Math.round(h*k));
+    const g=cv.getContext('2d'); g.fillStyle='#fff'; g.fillRect(0,0,cv.width,cv.height); g.drawImage(img,0,0,cv.width,cv.height);
+    return cv;
+  }finally{ setTimeout(()=>{ try{ URL.revokeObjectURL(url); }catch(e){} },1000); }
+}
+/* what a folder name isn't: a date, a size, a column heading, a menu */
+const V1267_NOISE=[/^[^\p{L}]*$/u,
+  /^\d{1,2}[\/.-]\d{1,2}[\/.-]\d{2,4}(\s+\d{1,2}:\d{2}(\s*[ap]\.?m\.?)?)?$/i,
+  /^(jan|feb|mar|apr|may|jun|jul|aug|sep|sept|oct|nov|dec)[a-z]*\.?\s+\d{1,2}(,?\s+\d{4})?(\s+\d{1,2}:\d{2}(\s*[ap]\.?m\.?)?)?$/i,
+  /^\d{1,2}:\d{2}(\s*[ap]\.?m\.?)?$/i, /^[\d.,]+\s*(bytes?|kb|mb|gb|items?|files?)$/i,
+  /^(name|names|date|date modified|modified|last modified|date created|type|size|file size|kind|owner|owners|location|file folder|folder|folders|files|me|today|yesterday|shared|shared with me|sort|sort by|view|new|search|search drive|my drive|recent|starred|trash|bin|quick access|this pc|home|desktop|downloads|documents|pictures|music|videos|gallery)$/i];
+function v1267Clean(t){
+  let s=String(t||'').replace(/\s+/g,' ').trim();
+  s=s.replace(/^[\s•·▪▸▶►›>»\-–—*+#|=~]+/,'').replace(/[\s•·▪|]+$/,'');
+  if(/^(\d{1,2}|[A-Za-z])[.)]\s+\S/.test(s)) s=s.replace(/^(\d{1,2}|[A-Za-z])[.)]\s+/,'');   // "1. Face sheet", "A) Medical"
+  s=s.replace(/\s*\(\d{1,4}\)$/,'').trim();                            // a count after the name
+  if(s.length<2||s.length>80||s.split(' ').length>9) return '';
+  if(!/^(19|20)\d{2}(\s*[-–]\s*((19|20)?\d{2}))?$/.test(s)&&V1267_NOISE.some(r=>r.test(s))) return '';   // a year ("2026", "2025-26") is a folder
+  return fClean(s);
+}
+function v1267Parse(words,W,q){
+  const med=a=>{ const b=a.slice().sort((x,y)=>x-y); return b.length?b[Math.floor(b.length/2)]:0; };
+  const ws=(words||[]).filter(w=>w&&w.s).map(w=>({s:w.s,x:w.x,y:w.y,w:w.w,h:Math.max(4,w.bh||(w.fh/1.6)||12)})).sort((a,b)=>a.y-b.y||a.x-b.x);
+  const lines=[];                                                      // the words on one line
+  ws.forEach(w=>{ const L=lines.find(l=>Math.abs(l.y-w.y)<=0.55*Math.max(l.h,w.h));
+    if(L){ L.ws.push(w); L.h=Math.max(L.h,w.h); } else lines.push({y:w.y,h:w.h,ws:[w]}); });
+  let items=[];                                                        // a line splits where a wide gap starts a new column
+  lines.sort((a,b)=>a.y-b.y).forEach(L=>{
+    L.ws.sort((a,b)=>a.x-b.x); let cur=null;
+    const out=()=>{ if(cur){ const n=v1267Clean(cur.t.join(' ')); if(n) items.push({n,x:cur.x,y:L.y,h:cur.h}); } cur=null; };
+    L.ws.forEach(w=>{ if(cur&&w.x-cur.x1>Math.max(2.4*L.h,24)) out();
+      if(!cur) cur={x:w.x,x1:w.x+w.w,h:w.h,t:[w.s]}; else { cur.t.push(w.s); cur.x1=w.x+w.w; cur.h=Math.max(cur.h,w.h); } });
+    out(); });
+  if(items.length>=6){                                                 // a screenshot with a side menu: keep the pane with more names
+    const xs=[...new Set(items.map(g=>Math.round(g.x)))].sort((a,b)=>a-b); let best=0, at=-1;
+    for(let i=1;i<xs.length;i++){ const gap=xs[i]-xs[i-1]; if(gap>best){ best=gap; at=xs[i]; } }
+    if(at>0&&best>0.18*W){ const L=items.filter(g=>g.x<at), R=items.filter(g=>g.x>=at); if(L.length>=3&&R.length>=3) items=R.length>=L.length?R:L; }
+  }
+  let title='';
+  if(items.length){                                                    // a heading set bigger than the rest, or one that says binder
+    const f=items[0], mh=med(items.map(g=>g.h));
+    if((items.length>1&&f.h>=1.3*mh)||/\bbinder\b/i.test(f.n)){ title=f.n; items=items.slice(1); }
+  }
+  const said=String(q||'').match(/\b(?:called|named|name it|call it)\s+["“']?([^"”'.!?]{2,60})/i);
+  if(said) title=fClean(said[1].replace(/\s+(binder|folder)s?$/i,m=>/binder/i.test(m)?m:''));
+  const out=[];
+  if(items.length){
+    const x0=Math.min(...items.map(g=>g.x)), unit=Math.max(10,med(items.map(g=>g.h)));
+    let top=false;
+    items.forEach(g=>{ let lvl=(g.x-x0)>1.4*unit?1:0; if(lvl&&!top) lvl=0; if(!lvl) top=true; out.push({n:g.n,lvl}); });
+  }
+  return {title:fClean(title), items:v1267Tidy(out).slice(0,80), dest:v1267Dest(q,title)};
+}
+/* the same name twice under one folder is one folder; a subfolder before any folder is a folder */
+function v1267Tidy(items){
+  const out=[], seen=new Set(); let par='';
+  (items||[]).forEach(it=>{
+    const n=fClean(it&&it.n); if(!n) return;
+    let lvl=it.lvl?1:0; if(lvl&&!par) lvl=0;
+    const k=(lvl?par.toLowerCase()+FSEP:'')+n.toLowerCase();
+    if(!lvl) par=n;
+    if(seen.has(k)) return; seen.add(k); out.push({n,lvl});
+  });
+  return out;
+}
+function v1267Dest(q,title){
+  const s=String(q||'').toLowerCase(), keys=binderKeys(), nm=k=>String(FOLDER_NAMES[k]||k).trim().toLowerCase();
+  for(const k of keys){ const n=nm(k); if(!n) continue;
+    if(s.includes(n)) return 'in:'+k;
+    const short=n.replace(/\s+binder$/,''); if(short!==n&&short.length>2&&new RegExp('\\b(to|into|in)\\s+(the\\s+)?'+short.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+'\\b').test(s)) return 'in:'+k; }
+  if(title){ const k=keys.find(k=>nm(k)===String(title).trim().toLowerCase()); if(k) return 'in:'+k; }
+  if(/\b(every|each|all)\s+clients?\b|\bclient binders?\b|\bfor (the )?clients\b/.test(s)) return 'clients';
+  if(/\b(every|each|all)\s+staff\b|\bstaff binders?\b|\bfor (the )?staff\b/.test(s)) return 'staff';
+  return 'team';
+}
+function v1267Count(items){ const f=items.filter(x=>!x.lvl).length, sub=items.length-f; return (f?f+' folder'+(f===1?'':'s'):'')+(f&&sub?' and ':'')+(sub?sub+' subfolder'+(sub===1?'':'s'):''); }
+function v1267Where(R){
+  const name=R.title||'a new binder';
+  if(String(R.dest).indexOf('in:')===0){ const k=R.dest.slice(3); return 'Documents › '+(FOLDER_NAMES[k]||k)+': more folders in a binder you have'; }
+  if(R.dest==='clients') return 'Documents › Client binders › '+name+', in every client’s files';
+  if(R.dest==='staff') return 'Documents › Staff binders › '+name+', in every staff member’s files';
+  return 'Documents › Agency binders › '+name+'. It shows on Templates too, for its blank forms.';
+}
+function v1267Lead(R){
+  const c=v1267Count(R.items), into=String(R.dest).indexOf('in:')===0;
+  if(into) return c?'I read '+c+' for '+(FOLDER_NAMES[R.dest.slice(3)]||'that binder')+'.':'I read the binder’s name, but no folders under it.';
+  if(R.title) return 'I read a binder called “'+R.title+'”'+(c?' with '+c:'')+'.';
+  return c?'I read '+c+'. Give the binder a name, then add it.':'';
+}
+function v1267TreeHtml(items,max){
+  const shown=items.slice(0,max||14), more=items.length-shown.length;
+  return `<ul class="v1267-tree">${shown.map(it=>`<li${it.lvl?' class="sub"':''}>${esc(it.n)}</li>`).join('')}${more>0?`<li class="tiny muted" style="list-style:none">…and ${more} more</li>`:''}</ul>`;
+}
+function v1267Reply(id,html,text){
+  const b=el(id); if(b) b.outerHTML=html;
+  if(text) askRecord('bot',text);
+  const log=el('askLog'); if(log) log.scrollTop=log.scrollHeight;
+}
+async function v1267Send(q){
+  const P=V1267.pic; if(!P) return;
+  V1267.pic=null; v1267AttPaint();
+  const inp=el('askInput'); if(inp){ inp.value=''; inp.placeholder='Ask about a client, policy or shift…'; }
+  el('askSug').innerHTML='';
+  const log=el('askLog'), wid='v67w'+(++V1267.n);
+  log.insertAdjacentHTML('beforeend',`<div class="msg me v1267-me"><img class="v1267-thumb" src="${esc(P.url)}" alt="Your picture">${q?`<span>${esc(q)}</span>`:''}</div>`);
+  askRecord('me','[Picture] '+(q||'Set this up in the dashboard'));
+  log.insertAdjacentHTML('beforeend',`<div class="msg bot" id="${wid}" role="status">Reading your picture on this device. It isn’t sent anywhere…</div>`);
+  log.scrollTop=log.scrollHeight;
+  if(!v1267Can()) return v1267Reply(wid,`<div class="msg bot">Only a director can add binders and folders.</div>`,'Only a director can add binders and folders.');
+  let cv=null, words=null;
+  try{ cv=await v1267Canvas(P.file); }catch(e){ cv=null; }
+  if(!cv){ const t='That picture couldn’t be opened. Try a JPG or PNG photo, or a screenshot.'; return v1267Reply(wid,`<div class="msg bot">${esc(t)}</div>`,t); }
+  try{
+    OV_SAY=t=>{ const b=el(wid); if(b) b.textContent=String(t).replace('Reading the words…','Reading your picture on this device…').replace('Getting the word reader ready','Getting the picture reader ready'); };
+    words=await ocrWords(cv,OV_LANG);
+  }catch(e){ words=null; }
+  finally{ OV_SAY=null; }
+  if(!words){ const t='I couldn’t start the reader that reads pictures, so I can’t read this one right now. Check the connection and try again.'; return v1267Reply(wid,`<div class="msg bot">${esc(t)}</div>`,t); }
+  const R=v1267Parse(words,cv.width,q);
+  if(!R.items.length&&!R.title){ const t='I couldn’t find any binder or folder names in that picture. Try a closer, straight-on photo in good light, or a screenshot.'; return v1267Reply(wid,`<div class="msg bot">${esc(t)}</div>`,t); }
+  const pid=++V1267.n;
+  P.keep=true; R.pic=P.url;                                            // the thumbnail stays for Change it first
+  V1267.props[pid]=R;
+  v1267Reply(wid,v1267CardHtml(pid),v1267Lead(R)+' Where it goes: '+v1267Where(R));
+}
+function v1267CardHtml(pid){
+  const R=V1267.props[pid];
+  return `<div class="msg bot v1267-card" id="v67c${pid}">
+    <div>${esc(v1267Lead(R))}</div>
+    <div class="v1267-where"><b>Where it goes</b>${esc(v1267Where(R))}</div>
+    ${R.items.length?v1267TreeHtml(R.items):''}
+    <div class="tiny muted">Read on this device. The picture wasn’t sent anywhere.</div>
+    <div class="v1267-acts"><button type="button" class="btn navy sm" onclick="v1267Add(${pid})">Add it</button><button type="button" class="btn ghost sm" onclick="v1267Edit(${pid})">Change it first</button><button type="button" class="btn ghost sm" onclick="v1267Cancel(${pid})">Cancel</button></div>
+  </div>`;
+}
+function v1267Cancel(pid){
+  const c=el('v67c'+pid); if(c){ const a=c.querySelector('.v1267-acts'); if(a) a.outerHTML='<div class="tiny muted" style="margin-top:8px">Not added.</div>'; }
+  delete V1267.props[pid];
+}
+/* make it: the binder (unless the folders go into one the team has), then each folder and subfolder in order */
+function v1267Do(R){
+  const items=v1267Tidy(R.items), into=String(R.dest).indexOf('in:')===0;
+  let key, name, made=false;
+  if(into){
+    key=R.dest.slice(3); if(!binderKeys().includes(key)) return {err:'That binder isn’t there any more. Pick another.'};
+    if(!items.length) return {err:'There are no folders to add. Add one, or pick a new binder.'};
+    name=FOLDER_NAMES[key]||key;
+  } else {
+    name=fClean(R.title);
+    if(!name) return {err:'Give the binder a name.',need:'name'};
+    const hit=v12621BinderTaken(name);
+    if(hit) return {err:`There is already a binder called ${FOLDER_NAMES[hit]||name}. Give this one another name, or add the folders to it.`,need:'name'};
+    key='cb_'+Date.now(); while(FOLDER_NAMES[key]||CUSTOM_BINDERS.some(b=>b.key===key)) key='cb_'+Date.now()+'_'+Math.random().toString(36).slice(2,7);   // never another binder's key
+    const forWho=R.dest==='clients'?'clients':R.dest==='staff'?'staff':'';
+    CUSTOM_BINDERS.push(Object.assign({key,name,sub:'',section:false},forWho?{for:forWho}:{}));
+    FOLDER_NAMES[key]=name; made=true;
+  }
+  const list=subsOf(key); let added=0, had=0, par=''; const nw=[];
+  items.forEach(it=>{
+    if(!it.lvl){
+      const ex=list.find(x=>!fParent(x)&&x.toLowerCase()===it.n.toLowerCase());
+      par=ex||it.n; if(ex){ had++; return; }
+      list.push(it.n); added++; nw.push({n:it.n,lvl:0}); return;
+    }
+    if(!par) return;
+    const full=par+FSEP+it.n;
+    if(list.some(x=>x.toLowerCase()===full.toLowerCase())){ had++; return; }
+    let j=list.indexOf(par)+1; while(j>0&&j<list.length&&fParent(list[j])===par) j++;
+    list.splice(j>0?j:list.length,0,full); added++; nw.push({n:it.n,lvl:1});
+  });
+  SUB_BINDERS[key]=list;
+  if(SUB_ALIAS[key]) list.forEach(f=>{ delete SUB_ALIAS[key][f]; });
+  if(made) bindersSave();
+  if(added||made) subBindersSave();
+  logAudit(made?'Created binder from a picture':'Added folders from a picture',name+' · '+added+' folder'+(added===1?'':'s')+' (read on this device)');
+  return {key,name,added,had,made,what:v1267Count(nw),forWho:made?(R.dest==='clients'?'clients':R.dest==='staff'?'staff':''):BINDER_FOR(key)};
+}
+function v1267Done(pid,res){
+  const c=el('v67c'+pid);
+  const what=res.made?`${res.name} is on Documents${res.forWho==='clients'?', in every client’s files':res.forWho==='staff'?', in every staff member’s files':''}${res.what?', with '+res.what:''}.`
+    :`${res.what||'No new folders'} added to ${res.name}${res.had?' ('+res.had+' already there)':''}.`;
+  if(c){ const a=c.querySelector('.v1267-acts'); if(a) a.outerHTML=`<div class="v1267-done" role="status">✓ Added. ${esc(what)}<button type="button" class="btn ghost sm" onclick="v1267Open('${esc(res.key)}')">Open it</button></div>`; }
+  askRecord('bot','Added. '+what);
+  delete V1267.props[pid];
+  render();
+  toast('Added. '+what);
+}
+function v1267Add(pid){
+  const R=V1267.props[pid]; if(!R) return;
+  const res=v1267Do(R);
+  if(res.err){ if(res.need) return v1267Edit(pid,res.err); return toast(res.err); }
+  v1267Done(pid,res);
+}
+function v1267Open(key){
+  if(!binderKeys().includes(key)) return toast('That binder isn’t there any more.');
+  if(window.innerWidth<900&&el('askPanel').classList.contains('on')) toggleAsk();
+  const forWho=BINDER_FOR(key);
+  go('documents');
+  if(!forWho){ state.openBinder=key; state.docSub=null; render(); }
+  else toast(forWho==='staff'?'It is under Staff binders, in every staff member’s files.':'It is under Client binders, in every client’s files.');
+}
+/* Change it first: the place, the name, and each folder (rename, set in or out, move, remove, add) */
+function v1267Edit(pid,err){
+  const R=V1267.props[pid]; if(!R) return;
+  window._v67={pid,dest:R.dest,title:R.title,items:R.items.map(x=>({n:x.n,lvl:x.lvl}))};
+  const keys=binderKeys(), D=window._v67;
+  openModal('Set it up from your picture',`
+    ${R.pic?`<img class="v1267-pv" src="${esc(R.pic)}" alt="Your picture">`:''}
+    <div class="field"><label for="v67Dest">Where it goes</label><select class="inp" id="v67Dest" data-nofill="1" onchange="v1267EdSync()">
+      <option value="team">A new binder on Documents</option>
+      <option value="clients">A new client binder, in every client’s files</option>
+      <option value="staff">A new staff binder, in every staff member’s files</option>
+      <optgroup label="More folders in a binder you have">${keys.map(k=>`<option value="in:${esc(k)}">${esc(FOLDER_NAMES[k]||k)}</option>`).join('')}</optgroup>
+    </select></div>
+    <div class="field" id="v67NameF"><label for="v67Name">Binder name</label><input class="inp" id="v67Name" maxlength="80" value="${esc(D.title||'')}" placeholder="e.g. Medical binder"></div>
+    <div class="v1266-h">Folders</div>
+    <div id="v67Rows"></div>
+    <button type="button" class="btn ghost sm" onclick="v1267EdAdd()">＋ Add a folder</button>
+    <div class="tiny muted" style="margin-top:10px">A name set in is a subfolder of the folder above it. Folders go one level down, as on Documents.</div>
+    <div class="v1267-where" id="v67Where" style="margin-top:10px"></div>
+    <div id="v67Err" class="tiny" role="alert">${err?esc(err):''}</div>`,
+    `<button class="btn ghost" onclick="closeAll()">Cancel</button><button class="btn navy" id="v67Go" onclick="v1267EdGo()">Add it</button>`);
+  const s=el('v67Dest'); if(s){ s.value=D.dest; if(s.value!==D.dest) s.value='team'; }
+  v1267EdRows(); v1267EdSync();
+  if(err&&el('v67Name')) setTimeout(()=>{ const i=el('v67Name'); if(i){ i.focus(); i.select(); } },60);
+}
+function v1267EdRead(){
+  const D=window._v67; if(!D) return null;
+  document.querySelectorAll('#v67Rows .v1267-row').forEach(r=>{ const i=+r.dataset.i, inp=r.querySelector('input'); if(D.items[i]&&inp) D.items[i].n=inp.value; });
+  const s=el('v67Dest'); if(s) D.dest=s.value;
+  const n=el('v67Name'); if(n) D.title=n.value;
+  return D;
+}
+function v1267EdRows(){
+  const D=window._v67, box=el('v67Rows'); if(!D||!box) return;
+  box.innerHTML=D.items.length?D.items.map((it,i)=>`<div class="v1267-row${it.lvl?' sub':''}" data-i="${i}">
+      <input class="inp" value="${esc(it.n)}" maxlength="80" aria-label="${it.lvl?'Subfolder':'Folder'} name">
+      <button type="button" class="btn ghost sm" onclick="v1267EdLvl(${i})" title="${it.lvl?'Make it a folder':'Make it a subfolder'}" aria-label="${it.lvl?'Make it a folder':'Make it a subfolder of the folder above'}">${it.lvl?'←':'→'}</button>
+      <button type="button" class="btn ghost sm" onclick="v1267EdMove(${i},-1)" title="Move up" aria-label="Move up" ${i?'':'disabled'}>↑</button>
+      <button type="button" class="btn ghost sm" onclick="v1267EdMove(${i},1)" title="Move down" aria-label="Move down" ${i<D.items.length-1?'':'disabled'}>↓</button>
+      <button type="button" class="btn ghost sm" onclick="v1267EdDel(${i})" title="Remove" aria-label="Remove">✕</button></div>`).join('')
+    :'<div class="tiny muted" style="margin:0 0 8px">No folders yet.</div>';
+}
+function v1267EdLvl(i){ const D=v1267EdRead(); if(!D||!D.items[i]) return; D.items[i].lvl=D.items[i].lvl?0:(i>0?1:0); v1267EdRows(); v1267EdSync(); }
+function v1267EdMove(i,d){ const D=v1267EdRead(); if(!D) return; const j=i+d; if(j<0||j>=D.items.length) return; const t=D.items[i]; D.items[i]=D.items[j]; D.items[j]=t; v1267EdRows(); v1267EdSync();
+  const b=document.querySelector(`#v67Rows .v1267-row[data-i="${j}"] button[title="${d<0?'Move up':'Move down'}"]`); if(b&&!b.disabled) b.focus(); }
+function v1267EdDel(i){ const D=v1267EdRead(); if(!D) return; D.items.splice(i,1); v1267EdRows(); v1267EdSync(); }
+function v1267EdAdd(){ const D=v1267EdRead(); if(!D) return; D.items.push({n:'',lvl:0}); v1267EdRows(); v1267EdSync();
+  const r=document.querySelector(`#v67Rows .v1267-row[data-i="${D.items.length-1}"] input`); if(r) r.focus(); }
+function v1267EdSync(){
+  const D=v1267EdRead(); if(!D) return;
+  const into=String(D.dest).indexOf('in:')===0, f=el('v67NameF'); if(f) f.hidden=into;
+  const w=el('v67Where'); if(w){ const R={dest:D.dest,title:fClean(D.title),items:v1267Tidy(D.items)}; w.innerHTML=`<b>Where it goes</b>${esc(v1267Where(R))}${R.items.length?' · '+esc(v1267Count(R.items)):''}`; }
+}
+function v1267EdGo(){
+  const D=v1267EdRead(); if(!D) return closeAll();
+  const R=V1267.props[D.pid]; if(!R) return closeAll();
+  const res=v1267Do({dest:D.dest,title:D.title,items:D.items});
+  if(res.err){ const e=el('v67Err'); if(e) e.textContent=res.err; if(res.need==='name'){ const i=el('v67Name'); if(i) i.focus(); } return; }
+  Object.assign(R,{dest:D.dest,title:fClean(D.title),items:v1267Tidy(D.items)});
+  window._v67=null; closeAll(); v1267Done(D.pid,res);
 }
 
 /* ══════════════ SHIFT EDITING (director) ══════════════ */
@@ -26648,7 +27048,7 @@ function cxPage(p){
            ${GCAL.accts.length>1?`<button class="btn ghost sm" onclick="settingsHub('cal','calendar')" title="Your Google accounts: where portal appointments go, names, colours, disconnect">Google ✓ · ${GCAL.accts.length} accounts</button>`   /* v12.44 */
            :`<button class="btn ghost sm" onclick="gcalDisconnect()" title="${GCAL.kept?esc('Connected'+(GCAL.email?' as '+GCAL.email:'')+' · stays connected until you disconnect'):'Connected for this session only'}">Google ✓ · Disconnect</button>`}`
         :gcalChecking()?`<button class="btn ghost sm" disabled title="Looking for a Google Calendar connection you made earlier">Checking Google Calendar…</button>`   /* v12.40 */
-        :`<button class="btn gold sm" onclick="gcalConnect()" title="${esc(GCAL_TIP)}">${GCAL.loading?'Connecting…':'Connect Google Calendar'}</button>`):''}
+        :`<button class="btn gold sm" onclick="gcalConnect()" title="${esc(gcalTip())}">${GCAL.loading?'Connecting…':'Connect Google Calendar'}</button>`):''}
       ${seg}
       ${cxAddBtn(p,'')}
       <button type="button" id="v1259QB" class="btn ghost sm v1259-qb" aria-expanded="${!!state.cxLook}" aria-controls="v1259Q" onclick="calQuick()">${V1259_SLIDERS}Colors and text</button>
@@ -26699,19 +27099,21 @@ const GCAL_COLORS=['#0B8043','#8E24AA','#D81B60','#F4511E','#039BE5','#3F51B5','
 const GCAL_ID_RX=/^[A-Za-z0-9._%+\-@#]{3,254}$/;                      // what Google calendar IDs are made of (emails, ...@group.calendar.google.com)
 const GCAL_MORE={};                                                  // calendar ID -> '' when it read, else why not (denied, gone, offline)
 function gcalListOn(){
-  if(GCAL_LIST_LIVE) return true;
+  /* v12.67: on for everyone (GCAL_LIST_LIVE); ?gcallist=0 turns it off on this device, ?gcallist=1 back on */
   try{
     const q=new URLSearchParams(location.search).get('gcallist');
-    if(q==='1') localStorage.setItem('np_gcal_list','1'); else if(q==='0') localStorage.removeItem('np_gcal_list');
-    return localStorage.getItem('np_gcal_list')==='1';
-  }catch(e){ return false; }
+    if(q==='1') localStorage.setItem('np_gcal_list','1');
+    else if(q==='0'){ if(GCAL_LIST_LIVE) localStorage.setItem('np_gcal_list','0'); else localStorage.removeItem('np_gcal_list'); }
+    const v=localStorage.getItem('np_gcal_list');
+    return v==='1'||(GCAL_LIST_LIVE&&v!=='0');
+  }catch(e){ return GCAL_LIST_LIVE; }
 }
 function gcalScopes(){ return [GCAL_SCOPE].concat(gcalListOn()?GCAL_LIST_SCOPES:[]).join(' '); }
 const gcalKey=id=>'gcal:'+id;
 const gcalSafeId=id=>String(id||'').replace(/[^A-Za-z0-9_\-]/g,'');
 const gcalHex=c=>/^#[0-9a-f]{6}$/i.test(String(c||''))?c:'';
 function gcalMine(){ return ((((USER_SET[userKey()]||{}).gcals)||[])).filter(x=>x&&GCAL_ID_RX.test(String(x.id||''))); }
-function gcalMineSave(list){ userSetSave({gcals:list.map(x=>Object.assign({id:x.id,name:String(x.name||'').slice(0,80),color:gcalHex(x.color)||GCAL_COLORS[0]},GCAL_AID_RX.test(String(x.acct||''))?{acct:x.acct}:{}))}); }
+function gcalMineSave(list){ userSetSave({gcals:list.map(x=>Object.assign({id:x.id,name:String(x.name||'').slice(0,80),color:gcalHex(x.color)||GCAL_COLORS[0]},GCAL_AID_RX.test(String(x.acct||''))?{acct:x.acct}:{},x.ro?{ro:1}:{}))}); }   // v12.67: ro, shared with them
 /* v12.44: a calendar added by ID belongs to the account that owns it (one added before v12.44 has none: the main one's) */
 function gcalOwnerOf(x){ return (x&&x.acct)||GCAL.main; }
 function gcalCalDefs(){
@@ -26833,7 +27235,7 @@ function gcalCalsCard(){
 }
 function gcalAddForm(){
   if(!GCAL.connected) return toast('Connect Google Calendar first.');
-  if(gcalListOn()) return gcalPicker();
+  if(gcalListOn()) return gcalChoose();                              // v12.67: every calendar is in Choose your Google calendars
   gcalIdForm();
 }
 function gcalIdForm(note){
@@ -27075,8 +27477,8 @@ function calAddOpts(where){
   if(state.role==='family') return [];
   const o=[];
   if(gcalReady()&&!GCAL.connected&&!gcalChecking()) o.push({k:'gconn',t:'Connect Google Calendar',s:'Your Google events next to the team’s, only to you',go:'gcalConnect()'});
-  if(gcalReady()&&GCAL.connected) o.push({k:'gpick',t:'Choose your Google calendars',s:'Which ones show, and where portal appointments go',go:'gcalChoose()'});   // v12.66
-  if(gcalReady()&&GCAL.connected) o.push({k:'gcal',t:'Add a Google calendar',s:gcalListOn()?'Pick from your Google calendars':'One you own, by its calendar ID',go:'gcalAddForm()'});
+  if(gcalReady()&&GCAL.connected) o.push({k:'gpick',t:'Choose your Google calendars',s:gcalListOn()?'Every calendar in your Google account: tick which ones show':'Which ones show, and where portal appointments go',go:'gcalChoose()'});   // v12.66 (v12.67: the whole list)
+  if(gcalReady()&&GCAL.connected&&!gcalListOn()) o.push({k:'gcal',t:'Add a Google calendar',s:'One you own, by its calendar ID',go:'gcalAddForm()'});   // v12.67: with the list on, Choose has every calendar
   if(gcalCanAdd()) o.push({k:'gacct',t:'Link another Google account',s:'Its calendar shows next to the others, only to you',go:'gcalConnect(true)'});
   if(icalOn()) o.push({k:'ical',t:'Add an Apple or Outlook calendar',s:'iCloud, Outlook or any calendar’s private link, read only',go:'icalForm()'});   // v12.66
   if(state.role==='director') o.push({k:'portal',t:'Create a portal calendar',s:'The team’s own, like Therapy, a day program or the van',go:'calAddForm()'});
@@ -27119,7 +27521,7 @@ function gcalNoMainList(){ const v=((USER_SET[userKey()]||{}).gcalNoMain); retur
 function gcalMainOff(id){ return gcalNoMainList().includes(String(id||'')); }
 function gcalSyncNeeded(){ return APPTS.some(a=>a&&a.gid); }        // portal appointments sent to Google, whose moves and cancellations come back
 function gcalTarget(){                                                // where portal appointments go: {cal, acct (undefined is the main account), name}
-  const id=String(((USER_SET[userKey()]||{}).gcalTo)||''), x=id?gcalMine().find(y=>y.id===id):null;
+  const id=String(((USER_SET[userKey()]||{}).gcalTo)||''), x=id?gcalMine().find(y=>y.id===id&&!y.ro):null;
   if(x&&(!x.acct||!GCAL.accts.length||gcalAcct(x.acct))){ const o=gcalOwnerOf(x); return {cal:x.id,acct:o&&o!==GCAL.main?o:undefined,name:x.name||'Google calendar'}; }
   const A=gcalAcct(GCAL.main);
   return {cal:'primary',acct:undefined,name:A&&gcalAcctList().length>1?'the main calendar of '+gacctName(A):'your main Google calendar'};
@@ -27131,7 +27533,7 @@ async function gcalOnAnyEv(gid,opts){
   add(T.cal,T.acct);
   add('primary',undefined);
   GCAL.accts.filter(A=>A.id&&A.id!==GCAL.main).forEach(A=>add('primary',A.id));
-  gcalMine().forEach(x=>{ if(x.acct&&GCAL.accts.length&&!gcalAcct(x.acct)) return; const o=gcalOwnerOf(x); add(x.id,o&&o!==GCAL.main?o:undefined); });
+  gcalMine().forEach(x=>{ if(x.ro||(x.acct&&GCAL.accts.length&&!gcalAcct(x.acct))) return; const o=gcalOwnerOf(x); add(x.id,o&&o!==GCAL.main?o:undefined); });
   let r=GCAL_NO;
   for(const [cal,acct] of tries){
     r=await gcalApi('https://www.googleapis.com/calendar/v3/calendars/'+encodeURIComponent(cal)+'/events/'+encodeURIComponent(gid),opts,true,acct);
@@ -27142,30 +27544,112 @@ async function gcalOnAnyEv(gid,opts){
 
 /* ---- Choose your Google calendars ---- */
 function gcalToVal(){ const T=gcalTarget(); return T.cal==='primary'?'main:'+(GCAL.main||''):'cal:'+T.cal; }
+/* v12.67: with the list on, Choose lists every calendar in each connected Google account (Google's calendar list), the
+   person's own and the ones shared with them, each with a tick. A shared one is read only: its events show, and portal
+   appointments can only go to a calendar the person owns (calendar.events.owned). A connection made before the list
+   permissions were asked for gets a Connect again note; the calendars already chosen stay as they are. */
+const GCAL_LIST_URL='https://www.googleapis.com/calendar/v3/users/me/calendarList?minAccessRole=reader&maxResults=250&fields=items(id,summary,summaryOverride,backgroundColor,accessRole,primary)';
 function gcalChoose(){
   if(!GCAL.connected) return toast('Connect Google Calendar first.');
-  if(!MD_BACKING||!window._gch) window._gch={off:gcalNoMainList().slice(),drop:[],to:gcalToVal()};
-  const D=window._gch, L=gcalAcctList(), many=L.length>1, list=gcalMine();
-  const box=(attr,id,on,col,b,em)=>`<label class="v1243-pk"><input type="checkbox" ${attr}="${esc(id)}" ${on?'checked':''} onchange="gcalChooseSet()"><i style="background:${col}"></i><span><b>${esc(b)}</b><em>${esc(em)}</em></span></label>`;
-  const calBox=x=>box('data-gch-cal',x.id,!D.drop.includes(x.id),gcalHex(x.color)||GCAL_COLORS[0],x.name||'Google calendar',GCAL_MORE[x.id]==='noacct'?'Its Google account isn’t connected':'Added by its calendar ID');
-  const acctBlock=(A,k)=>`${many?`<div class="v1244-pkh">${esc(gacctName(A))}</div>`:''}
-    ${box('data-gch-main',A.id||'',!D.off.includes(String(A.id||'')),gacctColor(A,k),'Main calendar',(A.email||GCAL.email||'Your Google account')+(A.id===GCAL.main||!many?'':' · read only here'))}
-    ${list.filter(x=>gcalOwnerOf(x)===A.id).map(calBox).join('')}`;
-  const orphans=list.filter(x=>x.acct&&GCAL.accts.length&&!gcalAcct(x.acct));
-  const opts=L.map(A=>['main:'+(A.id||''),many?'Main calendar of '+gacctName(A):'Main calendar'+((A.email||GCAL.email)?' ('+(A.email||GCAL.email)+')':'')])
-    .concat(list.filter(x=>!(x.acct&&GCAL.accts.length&&!gcalAcct(x.acct))).map(x=>['cal:'+x.id,(x.name||'Google calendar')+(many?' · '+gacctName(gcalAcct(gcalOwnerOf(x))||{}):'')]));
+  if(!MD_BACKING||!window._gch) window._gch={off:gcalNoMainList().slice(),drop:[],to:gcalToVal(),add:[],pool:{},ls:{},err:{},asked:false};
+  const D=window._gch, on=gcalListOn();
   openModal('Choose your Google calendars',`
-    <div class="tiny muted" style="margin-bottom:6px">Tick the calendars to show in the portal, next to its own. They show only to you. Untick one to keep it out, like a calendar of personal appointments.</div>
+    <div class="tiny muted" style="margin-bottom:6px">${on?'Every calendar in your Google account is listed here. Tick the ones to show in the portal, next to its own. They show only to you. Untick one to keep it out, like a calendar of personal appointments.'
+      :'Tick the calendars to show in the portal, next to its own. They show only to you. Untick one to keep it out, like a calendar of personal appointments.'}</div>
     <div class="v1266-h">Show in the portal</div>
-    <div id="gchList">${L.map(acctBlock).join('')}${orphans.map(calBox).join('')}</div>
-    <div class="v1266-gcbar"><button type="button" class="btn ghost sm" onclick="gcalAddForm()">＋ Add another Google calendar</button></div>
-    <div class="tiny muted">A calendar such as “ENG Home” in the same Google account: add it here, then untick the main calendar.</div>
+    <div id="gchList">${gcalChooseList(D)}</div>
+    <div id="gchMore">${gcalChooseMore(D)}</div>
     <div class="v1266-h" style="margin-top:16px"><label for="gchTo">Portal appointments go to</label></div>
-    <select class="inp v1266-to" id="gchTo" onchange="gcalChooseSet()">${opts.map(([v,l])=>`<option value="${esc(v)}">${esc(l)}</option>`).join('')}</select>
-    <div class="tiny muted" style="margin-top:6px">When an appointment has Also send to Google Calendar ticked, it goes to this calendar. Client names, initials and UCIs are left out.</div>
+    <select class="inp v1266-to" id="gchTo" onchange="gcalChoosePick()">${gcalChooseOpts(D)}</select>
+    <div class="tiny muted" style="margin-top:6px">When an appointment has Also send to Google Calendar ticked, it goes to this calendar.${on?' Only a calendar you own can take them.':''} Client names, initials and UCIs are left out.</div>
     <div id="gchWarn" class="v1266-warn" role="status" hidden></div>`,
     `<button class="btn ghost" onclick="window._gch=null;closeAll()">Cancel</button><button class="btn navy" id="gchSave" onclick="gcalChooseSave()">Save</button>`);
-  const s=el('gchTo'); if(s){ s.value=D.to; if(s.value!==D.to) s.value='main:'+(GCAL.main||''); }
+  gcalChooseTo(D);
+  gcalChooseSet();
+  if(on&&!D.asked){ D.asked=true; gcalChooseLoad(D); }
+}
+function gcalChooseList(D){
+  const L=gcalAcctList(), many=L.length>1, list=gcalMine(), on=gcalListOn(), seen=new Set();
+  D.pool={};
+  const box=(attr,id,checked,col,b,em)=>`<label class="v1243-pk"><input type="checkbox" ${attr}="${esc(id)}" ${checked?'checked':''} onchange="gcalChooseSet()"><i style="background:${gcalHex(col)||GCAL_COLORS[0]}"></i><span><b>${esc(b)}</b><em>${esc(em)}</em></span></label>`;
+  const share=c=>c&&c.ro?'Shared with you · read only':'Yours';
+  const calBox=(x,em)=>{ seen.add(x.id); return box('data-gch-cal',x.id,!D.drop.includes(x.id),x.color,x.name||'Google calendar',
+    GCAL_MORE[x.id]==='noacct'?'Its Google account isn’t connected':em||(x.ro?'Shared with you · read only':'Added by its calendar ID')); };
+  const block=(A,k)=>{
+    const id=String(A.id||''), items=D.ls[id];
+    let h=`${many?`<div class="v1244-pkh">${esc(gacctName(A))}</div>`:''}
+      ${box('data-gch-main',id,!D.off.includes(id),gacctColor(A,k),'Main calendar',(A.email||GCAL.email||'Your Google account')+(A.id===GCAL.main||!many?'':' · read only here'))}`;
+    if(on&&items===null) h+=`<div class="tiny muted v1267-load" role="status">Loading your calendars from Google…</div>`;
+    if(Array.isArray(items)) items.forEach(c=>{
+      if(seen.has(c.id)) return;
+      const x=list.find(y=>y.id===c.id);
+      if(x){ h+=calBox(x,share(c)); return; }
+      seen.add(c.id); D.pool[c.id]=c;
+      h+=box('data-gch-new',c.id,D.add.includes(c.id),c.color,c.name,share(c));
+    });
+    h+=list.filter(x=>gcalOwnerOf(x)===A.id&&!seen.has(x.id)).map(x=>calBox(x)).join('');
+    if(on&&D.err[id]) h+=gcalChooseErr(D,A);
+    return h;
+  };
+  const head=L.map(block).join('');
+  return head+list.filter(x=>x.acct&&GCAL.accts.length&&!gcalAcct(x.acct)&&!seen.has(x.id)).map(x=>calBox(x)).join('');
+}
+function gcalChooseErr(D,A){
+  const e=D.err[String(A.id||'')], who=gcalAcctList().length>1?esc(gacctName(A)):'Google';
+  if(e==='scope') return `<div class="sec-note v1264-gnote v1267-gnote" role="status"><span>!</span><div><b>To list every calendar here, connect ${who} again</b>On Google’s screen, tick every box for Google Calendar, then click Continue. The calendars you chose stay as they are.</div>
+    <button type="button" class="btn gold sm" onclick="gcalChooseReconnect()">Connect again</button></div>`;
+  return `<div class="sec-note v1264-gnote v1267-gnote" role="status"><span>!</span><div><b>Couldn’t load your list of calendars just now</b>Check the connection, then try again.</div>
+    <button type="button" class="btn ghost sm" onclick="gcalChooseRetry()">Try again</button></div>`;
+}
+function gcalChooseReconnect(){ window._gcalReopen=true; window._gch=null; closeAll(); gcalConnect(true); }
+function gcalChooseRetry(){ const D=window._gch; if(D) gcalChooseLoad(D); }
+function gcalChooseMore(D){
+  const L=gcalAcctList(), on=gcalListOn(), st=L.map(A=>D.ls[String(A.id||'')]);
+  if(on&&st.some(x=>x===null)) return '';
+  if(on&&st.every(Array.isArray)) return `<div class="tiny muted" style="margin-top:8px">A calendar such as “ENG Home”: tick it, then untick the main calendar to keep personal appointments out.</div>`;
+  return `<div class="v1266-gcbar"><button type="button" class="btn ghost sm" onclick="gcalIdForm()">＋ Add another Google calendar</button></div>
+    <div class="tiny muted">A calendar such as “ENG Home” in the same Google account: add it here, then untick the main calendar.</div>`;
+}
+function gcalChooseOpts(D){
+  const L=gcalAcctList(), many=L.length>1, list=gcalMine();
+  const nameOf=(n,acct)=>(n||'Google calendar')+(many?' · '+gacctName(gcalAcct(acct)||{}):'');
+  return L.map(A=>['main:'+(A.id||''),many?'Main calendar of '+gacctName(A):'Main calendar'+((A.email||GCAL.email)?' ('+(A.email||GCAL.email)+')':'')])
+    .concat(list.filter(x=>!x.ro&&!(x.acct&&GCAL.accts.length&&!gcalAcct(x.acct))).map(x=>['cal:'+x.id,nameOf(x.name,gcalOwnerOf(x))]))
+    .concat(Object.values(D.pool||{}).filter(c=>!c.ro&&!list.some(x=>x.id===c.id)).map(c=>['cal:'+c.id,nameOf(c.name,c.acct)]))
+    .map(([v,l])=>`<option value="${esc(v)}">${esc(l)}</option>`).join('');
+}
+function gcalChooseTo(D){ const s=el('gchTo'); if(s){ s.value=D.to; if(s.value!==D.to) s.value='main:'+(GCAL.main||''); } }
+async function gcalChooseLoad(D){
+  const L=gcalAcctList(), many=L.length>1, mains=new Set(L.map(A=>String(A.email||'').toLowerCase()).filter(Boolean));
+  L.forEach(A=>{ const k=String(A.id||''); D.ls[k]=null; delete D.err[k]; });
+  gcalChoosePaint(D);
+  await Promise.all(L.map(async A=>{
+    const k=String(A.id||'');
+    let r=null; try{ r=await gcalApi(GCAL_LIST_URL,null,true,many?A.id:undefined); }catch(e){ r=null; }
+    if(!r||r===GCAL_NO||!r.ok){ D.ls[k]=undefined; D.err[k]=(r&&r!==GCAL_NO&&r.status===403)?'scope':'err'; return; }
+    const d=await r.json().catch(()=>null);
+    if(!d||!Array.isArray(d.items)){ D.ls[k]=undefined; D.err[k]='err'; return; }
+    D.ls[k]=d.items.filter(c=>c&&!c.primary&&GCAL_ID_RX.test(String(c.id||''))&&!mains.has(String(c.id).toLowerCase()))
+      .map((c,i)=>({id:String(c.id),name:String(c.summaryOverride||c.summary||'Google calendar').slice(0,80),color:gcalHex(c.backgroundColor)||GCAL_COLORS[i%GCAL_COLORS.length],acct:k,ro:c.accessRole!=='owner'}));
+  }));
+  gcalChoosePaint(D);
+}
+function gcalChoosePaint(D){                                          // the list as it came back, with the ticks kept
+  if(window._gch!==D) return;
+  const m=el('modal'), li=el('gchList'); if(!m||!m.classList.contains('on')||!li) return;
+  li.innerHTML=gcalChooseList(D);
+  const mo=el('gchMore'); if(mo) mo.innerHTML=gcalChooseMore(D);
+  const s=el('gchTo'); if(s){ s.innerHTML=gcalChooseOpts(D); gcalChooseTo(D); }
+  gcalChooseSet();
+}
+function gcalChoosePick(){                                            // picking where appointments go ticks that calendar
+  const D=window._gch, s=el('gchTo'); if(!D||!s) return;
+  if(s.value.indexOf('cal:')===0){
+    const id=s.value.slice(4), m=el('modal');
+    const i=D.drop.indexOf(id); if(i>-1) D.drop.splice(i,1);
+    if(D.pool[id]&&!D.add.includes(id)) D.add.push(id);
+    if(m) m.querySelectorAll('[data-gch-cal],[data-gch-new]').forEach(c=>{ if((c.getAttribute('data-gch-cal')||c.getAttribute('data-gch-new'))===id) c.checked=true; });
+  }
   gcalChooseSet();
 }
 function gcalChooseSet(){                                             // the window's ticks and pick, kept while it is open (and when Back returns to it)
@@ -27174,10 +27658,15 @@ function gcalChooseSet(){                                             // the win
     if(c.checked&&i>-1) D.off.splice(i,1); else if(!c.checked&&i<0) D.off.push(id); });
   m.querySelectorAll('[data-gch-cal]').forEach(c=>{ const id=c.getAttribute('data-gch-cal'), i=D.drop.indexOf(id);
     if(c.checked&&i>-1) D.drop.splice(i,1); else if(!c.checked&&i<0) D.drop.push(id); });
+  m.querySelectorAll('[data-gch-new]').forEach(c=>{ const id=c.getAttribute('data-gch-new'), i=D.add.indexOf(id);   // v12.67
+    if(c.checked&&i<0) D.add.push(id); else if(!c.checked&&i>-1) D.add.splice(i,1); });
   const s=el('gchTo');
-  if(s){ if(s.value.indexOf('cal:')===0&&D.drop.includes(s.value.slice(4))) s.value='main:'+(GCAL.main||''); D.to=s.value; }
+  if(s){
+    if(s.value.indexOf('cal:')===0){ const id=s.value.slice(4), shown=(gcalMine().some(x=>x.id===id)&&!D.drop.includes(id))||D.add.includes(id); if(!shown) s.value='main:'+(GCAL.main||''); }
+    D.to=s.value;
+  }
   const w=el('gchWarn'); if(!w) return;
-  const anyOn=[...m.querySelectorAll('[data-gch-main],[data-gch-cal]')].some(c=>c.checked);
+  const anyOn=[...m.querySelectorAll('[data-gch-main],[data-gch-cal],[data-gch-new]')].some(c=>c.checked);
   const toMain=String(D.to).indexOf('main:')===0, mainOff=toMain&&D.off.includes(String(D.to).slice(5));
   const t=!anyOn?'Nothing from Google will show in the portal.':mainOff?'Portal appointments will still go to that main calendar. To keep them off it, pick another calendar under Portal appointments go to.':'';
   w.textContent=t; w.hidden=!t;
@@ -27188,10 +27677,13 @@ function gcalChooseSave(){
   const L=gcalAcctList(), list=gcalMine();
   const off=L.map(A=>String(A.id||'')).filter(id=>D.off.includes(id));
   const keep=list.filter(x=>!D.drop.includes(x.id)), dropped=list.filter(x=>D.drop.includes(x.id));
+  const added=D.add.map(id=>(D.pool||{})[id]).filter(c=>c&&!keep.some(x=>x.id===c.id))   // v12.67: ticked from the list
+    .map(c=>({id:c.id,name:c.name,color:c.color,acct:c.acct,ro:c.ro?1:0}));
+  const next=keep.concat(added);
   let to='', newMain='';
-  if(String(D.to).indexOf('cal:')===0){ const id=D.to.slice(4); if(keep.some(x=>x.id===id)) to=id; }
+  if(String(D.to).indexOf('cal:')===0){ const id=D.to.slice(4), x=next.find(y=>y.id===id); if(x&&!x.ro) to=id; }
   else if(String(D.to).indexOf('main:')===0){ const id=D.to.slice(5); if(id&&id!==GCAL.main&&gcalAcct(id)) newMain=id; }
-  if(dropped.length) gcalMineSave(keep);
+  if(dropped.length||added.length) gcalMineSave(next);
   const patch={gcalNoMain:off,gcalTo:to}; if(newMain) patch.gcalMain=newMain;
   userSetSave(patch); if(newMain) gcalUseMain();
   const gone=new Set(dropped.map(x=>gcalKey(x.id)).concat(L.filter(A=>off.includes(String(A.id||''))).map(A=>gcalAcctKey(A.id))));
@@ -27199,10 +27691,17 @@ function gcalChooseSave(){
   window._gch=null;
   logAudit('Chose which Google calendars show','Shown to the person who chose them only');
   closeAll(); render(); mdReturn();
-  const shown=L.length-off.length+keep.length, T=gcalTarget();
+  const shown=L.length-off.length+next.length, T=gcalTarget();
   toast((shown?'Saved. '+shown+' Google calendar'+(shown>1?'s show':' shows')+' here':'Saved. Nothing from Google shows here now')
     +'. Portal appointments you send to Google go to '+T.name+'.');
   gcalFetch(true);
+}
+/* v12.67: right after connecting a Google account (or connecting again from Choose), its calendars to tick */
+function gcalChooseAfter(again){
+  if(!gcalListOn()) return;
+  const re=!!window._gcalReopen; window._gcalReopen=false;
+  if(again&&!re) return;
+  setTimeout(()=>{ if(!GCAL.connected) return; const m=el('modal'); if(m&&m.classList.contains('on')&&el('gchList')) return; gcalChoose(); },80);
 }
 
 /* ---- Apple, Outlook and other linked calendars (np-ical) ---- */

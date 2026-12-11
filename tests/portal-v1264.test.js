@@ -85,7 +85,7 @@ const A1 = { id: 'a1111111111111111', email: 'ezra@gmail.test' };
   // ---------------- 1. before anything goes wrong ----------------
   check('1a the version is v12.64 or later', await page.evaluate(() => /^v12\.(6[4-9]|[7-9]\d)(\.\d+)? beta$/.test(APP_VERSION)));
   const btn = await page.evaluate(() => { const b = [...document.querySelectorAll('#view .page-acts button')].find((x) => /Connect Google Calendar/.test(x.textContent)); return b ? b.title : null; });
-  check('1b the Calendar page offers Connect Google Calendar, and its tip says to tick the box for Google Calendar', btn && /Tick the box for Google Calendar, then click Continue/.test(btn), String(btn));
+  check('1b the Calendar page offers Connect Google Calendar, and its tip says to tick the box for Google Calendar', btn && /Tick (the|every) box for Google Calendar, then click Continue/.test(btn), String(btn));
   check('1c no note while nothing has gone wrong', (await note(page, 'cx')) === null);
 
   // ---------------- 2. Google gave no calendar access (Ezra, Dec 10) ----------------
@@ -108,7 +108,7 @@ const A1 = { id: 'a1111111111111111', email: 'ezra@gmail.test' };
   const n2s = await note(page, 'set');
   check('2g Calendar settings shows it above Google Calendar', n2s && n2s.shown, JSON.stringify(n2s));
   const set = await page.evaluate(() => { const r = [...document.querySelectorAll('#modal .set-int')].find((x) => /Google Calendar/.test(x.textContent)); return r ? { t: r.innerText.replace(/\s+/g, ' '), tip: (r.querySelector('button.gold') || {}).title || '' } : null; });
-  check('2h Calendar settings says Google asks which permissions to allow, and its Connect carries the tip', set && /Google asks which permissions to allow: tick the box for Google Calendar/.test(set.t) && /Tick the box for Google Calendar/.test(set.tip), JSON.stringify(set));
+  check('2h Calendar settings says Google asks which permissions to allow, and its Connect carries the tip', set && /Google asks which permissions to allow: tick (the|every) box for Google Calendar/.test(set.t) && /Tick (the|every) box for Google Calendar/.test(set.tip), JSON.stringify(set));
 
   // ---------------- 3. Connect again from the note works, and the note goes ----------------
   await page.evaluate(() => { closeAll(); go('calendar'); }); await page.waitForTimeout(300);

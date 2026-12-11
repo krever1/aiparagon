@@ -100,7 +100,7 @@ const A1 = { id: 'a1111111111111111', email: 'dana@gmail.test', tok: 'tokA' };
   check('the portal calendars are listed: the team’s, my own and the one the team made', R.some((r) => /^Maple Care calendar/.test(r)) && R.some((r) => /^Dana’s calendar/.test(r)) && R.includes('Misc Calendar'), JSON.stringify(R));
   check('no Google calendar in the portal list (it is listed with its account above)', !R.some((r) => /Google/.test(r)) && /Your Google calendars/i.test(M.body), JSON.stringify(R));
   let menu = await menuOf(page);
-  check('+ Add calendar offers a Google calendar by ID, another Google account and a portal calendar (v12.66: and choosing calendars, and Apple or Outlook links)', menu.join('|') === 'Choose your Google calendars|Add a Google calendar|Link another Google account|Add an Apple or Outlook calendar|Create a portal calendar', JSON.stringify(menu));
+  check('+ Add calendar offers a Google calendar by ID, another Google account and a portal calendar (v12.66: and choosing calendars, and Apple or Outlook links)', menu.join('|') === 'Choose your Google calendars|Link another Google account|Add an Apple or Outlook calendar|Create a portal calendar', JSON.stringify(menu));   // v12.67: no Add a Google calendar with the list on
   await page.keyboard.press('Escape'); await page.waitForTimeout(150);
   M = await md(page);
   check('Esc closes the menu and leaves Settings open', M.open && /Portal calendars/i.test(M.body) && await page.evaluate(() => !el('cxMenu')), M.title);
@@ -154,9 +154,9 @@ const A1 = { id: 'a1111111111111111', email: 'dana@gmail.test', tok: 'tokA' };
   await page.click('#modal .md-back'); await page.waitForTimeout(200);
 
   // ======================= 4. Add calendar from Settings: Back, and back after a save =======================
-  await menuOf(page); await page.click('#cxMenu .cx-mi:has-text("Add a Google calendar")'); await page.waitForTimeout(250);
+  await menuOf(page); await page.click('#cxMenu .cx-mi:has-text("Choose your Google calendars")'); await page.waitForTimeout(250);   // v12.67: in place of Add a Google calendar
   M = await md(page);
-  check('Add a Google calendar opened from Settings has Back', /Add a Google calendar/.test(M.title) && M.back, M.title);
+  check('Choose your Google calendars opened from Settings has Back', /Choose your Google calendars/.test(M.title) && M.back, M.title);
   await page.click('#modal .md-back'); await page.waitForTimeout(200);
   check('Back goes to Calendar settings', /Calendar settings/.test((await md(page)).title));
   await menuOf(page); await page.click('#cxMenu .cx-mi:has-text("Create a portal calendar")'); await page.waitForTimeout(250);

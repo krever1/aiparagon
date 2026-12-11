@@ -412,6 +412,8 @@ function faithful(B, extra) {
     const acts = () => page.evaluate(() => [...document.querySelectorAll('#view .page-acts button')].map((b) => b.textContent.trim()).join(' | '));
     check('google: Connect Google Calendar is offered once np-gcal says there is no connection', /Connect Google Calendar/.test(await acts()), await acts());
     await page.locator('#view button:has-text("Connect Google Calendar")').click(); await settle(page, 1200);
+    check('google: right after connecting, Choose your Google calendars opens to tick which ones show (v12.67)', await page.evaluate(() => el('modal').classList.contains('on') && el('mdTitle').textContent === 'Choose your Google calendars'));
+    await page.evaluate(() => { window._gch = null; closeAll(); });
     check('google: Connect sends Google’s one-time code to np-gcal and shows Refresh Google and Disconnect', G.calls.includes('connect') && /Refresh Google/.test(await acts()) && /Disconnect/.test(await acts()) && /stays connected/.test(await toastTxt(page)), await acts());
     check('google: the person’s Google events show on the day plan, with a Google calendar chip', /Haircut/.test(await page.evaluate(() => document.querySelector('#view .cx-pane').innerText)) && await page.evaluate(() => [...document.querySelectorAll('#view .v1243-c')].some((c) => calIsGoogle(c.dataset.cal))));
     await addItem(page, 'appt'); await page.selectOption('#apClient', cid1); await page.fill('#apTitle', 'Podiatry ' + UCI1); await page.fill('#apTime', '13:00'); await page.fill('#apLoc', 'Foot clinic');

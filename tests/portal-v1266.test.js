@@ -111,7 +111,7 @@ const IC1 = 'i0123456789ab', IC2 = 'iba9876543210';
   check('1a the version is v12.66 or later', await page.evaluate(() => /^v12\.(6[6-9]|[7-9]\d)(\.\d+)? beta$/.test(APP_VERSION)));
   const m1 = await menu(page);
   check('1b the menu has every way to add a calendar, in one place',
-    JSON.stringify(m1) === JSON.stringify(['Choose your Google calendars', 'Add a Google calendar', 'Link another Google account', 'Add an Apple or Outlook calendar', 'Create a portal calendar']), JSON.stringify(m1));
+    JSON.stringify(m1) === JSON.stringify(['Choose your Google calendars', 'Link another Google account', 'Add an Apple or Outlook calendar', 'Create a portal calendar']), JSON.stringify(m1));   // v12.67: with the calendar list on, Choose has every Google calendar (no Add a Google calendar)
   await page.evaluate(() => cxMenuClose());
   check('1c at sign-in the page asked np-ical for this person’s links, nothing else', IC.calls.length >= 1 && IC.calls[0].action === 'list' && Object.keys(IC.calls[0]).join() === 'action', JSON.stringify(IC.calls[0]));
 
