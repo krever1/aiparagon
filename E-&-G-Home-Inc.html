@@ -22685,7 +22685,7 @@ function saveTplAssign(tid){
    The director sets their own email + password — either on the welcome screen or later
    from Account settings. Real Supabase Auth when the project is configured;
    a clearly-labelled local credential otherwise so the pilot still works. */
-const APP_VERSION='v12.67 beta';                                     // v12.22: the one build label, on the sign-in screen and in the sidebar
+const APP_VERSION='v12.67.1 beta';                                     // v12.22: the one build label, on the sign-in screen and in the sidebar
 try{ const vs=document.getElementById('verStamp'); if(vs) vs.textContent=APP_VERSION; }catch(e){}
 let AUTH={ email:'', session:null, mode:'none' };   // mode: supabase | local | none
 /* ── v9.28: per-user layer ─────────────────────────────────────────────
@@ -25522,11 +25522,18 @@ function v1267Tidy(items){
   return out;
 }
 function v1267Dest(q,title){
-  const s=String(q||'').toLowerCase(), keys=binderKeys(), nm=k=>String(FOLDER_NAMES[k]||k).trim().toLowerCase();
-  for(const k of keys){ const n=nm(k); if(!n) continue;
-    if(s.includes(n)) return 'in:'+k;
-    const short=n.replace(/\s+binder$/,''); if(short!==n&&short.length>2&&new RegExp('\\b(to|into|in)\\s+(the\\s+)?'+short.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+'\\b').test(s)) return 'in:'+k; }
-  if(title){ const k=keys.find(k=>nm(k)===String(title).trim().toLowerCase()); if(k) return 'in:'+k; }
+  const raw=String(q||''), s=raw.toLowerCase(), keys=binderKeys(), nm=k=>String(FOLDER_NAMES[k]||k).trim().toLowerCase();
+  const rx=t=>t.replace(/[.*+?^${}()|[\]\\]/g,'\\$&');
+  const word=(txt,n,pre)=>new RegExp('(^|[^\\p{L}\\p{N}])'+(pre||'')+rx(n)+'(?=$|[^\\p{L}\\p{N}])','u').test(txt);   // v12.67.1: whole words ("HR" is not in "three")
+  const named=k=>{ const n=nm(k); if(!n) return false;
+    if(n.length<=3) return word(raw,String(FOLDER_NAMES[k]||k).trim());  // a short name ("HR", "IT") only as written, so "set it up" isn't the IT binder
+    if(word(s,n)) return true;
+    const short=n.replace(/\s+binder$/,''); return short!==n&&short.length>2&&word(s,short,'(to|into|in)\\s+(the\\s+)?'); };
+  const byTitle=title?keys.find(k=>nm(k)===String(title).trim().toLowerCase()):null;
+  const said=/\b(?:called|named|name it|call it)\s+\S/i.test(raw);   // v12.67.1: a name they give is the binder they mean, even with another one mentioned
+  if(said){ if(byTitle) return 'in:'+byTitle; }
+  else { for(const k of keys) if(named(k)) return 'in:'+k;
+    if(byTitle) return 'in:'+byTitle; }
   if(/\b(every|each|all)\s+clients?\b|\bclient binders?\b|\bfor (the )?clients\b/.test(s)) return 'clients';
   if(/\b(every|each|all)\s+staff\b|\bstaff binders?\b|\bfor (the )?staff\b/.test(s)) return 'staff';
   return 'team';

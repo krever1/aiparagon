@@ -322,6 +322,23 @@ const ENG = 'eng-home@group.calendar.google.com', COH = 'cohort-2020@group.calen
   check('4ad names are shown as text, never markup', await page.evaluate(() => { const pid = 9999; V1267.props[pid] = { title: '<b>x</b>', items: [{ n: '<img src=x>', lvl: 0 }], dest: 'team' }; const h = v1267CardHtml(pid); delete V1267.props[pid]; const d = document.createElement('div'); d.innerHTML = h; return !d.querySelector('img') && !d.querySelector('.v1267-tree b') && /<img src=x>/.test(d.textContent); }));
   check('4ae the reader’s leftovers are cleaned: bullets, numbering, counts, dates, sizes, headings and menus', await page.evaluate(() => JSON.stringify(['• Face sheet', '1. Goals', 'A) Medical', 'Dental (12)', 'Oct 12, 2026', '12 KB', 'Date modified', 'My Drive', 'me', 'x'].map(v1267Clean)) === JSON.stringify(['Face sheet', 'Goals', 'Medical', 'Dental', '', '', '', '', '', ''])));
   check('4af a subfolder read before any folder becomes a folder, and the same name twice under one folder is one', await page.evaluate(() => JSON.stringify(v1267Tidy([{ n: 'A', lvl: 1 }, { n: 'B', lvl: 1 }, { n: 'b', lvl: 1 }, { n: 'C', lvl: 0 }, { n: 'B', lvl: 1 }])) === JSON.stringify([{ n: 'A', lvl: 0 }, { n: 'B', lvl: 1 }, { n: 'C', lvl: 0 }, { n: 'B', lvl: 1 }])));
+  // v12.67.1 (QA of Dec 12): a binder named in the request only as whole words, and a name they give wins
+  const dest = await page.evaluate(() => {
+    const add = (key, name) => { CUSTOM_BINDERS.push({ key, name, sub: '', section: false }); FOLDER_NAMES[key] = name; };
+    add('cb_qa_hr', 'HR'); add('cb_qa_it', 'IT');
+    const med = binderKeys().find((k) => /^medical binder$/i.test(FOLDER_NAMES[k] || ''));
+    const r = { med,
+      through: v1267Dest('set this up so we can go through it', ''), three: v1267Dest('there are three tabs here', ''),
+      setItUp: v1267Dest('can you set it up for me', ''), hr: v1267Dest('add these to HR', ''), it: v1267Dest('put them in the IT binder', ''),
+      callIt: v1267Dest('make it like the Medical binder but call it Dental binder', 'Dental binder'),
+      calledHas: v1267Dest('a binder called HR', 'HR'), into: v1267Dest('add these to the Medical binder', ''), intoShort: v1267Dest('add these into medical', ''),
+      callClients: v1267Dest('like the medical binder, for every client, call it Intake', 'Intake') };
+    CUSTOM_BINDERS.splice(CUSTOM_BINDERS.findIndex((b) => b.key === 'cb_qa_hr'), 2); delete FOLDER_NAMES.cb_qa_hr; delete FOLDER_NAMES.cb_qa_it;
+    return r;
+  });
+  check('4ag a short binder name (HR, IT) is only picked as its own word, as written: not inside "through", "three" or "set it up"', dest.through === 'team' && dest.three === 'team' && dest.setItUp === 'team' && dest.hr === 'in:cb_qa_hr' && dest.it === 'in:cb_qa_it', JSON.stringify(dest));
+  check('4ah "call it Dental binder" makes a new binder even with the Medical binder mentioned; a name a binder has adds to it', dest.callIt === 'team' && dest.calledHas === 'in:cb_qa_hr' && dest.callClients === 'clients', JSON.stringify(dest));
+  check('4ai "add these to the Medical binder" and "into medical" still go into the Medical binder', !!dest.med && dest.into === 'in:' + dest.med && dest.intoShort === 'in:' + dest.med, JSON.stringify(dest));
   await ctx.close();
 
   // staff and families: no picture button; the reader can't be reached
