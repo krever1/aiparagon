@@ -187,7 +187,7 @@ const CG = call('fx-g', 48, 'Coffee chat', [['Gail Free', 'gail.free@gmail.com']
     const run = hooks.filter((h) => /870a1ffa/.test(h.p));
     check('Write the prospect brief now: the full run starts for that one stage', run.length === 1 && run[0].b.only === true && /nora@northwind/.test(JSON.stringify(run[0].b)), JSON.stringify(run.map((h) => h.b && h.b.email)));
     const after = await page.evaluate(() => (document.querySelector('.v137-today') || {}).innerText || '');
-    check('Once created, Today stops asking', !/Nora Quill/.test(after), after.slice(0, 200));
+    check('Once created, Today stops asking about the new contact (v171: it asks for the follow-up email instead)', !/New contact on a call[^\n]*Nora Quill/.test(after) && /Follow-up email: your Prospect research call with Nora Quill/.test(after), after.slice(0, 300));
     await ctx.close();
     // Not a client, and Just file the call
     ({ ctx, page, store } = await open('/dashboard/today', { calls: [CN, CG, call('fx-z', 3, 'Hello · Zephyr', [['Zed Zane', 'zed@zephyr.example']], 15)], more: people }));
