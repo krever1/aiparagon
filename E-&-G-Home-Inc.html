@@ -4018,6 +4018,7 @@ body.v1260-dragging,body.v1260-dragging *{cursor:grabbing!important;user-select:
 .v1267-tree{margin:4px 0 8px;padding-left:18px;font-size:12.8px;overflow-wrap:anywhere}
 .v1267-tree li{margin:1px 0}
 .v1267-tree li.sub{margin-left:16px;list-style:circle}
+.v1267-tree .v12691-had{margin-left:6px;font-size:11.5px;color:#6B7A74;white-space:nowrap}
 .v1267-acts{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
 #askPanel .v1267-acts .btn{min-height:34px}
 .v1267-done{margin-top:8px;font-weight:600;color:#38725e}
@@ -20854,8 +20855,9 @@ function ovSkew(dk,W,H){
 const ovDark=(gr,lim)=>{ const d=new Uint8Array(gr.length); for(let i=0;i<gr.length;i++) d[i]=gr[i]<(lim||140)?1:0; return d; };
 /* a photo, made into a clean straight page: {cv, ang, cut} */
 async function ovPhotoPrep(img,lang){
-  const s0=Math.min(1,2400/Math.max(img.naturalWidth||1,img.naturalHeight||1));
-  let c=ovCanvas((img.naturalWidth||1)*s0,(img.naturalHeight||1)*s0);
+  const iw=img.naturalWidth||img.width||1, ih=img.naturalHeight||img.height||1;   // v12.69.1: a canvas too (Ask Spectrum's binder photos)
+  const s0=Math.min(1,2400/Math.max(iw,ih));
+  let c=ovCanvas(iw*s0,ih*s0);
   { const g0=c.getContext('2d'); g0.fillStyle='#fff'; g0.fillRect(0,0,c.width,c.height); g0.drawImage(img,0,0,c.width,c.height); }   // v12.30: a see-through PNG on white paper, not black
   /* v12.28: the sheet's four corners; one at any angle is pulled flat, one square to the photo is cut out along them */
   const Q=ovPaperQuad(c), lean=Q?ovQuadLean(Q):0; let flat=false;
@@ -22901,7 +22903,7 @@ function saveTplAssign(tid){
    The director sets their own email + password — either on the welcome screen or later
    from Account settings. Real Supabase Auth when the project is configured;
    a clearly-labelled local credential otherwise so the pilot still works. */
-const APP_VERSION='v12.69 beta';                                     // v12.22: the one build label, on the sign-in screen and in the sidebar
+const APP_VERSION='v12.69.1 beta';                                     // v12.22: the one build label, on the sign-in screen and in the sidebar
 try{ const vs=document.getElementById('verStamp'); if(vs) vs.textContent=APP_VERSION; }catch(e){}
 let AUTH={ email:'', session:null, mode:'none' };   // mode: supabase | local | none
 /* ── v9.28: per-user layer ─────────────────────────────────────────────
@@ -25692,6 +25694,18 @@ async function v1267Canvas(file){
     return cv;
   }finally{ setTimeout(()=>{ try{ URL.revokeObjectURL(url); }catch(e){} },1000); }
 }
+/* v12.69.1: a camera photo, not a screenshot: a screenshot is mostly flat colour (a pixel the same as the ones beside and
+   below it); a photo has grain everywhere, so few are. A JPEG or HEIC file leans photo. */
+function v12691IsPhoto(cv,file){
+  try{
+    const W=cv.width, H=cv.height, d=cv.getContext('2d',{willReadFrequently:true}).getImageData(0,0,W,H).data; let n=0, eq=0;
+    const st=Math.max(3,Math.round(Math.max(W,H)/500));
+    for(let y=1;y<H-1;y+=st) for(let x=1;x<W-1;x+=st){ const i=(y*W+x)*4, j=i+4, k=i+W*4; n++;
+      if(d[i]===d[j]&&d[i+1]===d[j+1]&&d[i+2]===d[j+2]&&d[i]===d[k]&&d[i+1]===d[k+1]&&d[i+2]===d[k+2]) eq++; }
+    const flat=n?eq/n:1;
+    return flat<0.35||(/jpe?g|hei[cf]/i.test((file&&file.type)||'')&&flat<0.6);
+  }catch(e){ return false; }
+}
 /* what a folder name isn't: a date, a size, a column heading, a menu */
 const V1267_NOISE=[/^[^\p{L}]*$/u,
   /^\d{1,2}[\/.-]\d{1,2}[\/.-]\d{2,4}(\s+\d{1,2}:\d{2}(\s*[ap]\.?m\.?)?)?$/i,
@@ -25702,41 +25716,79 @@ function v1267Clean(t){
   let s=String(t||'').replace(/\s+/g,' ').trim();
   s=s.replace(/^[\s•·▪▸▶►›>»\-–—*+#|=~]+/,'').replace(/[\s•·▪|]+$/,'');
   if(/^(\d{1,2}|[A-Za-z])[.)]\s+\S/.test(s)) s=s.replace(/^(\d{1,2}|[A-Za-z])[.)]\s+/,'');   // "1. Face sheet", "A) Medical"
+  s=s.replace(/^o\s+(?=[\p{Lu}\d])/u,'');                             // v12.69.1: Word's bullet is the letter o ("o Face sheet")
+  s=s.replace(/\s*\/\s*/g,m=>/\s/.test(m)?' / ':'/');                  // v12.69.1: "Rights/ Exit" as "Rights / Exit" (as the binders write it); "and/or" stays
   s=s.replace(/\s*\(\d{1,4}\)$/,'').trim();                            // a count after the name
-  if(s.length<2||s.length>80||s.split(' ').length>9) return '';
+  if(s.length<2||s.length>80||s.split(' ').filter(t=>/[\p{L}\p{N}]/u.test(t)).length>9) return '';
   if(!/^(19|20)\d{2}(\s*[-–]\s*((19|20)?\d{2}))?$/.test(s)&&V1267_NOISE.some(r=>r.test(s))) return '';   // a year ("2026", "2025-26") is a folder
   return fClean(s);
 }
+/* v12.69.1: a photo of a paper binder's contents sheet (Kaeser, Dec 14): the sheet is cut out of the photo first (as Upload a
+   form does), a list's bullet marks are taken off (Word's is the letter o), a name that runs on to the next line is one
+   name, and specks the reader made of the table or a tab (its score low next to the sheet's words) are left out. */
+const V12691_CUT=/(\s*[,;:–—(]|\s+(?:then|please|pls|plz|thanks|thank you)\b|\s+(?:and|&)\s+(?:put|add|make|create|set|use|file|move|include|also|then|each|every|all|save|turn|copy|import|place|do|have|get)\b|\s+(?:for|in|into|with|from|on|using|as|to|under|onto)\s+(?:the|this|that|these|those|my|our|each|every|all|it|its|them|a|an|me|here|there)\b).*$/i;
+function v12691Name(t){                                                // "call it agency and put each entry in as a folder" names it "Agency"
+  let n=String(t||'').replace(V12691_CUT,'').trim().replace(/\s+(binder|folder)s?$/i,m=>/binder/i.test(m)?m:'').trim();
+  if(n&&n===n.toLowerCase()) n=n.charAt(0).toUpperCase()+n.slice(1);
+  return fClean(n);
+}
 function v1267Parse(words,W,q){
   const med=a=>{ const b=a.slice().sort((x,y)=>x-y); return b.length?b[Math.floor(b.length/2)]:0; };
-  const ws=(words||[]).filter(w=>w&&w.s).map(w=>({s:w.s,x:w.x,y:w.y,w:w.w,h:Math.max(4,w.bh||(w.fh/1.6)||12)})).sort((a,b)=>a.y-b.y||a.x-b.x);
+  const ws=(words||[]).filter(w=>w&&w.s).map(w=>({s:w.s,x:w.x,y:w.y,w:w.w,h:Math.max(4,w.bh||(w.fh/1.6)||12),cf:typeof w.cf==='number'?w.cf:90})).sort((a,b)=>a.y-b.y||a.x-b.x);
   const lines=[];                                                      // the words on one line
   ws.forEach(w=>{ const L=lines.find(l=>Math.abs(l.y-w.y)<=0.55*Math.max(l.h,w.h));
     if(L){ L.ws.push(w); L.h=Math.max(L.h,w.h); } else lines.push({y:w.y,h:w.h,ws:[w]}); });
-  let items=[];                                                        // a line splits where a wide gap starts a new column
+  let raw=[];                                                          // a line splits where a wide gap starts a new column
   lines.sort((a,b)=>a.y-b.y).forEach(L=>{
     L.ws.sort((a,b)=>a.x-b.x); let cur=null;
-    const out=()=>{ if(cur){ const n=v1267Clean(cur.t.join(' ')); if(n) items.push({n,x:cur.x,y:L.y,h:cur.h}); } cur=null; };
+    const out=()=>{ if(cur) raw.push(Object.assign(cur,{y:L.y})); cur=null; };
     L.ws.forEach(w=>{ if(cur&&w.x-cur.x1>Math.max(2.4*L.h,24)) out();
-      if(!cur) cur={x:w.x,x1:w.x+w.w,h:w.h,t:[w.s]}; else { cur.t.push(w.s); cur.x1=w.x+w.w; cur.h=Math.max(cur.h,w.h); } });
+      if(!cur) cur={x:w.x,x1:w.x+w.w,h:w.h,ws:[w]}; else { cur.ws.push(w); cur.x1=w.x+w.w; cur.h=Math.max(cur.h,w.h); } });
     out(); });
+  /* v12.69.1: a list mark in front of a name (o, a number): the same mark on two or more lines, or one set smaller than the name */
+  const mark=g=>{ const w0=g.ws[0]; if(g.ws.length<2) return '';
+    if(/^[oO0°]$/.test(w0.s)) return 'o'; if(/^[eéc]$/.test(w0.s)) return w0.s; if(/^(\d{1,2}|[A-Za-z])[.)]$/.test(w0.s)) return 'num'; return ''; };
+  const cnt={}; raw.forEach(g=>{ const m=mark(g); if(m) cnt[m]=(cnt[m]||0)+1; });
+  let items=[];
+  raw.forEach(g=>{
+    const m=mark(g), w0=g.ws[0], rest=g.ws.slice(1);
+    const b=!!m&&(m==='num'||cnt[m]>=2||w0.s==='o'||w0.h<=0.8*med(rest.map(w=>w.h)));
+    const tw=b?rest:g.ws, n=v1267Clean(tw.map(w=>w.s).join(' '));
+    if(!n) return;
+    items.push({n,x:g.x,x1:g.x1,y:g.y,h:g.h,b,bx:w0.x,tx:tw[0].x,w0:tw[0].w,cf:tw.reduce((t,w)=>t+w.cf,0)/tw.length});
+  });
   if(items.length>=6){                                                 // a screenshot with a side menu: keep the pane with more names
     const xs=[...new Set(items.map(g=>Math.round(g.x)))].sort((a,b)=>a-b); let best=0, at=-1;
     for(let i=1;i<xs.length;i++){ const gap=xs[i]-xs[i-1]; if(gap>best){ best=gap; at=xs[i]; } }
     if(at>0&&best>0.18*W){ const L=items.filter(g=>g.x<at), R=items.filter(g=>g.x>=at); if(L.length>=3&&R.length>=3) items=R.length>=L.length?R:L; }
   }
+  const mc=med(items.map(g=>g.cf));                                    // v12.69.1: specks read off the table or a tab score far below the sheet's words
+  if(items.length>=3&&mc>=75) items=items.filter(g=>g.cf>=Math.min(65,mc-20));
+  const unit=Math.max(10,med(items.map(g=>g.h)));
+  const mk=items.filter(g=>g.b), list=mk.length>=3&&mk.length>=0.5*items.length;
+  const off=list?med(mk.map(g=>g.tx-g.bx)):0, mtx=list?med(mk.map(g=>g.tx)):0;
+  if(list){                                                            // v12.69.1: a name that ran on to the next line (no mark, set under the name's words, and the line above was full)
+    const right=Math.max(...items.map(g=>g.x1)), out=[]; let p=null;
+    items.forEach(g=>{
+      if(!g.b&&p&&p.b&&Math.abs(g.tx-p.tx)<=Math.max(0.9*unit,14)&&g.y-p.yl<=2.3*unit
+        &&(p.x1+g.w0+0.3*unit>=right-0.5*unit||/[\/\-–,&]$|\s(and|of|the|or|with|for|to|in)$/i.test(p.n)||/^\p{Ll}/u.test(g.n))){
+        p.n=fClean(/-$/.test(p.n)&&/^\p{Ll}/u.test(g.n)?p.n.slice(0,-1)+g.n:p.n+' '+g.n); p.yl=g.y; p.x1=g.x1; return; }
+      g.yl=g.y; out.push(g); p=g; });
+    items=out;
+  }
   let title='';
   if(items.length){                                                    // a heading set bigger than the rest, or one that says binder
     const f=items[0], mh=med(items.map(g=>g.h));
-    if((items.length>1&&f.h>=1.3*mh)||/\bbinder\b/i.test(f.n)){ title=f.n; items=items.slice(1); }
+    if(!f.b&&((items.length>1&&f.h>=1.3*mh&&f.cf>=60&&(f.n.match(/\p{L}/gu)||[]).length>=3)||/\bbinder\b/i.test(f.n))){ title=f.n; items=items.slice(1); }
   }
   const said=String(q||'').match(/\b(?:called|named|name it|call it)\s+["“']?([^"”'.!?]{2,60})/i);
-  if(said) title=fClean(said[1].replace(/\s+(binder|folder)s?$/i,m=>/binder/i.test(m)?m:''));
+  if(said) title=v12691Name(said[1]);
   const out=[];
   if(items.length){
-    const x0=Math.min(...items.map(g=>g.x)), unit=Math.max(10,med(items.map(g=>g.h)));
+    const lx=g=>g.b?g.bx:list&&Math.abs(g.tx-mtx)<=0.8*unit?g.tx-off:g.x;   // a line whose mark the reader lost sits with the marked ones
+    const x0=Math.min(...items.map(lx));
     let top=false;
-    items.forEach(g=>{ let lvl=(g.x-x0)>1.4*unit?1:0; if(lvl&&!top) lvl=0; if(!lvl) top=true; out.push({n:g.n,lvl}); });
+    items.forEach(g=>{ let lvl=(lx(g)-x0)>1.4*unit?1:0; if(lvl&&!top) lvl=0; if(!lvl) top=true; out.push({n:g.n,lvl}); });
   }
   return {title:fClean(title), items:v1267Tidy(out).slice(0,80), dest:v1267Dest(q,title)};
 }
@@ -25760,7 +25812,8 @@ function v1267Dest(q,title){
     if(n.length<=3) return word(raw,String(FOLDER_NAMES[k]||k).trim());  // a short name ("HR", "IT") only as written, so "set it up" isn't the IT binder
     if(word(s,n)) return true;
     const short=n.replace(/\s+binder$/,''); return short!==n&&short.length>2&&word(s,short,'(to|into|in)\\s+(the\\s+)?'); };
-  const byTitle=title?keys.find(k=>nm(k)===String(title).trim().toLowerCase()):null;
+  const tl=String(title||'').trim().toLowerCase();
+  const byTitle=tl?keys.find(k=>{ const n=nm(k); return n===tl||n===tl+' binder'||n.replace(/\s+binder$/,'')===tl; }):null;   // v12.69.1: "call it agency" is the Agency binder
   const said=/\b(?:called|named|name it|call it)\s+\S/i.test(raw);   // v12.67.1: a name they give is the binder they mean, even with another one mentioned
   if(said){ if(byTitle) return 'in:'+byTitle; }
   else { for(const k of keys) if(named(k)) return 'in:'+k;
@@ -25768,6 +25821,16 @@ function v1267Dest(q,title){
   if(/\b(every|each|all)\s+clients?\b|\bclient binders?\b|\bfor (the )?clients\b/.test(s)) return 'clients';
   if(/\b(every|each|all)\s+staff\b|\bstaff binders?\b|\bfor (the )?staff\b/.test(s)) return 'staff';
   return 'team';
+}
+function v12691Fresh(R){                                              // v12.69.1: the folders a binder the team has already holds
+  const out={had:0,added:0,has:new Set()};
+  if(String(R.dest).indexOf('in:')!==0) return out;
+  const list=subsOf(R.dest.slice(3))||[]; let par='';
+  (R.items||[]).forEach((it,i)=>{
+    if(!it.lvl){ const ex=list.find(x=>!fParent(x)&&x.toLowerCase()===String(it.n).toLowerCase()); par=ex||it.n; if(ex){ out.had++; out.has.add(i); } else out.added++; return; }
+    if(!par) return; const full=(par+FSEP+it.n).toLowerCase();
+    if(list.some(x=>x.toLowerCase()===full)){ out.had++; out.has.add(i); } else out.added++; });
+  return out;
 }
 function v1267Count(items){ const f=items.filter(x=>!x.lvl).length, sub=items.length-f; return (f?f+' folder'+(f===1?'':'s'):'')+(f&&sub?' and ':'')+(sub?sub+' subfolder'+(sub===1?'':'s'):''); }
 function v1267Where(R){
@@ -25779,13 +25842,15 @@ function v1267Where(R){
 }
 function v1267Lead(R){
   const c=v1267Count(R.items), into=String(R.dest).indexOf('in:')===0;
-  if(into) return c?'I read '+c+' for '+(FOLDER_NAMES[R.dest.slice(3)]||'that binder')+'.':'I read the binder’s name, but no folders under it.';
+  if(into){ if(!c) return 'I read the binder’s name, but no folders under it.';
+    const F=v12691Fresh(R), b=FOLDER_NAMES[R.dest.slice(3)]||'that binder';
+    return 'I read '+c+' for '+b+'.'+(!F.had?'':!F.added?(F.had===1?' It is there already.':' All of them are there already.'):' '+F.had+' '+(F.had===1?'is':'are')+' there already, so '+F.added+' '+(F.added===1?'is':'are')+' new.'); }
   if(R.title) return 'I read a binder called “'+R.title+'”'+(c?' with '+c:'')+'.';
   return c?'I read '+c+'. Give the binder a name, then add it.':'';
 }
-function v1267TreeHtml(items,max){
+function v1267TreeHtml(items,max,has){
   const shown=items.slice(0,max||14), more=items.length-shown.length;
-  return `<ul class="v1267-tree">${shown.map(it=>`<li${it.lvl?' class="sub"':''}>${esc(it.n)}</li>`).join('')}${more>0?`<li class="tiny muted" style="list-style:none">…and ${more} more</li>`:''}</ul>`;
+  return `<ul class="v1267-tree">${shown.map((it,i)=>`<li${it.lvl?' class="sub"':''}>${esc(it.n)}${has&&has.has(i)?'<span class="v12691-had">there already</span>':''}</li>`).join('')}${more>0?`<li class="tiny muted" style="list-style:none">…and ${more} more</li>`:''}</ul>`;
 }
 function v1267Reply(id,html,text){
   const b=el(id); if(b) b.outerHTML=html;
@@ -25806,13 +25871,21 @@ async function v1267Send(q){
   let cv=null, words=null;
   try{ cv=await v1267Canvas(P.file); }catch(e){ cv=null; }
   if(!cv){ const t='That picture couldn’t be opened. Try a JPG or PNG photo, or a screenshot.'; return v1267Reply(wid,`<div class="msg bot">${esc(t)}</div>`,t); }
+  let cv0=null, R=null;
   try{
     OV_SAY=t=>{ const b=el(wid); if(b) b.textContent=String(t).replace('Reading the words…','Reading your picture on this device…').replace('Getting the word reader ready','Getting the picture reader ready'); };
+    if(v12691IsPhoto(cv,P.file)){                                       // v12.69.1: a photo: the sheet cut out, pulled flat and evened, as Upload a form does
+      try{ const pp=await ovPhotoPrep(cv,OV_LANG); if(pp&&pp.cv&&pp.cv.width>40&&pp.cv.height>40){ cv0=cv; cv=pp.cv; } }catch(e){ cv0=null; }
+    }
     words=await ocrWords(cv,OV_LANG);
+    if(words) R=v1267Parse(words,cv.width,q);
+    if(cv0&&(!R||R.items.length<2)){                                    // the cut found little: read the whole photo too, and keep the fuller read
+      const w2=await ocrWords(cv0,OV_LANG), R2=w2?v1267Parse(w2,cv0.width,q):null;
+      if(R2&&(!R||R2.items.length>R.items.length)){ R=R2; words=w2; }
+    }
   }catch(e){ words=null; }
   finally{ OV_SAY=null; }
-  if(!words){ const t='I couldn’t start the reader that reads pictures, so I can’t read this one right now. Check the connection and try again.'; return v1267Reply(wid,`<div class="msg bot">${esc(t)}</div>`,t); }
-  const R=v1267Parse(words,cv.width,q);
+  if(!words||!R){ const t='I couldn’t start the reader that reads pictures, so I can’t read this one right now. Check the connection and try again.'; return v1267Reply(wid,`<div class="msg bot">${esc(t)}</div>`,t); }
   if(!R.items.length&&!R.title){ const t='I couldn’t find any binder or folder names in that picture. Try a closer, straight-on photo in good light, or a screenshot.'; return v1267Reply(wid,`<div class="msg bot">${esc(t)}</div>`,t); }
   const pid=++V1267.n;
   P.keep=true; R.pic=P.url;                                            // the thumbnail stays for Change it first
@@ -25820,13 +25893,13 @@ async function v1267Send(q){
   v1267Reply(wid,v1267CardHtml(pid),v1267Lead(R)+' Where it goes: '+v1267Where(R));
 }
 function v1267CardHtml(pid){
-  const R=V1267.props[pid];
+  const R=V1267.props[pid], F=v12691Fresh(R), none=String(R.dest).indexOf('in:')===0&&R.items.length&&!F.added;   // v12.69.1: nothing new to add: Open it instead
   return `<div class="msg bot v1267-card" id="v67c${pid}">
     <div>${esc(v1267Lead(R))}</div>
     <div class="v1267-where"><b>Where it goes</b>${esc(v1267Where(R))}</div>
-    ${R.items.length?v1267TreeHtml(R.items):''}
+    ${R.items.length?v1267TreeHtml(R.items,14,F.has):''}
     <div class="tiny muted">Read on this device. The picture wasn’t sent anywhere.</div>
-    <div class="v1267-acts"><button type="button" class="btn navy sm" onclick="v1267Add(${pid})">Add it</button><button type="button" class="btn ghost sm" onclick="v1267Edit(${pid})">Change it first</button><button type="button" class="btn ghost sm" onclick="v1267Cancel(${pid})">Cancel</button></div>
+    <div class="v1267-acts">${none?`<button type="button" class="btn navy sm" onclick="v1267Open('${esc(R.dest.slice(3))}')">Open it</button>`:`<button type="button" class="btn navy sm" onclick="v1267Add(${pid})">Add it</button>`}<button type="button" class="btn ghost sm" onclick="v1267Edit(${pid})">Change it first</button><button type="button" class="btn ghost sm" onclick="v1267Cancel(${pid})">Cancel</button></div>
   </div>`;
 }
 function v1267Cancel(pid){
