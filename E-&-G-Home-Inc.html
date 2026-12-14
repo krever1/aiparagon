@@ -10,6 +10,12 @@
 <!-- v12.41.1: the AI Paragon logo as the tab and home-screen icon -->
 <link rel="icon" href="https://www.aiparagonconsulting.com/logo.png">
 <link rel="apple-touch-icon" href="https://www.aiparagonconsulting.com/logo.png">
+<!-- v12.68: opened from the home screen it runs full screen; the manifest and the service worker are added by the page on np.aiparagonconsulting.com only -->
+<meta name="theme-color" content="#2F584A">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Spectrum Care">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
 <style>
 :root{
   /* v6.0 — palette adopted from the onboarding: soft paper, deep green, quiet lines */
@@ -2463,6 +2469,13 @@ body{font-size:15px}
 #login .lg-spin{width:18px;height:18px;flex:none;border-radius:50%;border:2px solid #CBD5D0;border-top-color:#1F6B52;animation:lgspin .8s linear infinite}
 @keyframes lgspin{to{transform:rotate(360deg)}}
 @media (prefers-reduced-motion:reduce){#login .lg-spin{animation-duration:2.4s}}
+/* v12.68: Get the app */
+.npapp-bar{align-items:center;margin-bottom:14px}
+.npapp-bar>span img{display:block;border-radius:7px}
+.npapp-bar>div:not(.npapp-acts){flex:1 1 160px;min-width:0}
+.npapp-bar .npapp-acts{display:flex;gap:8px;flex:none;margin-left:auto}
+@media (max-width:520px){.npapp-bar{flex-wrap:wrap}.npapp-bar .npapp-acts{margin-left:0;width:100%}.npapp-bar .npapp-acts .btn{flex:1;min-height:40px}}
+.npapp-steps{margin:0;padding-left:22px;line-height:1.6;font-size:15px}.npapp-steps li{margin-bottom:6px}
 #login .lg-other{margin-top:16px;font-size:14px;color:#5A6A63;text-align:left}
 #login #fpBack a{font-size:14px;font-weight:600;text-decoration:none}
 #login #regSwap{text-align:left!important;font-size:14px;color:#5A6A63;margin-top:20px!important}
@@ -7488,6 +7501,64 @@ window.addEventListener('pageshow',e=>{
   });
 });
 window.addEventListener('DOMContentLoaded',()=>{ setTimeout(()=>{ npLeaveGate().catch(()=>{}).then(()=>{ bootPortal(); npLeftSay(); }); },40); });
+/* ══════════════ v12.68: THE PORTAL AS AN APP ══════════════
+   On np.aiparagonconsulting.com the portal installs as an app on phones, tablets and computers: the page adds its manifest
+   (np-app/manifest.json, icons in np-app/) and a service worker (np-sw.js) that keeps nothing (every page and request goes to the
+   network as before; with no connection the app shows a short offline page). Anywhere else (the Vercel copy, a local file, a
+   frame) none of it is added. Account settings has Get the app; Home on a phone or tablet offers it until Not now. Opened from
+   its icon it is a new visit, so it asks for a sign-in like coming back to the website does (v12.63). */
+const NP_APP={host:false,ios:false,prompt:null,done:false};
+function npAppHost(){ try{ if(window.top!==window.self) return false; }catch(e){ return false; }
+  return !!window.__npAppTest||(location.protocol==='https:'&&location.hostname==='np.aiparagonconsulting.com'); }
+function npAppInstalled(){ try{ return matchMedia('(display-mode: standalone)').matches||matchMedia('(display-mode: fullscreen)').matches||navigator.standalone===true; }catch(e){ return false; } }
+function npAppIos(){ const u=navigator.userAgent||''; return /iPhone|iPad|iPod/i.test(u)||(/Macintosh/.test(u)&&(navigator.maxTouchPoints||0)>1); }
+function npAppMode(){                                                 // '' (not here), installed, prompt, ios or menu
+  if(!NP_APP.host) return ''; if(NP_APP.done||npAppInstalled()) return 'installed';
+  if(NP_APP.prompt) return 'prompt'; return NP_APP.ios?'ios':'menu'; }
+(function npAppInit(){
+  NP_APP.host=npAppHost(); NP_APP.ios=npAppIos();
+  if(!NP_APP.host) return;
+  try{ const l=document.createElement('link'); l.rel='manifest'; l.href='/np-app/manifest.json'; document.head.appendChild(l); }catch(e){}
+  window.addEventListener('beforeinstallprompt',e=>{ e.preventDefault(); NP_APP.prompt=e; npAppRefresh(); });
+  window.addEventListener('appinstalled',()=>{ NP_APP.prompt=null; NP_APP.done=true; npAppRefresh(); toast('The app is installed. Open it from its icon.'); });
+  const reg=()=>{ try{ if('serviceWorker' in navigator) navigator.serviceWorker.register('/np-sw.js',{scope:'/'}).catch(()=>{}); }catch(e){} };
+  if(document.readyState==='complete') reg(); else window.addEventListener('load',reg);
+})();
+function npAppTouch(){ try{ return (navigator.maxTouchPoints||0)>0&&matchMedia('(max-width: 1366px)').matches; }catch(e){ return false; } }
+function npAppHidden(){ return lsGet('np_app_hide')==='1'; }
+async function npAppInstall(){
+  const p=NP_APP.prompt; if(!p) return npAppHow();
+  try{ await p.prompt(); const c=await p.userChoice; NP_APP.prompt=null;
+    if(c&&c.outcome==='accepted'){ NP_APP.done=true; lsSet('np_app_hide','1'); } }catch(e){ NP_APP.prompt=null; }
+  npAppRefresh();
+}
+function npAppHow(){
+  const ios=NP_APP.ios;
+  const steps=ios?['Open np.aiparagonconsulting.com in Safari (or Chrome).','Tap the Share button: the square with the arrow pointing up.','Tap <b>Add to Home Screen</b>, then <b>Add</b>.']
+    :['Open the browser’s menu (⋮ or •••).','Tap <b>Install app</b> or <b>Add to Home screen</b>.','On a computer, use the install icon at the right of the address bar instead.'];
+  openModal('Get the app',`<div class="tiny muted" style="margin-bottom:12px">The portal opens from its own icon, full screen, like any app. It is the same portal: your team’s records stay where they are.</div>
+    <ol class="npapp-steps">${steps.map(t=>`<li>${t}</li>`).join('')}</ol>`,`<button class="btn navy" onclick="closeAll()">Got it</button>`);
+}
+function npAppCardHtml(){
+  const m=npAppMode(); if(!m) return '';
+  const body=m==='installed'?`<div class="tiny muted">${npAppInstalled()?'You are using the app. It opens from its icon, full screen, and asks you to sign in each time you open it, like the website.':'The app is installed on this device. Open it from its icon.'}</div>`
+    :`<div class="tiny muted" style="margin-bottom:10px">Put the portal on your phone, tablet or computer. It opens from its own icon, full screen, like any app.</div>
+      <button class="btn navy sm" id="npAppGo" onclick="npAppInstall()">${m==='prompt'?'↓ Install the app':'How to install'}</button>`;
+  return `<section class="card" id="npAppCard"><div class="card-h"><h2>Get the app</h2></div><div class="card-b">${body}</div></section>`;
+}
+function npAppBar(){                                                  // Home, on a phone or tablet, until Not now
+  const v=el('view'); if(!v||el('npAppBar')) return;
+  const m=npAppMode(); if(!m||m==='installed'||npAppHidden()||!npAppTouch()||!realSession()) return;
+  v.insertAdjacentHTML('afterbegin',`<div class="sec-note npapp-bar" id="npAppBar" role="region" aria-label="Get the app"><span aria-hidden="true"><img src="/np-app/icon-192.png" alt="" width="28" height="28"></span>
+    <div><b>Get the app</b>Open the portal from its own icon, full screen.</div>
+    <div class="npapp-acts"><button class="btn navy sm" onclick="npAppInstall()">${m==='prompt'?'Install':'How'}</button><button class="btn ghost sm" onclick="npAppLater()">Not now</button></div></div>`);
+}
+function npAppLater(){ lsSet('np_app_hide','1'); const b=el('npAppBar'); if(b) b.remove(); toast('Hidden on this device. Get the app is in Account settings.'); }
+function npAppRefresh(){
+  const c=el('npAppCard'); if(c) c.outerHTML=npAppCardHtml()||'';
+  const b=el('npAppBar'); if(b) b.remove();
+  try{ if(state.view==='home'&&!state.client&&el('app').classList.contains('on')) npAppBar(); }catch(e){}
+}
 function printSheet(html){ let p=el('printArea'); if(!p){ p=document.createElement('div'); p.id='printArea'; document.body.appendChild(p);} p.innerHTML=html;
   if(p.querySelector('.ov-doc')){ toast('Getting the pages ready to print\u2026'); return ovHydrate(p).then(()=>{
       if(p.querySelector('.ov-missing')) return toast('The original form could not be loaded, so it was not printed. Check your connection and try again.');
@@ -7808,6 +7879,7 @@ function render(){
     acct:viewAccountability, profile:viewProfile
   };
   v.innerHTML = (state.view==='home'?'':backBar()) + (map[state.view]||viewHome)();
+  if(state.view==='home') npAppBar();                                // v12.68: Get the app, on a phone or tablet
   if(ROLE_NOTE){ v.insertAdjacentHTML('afterbegin',`<div class="sec-note role-note" role="status" style="margin-bottom:14px"><span>!</span><div><b>${esc(ROLE_NOTE)}</b>You are on your own home page instead.</div></div>`); ROLE_NOTE=''; }   // v12.42: once
   if(typeof layoutApply==='function') layoutApply();
   if(typeof clientEditGate==='function') clientEditGate();
@@ -21832,6 +21904,7 @@ function openIncidentsList(){
     `<button class="btn ghost" onclick="closeAll()">Close</button>`);
 }
 function openIncidentForm(cid){
+  protoStdSeed();                                                    // v12.68
   window._icTpl=null; window._icStoryAt=null;
   openModal('Report an incident',`
     <div class="sec-note" style="background:var(--bad-soft);border-color:#F0CBC7;color:#8C312B;margin-bottom:14px">
@@ -21840,7 +21913,7 @@ function openIncidentForm(cid){
       <div class="field"><label>Client</label><select class="inp" id="icClient" data-list="client" onchange="fillSelectChange(this)">${visibleClients().map(c=>`<option value="${c.id}" ${cid===c.id?'selected':''}>${esc(c.uci)}</option>`).join('')}${addOpt('client')}</select></div>
       <div class="field"><label>Type</label>
         <select class="inp" id="icType" data-list="incident type" onchange="if(this.value==='__add__')return fillSelectChange(this);icProtoShow()">
-          ${Object.keys(PROTOCOLS).filter(k=>!hid('protocol',k)).map(k=>`<option>${esc(k)}</option>`).join('')}
+          ${protoKeys().map(k=>`<option>${esc(k)}</option>`).join('')}
           <option value="__add__">＋ Create new…</option>
         </select></div>
     </div>
@@ -21864,7 +21937,8 @@ let PROTOCOLS={
   'Injury':{hours:24,first:['Provide first aid — call 911 for anything beyond minor','Tell the shift lead and the nurse','Photograph and document the scene','Notify the guardian'],call:['Staff nurse — N. Harding · ext. 118','Shift lead on duty — A. Osei · ext. 214','State reporting line — 1-800-555-0142']}
 };
 function protoHub(){
-  const keys=Object.keys(PROTOCOLS).filter(k=>!hid('protocol',k));
+  protoStdSeed();                                                    // v12.68
+  const keys=protoKeys(), stdMiss=sirStdMissing();
   openModal('Incident protocols',`
     <div class="tiny muted" style="margin-bottom:10px">One protocol per kind of incident. Staff see these the moment they pick that type on a report, and the matching report form files itself into the Agency binder.</div>
     ${keys.map(k=>{const p=PROTOCOLS[k]||{},t=incidentTplOf(k);
@@ -21873,7 +21947,7 @@ function protoHub(){
         <span class="row-copy"><strong>${esc(k)}</strong>
           <span>${protoStepsOf(p).length} steps · ${(p.call||[]).length} calls · report within ${p.hours||24}h${t?` · form: ${esc(t.name)}`:' · no report form linked'}</span></span>
         <span class="go-sq">›</span></div>`;}).join('')||'<div class="empty">No protocols yet.</div>'}`,
-    `<button class="btn ghost" onclick="closeAll()">Close</button><button class="btn navy" onclick="closeAll();protoForm('')">＋ New protocol</button>`);
+    `<button class="btn ghost" onclick="closeAll()">Close</button>${stdMiss.length&&state.role==='director'?`<button class="btn ghost" id="protoStdBtn" title="${esc(stdMiss.join(', '))}" onclick="protoStdAdd()">＋ Standard SIR types (${stdMiss.length})</button>`:''}<button class="btn navy" onclick="closeAll();protoForm('')">＋ New protocol</button>`);
 }
 function protoForm(k){
   const p=k?(PROTOCOLS[k]||{}):{first:[],call:[],hours:24};
@@ -21933,13 +22007,52 @@ function newProtocol(){
   render(); openProtocol(k);
 }
 const PROTO_SEED=JSON.stringify(PROTOCOLS);                          // v12.22: the stock protocols as shipped
+/* v12.68: the standard special incident types, the ones Title 17 (section 54327) has every vendor report to its regional center,
+   Alta included. A team with no incident types gets them (a new team, or one that never made any); a team with types of its own
+   keeps them, and Incident protocols offers the ones it lacks. They are the team's to change: steps to take, no one to call
+   (the team adds its own contacts), the standard SIR form. Once added they are never added again (std in the protocols row),
+   so a type the team deletes stays deleted. */
+const SIR_TELL=['Tell the director right away.',
+  'Notify the regional center (the client\u2019s service coordinator) right away, and no later than 24 hours after learning of it.'];
+const SIR_WRITE='Send the written special incident report (ACRC 552x) to the regional center within 48 hours.';
+const SIR_MAND='Suspected abuse or neglect: also report it as a mandated reporter (Adult Protective Services, the long-term care ombudsman or law enforcement), as your training says.';
+const SIR_STD={
+  'Missing person':['Search the home and the area right away.','If the person is not found, call the police and file a missing person report.',...SIR_TELL,SIR_WRITE],
+  'Suspected abuse':['Make the person safe and keep them away from the person suspected.','Call 911 if they are hurt or in danger.',SIR_MAND,...SIR_TELL,SIR_WRITE],
+  'Suspected neglect':['Meet the person\u2019s needs now: medical care, food and water, hygiene, a safe place.',SIR_MAND,...SIR_TELL,SIR_WRITE],
+  'Serious injury or accident':['Give first aid and get medical treatment. Call 911 for anything serious.','Write down what happened and when, while it is fresh.',...SIR_TELL,SIR_WRITE],
+  'Medication error':['Check the person for a reaction. Call Poison Control (1-800-222-1222) or 911 if they have symptoms.','Tell the prescriber or the nurse.','Keep the medication and the MAR as they are.',...SIR_TELL,SIR_WRITE],
+  'Unplanned hospitalization':['Send the face sheet and the medication list with the person, or take them.','Find out why they were admitted (illness, seizure, heart, infection, diabetes, wound or skin, nutrition, psychiatric).',...SIR_TELL,SIR_WRITE],
+  'Death':['Call 911.','Do not move anything until the authorities say so.',...SIR_TELL,'Send the written death report (ACRC 552d) to the regional center within 48 hours.'],
+  'Victim of a crime':['Make the person safe. Call 911 if anyone is hurt or in danger.','Call the police and keep the scene as it is.',...SIR_TELL,SIR_WRITE]
+};
+let PROTO_STD=false;                                                 // the standard types were added once (the protocols row says so)
+/* the types in the order people pick them: the team's own first, as they made them, then the standard ones in their order */
+function protoKeys(){ const v=Object.keys(PROTOCOLS).filter(k=>!hid('protocol',k)); return v.filter(k=>!SIR_STD[k]).concat(Object.keys(SIR_STD).filter(k=>v.includes(k))); }
+function sirStdRec(k){ return {hours:24,first:SIR_STD[k].slice(),call:[],tpl:'',own:1,std:1}; }
+function sirStdMissing(){ return Object.keys(SIR_STD).filter(k=>!PROTOCOLS[k]||hid('protocol',k)); }
+/* a real team with no incident types of its own, never given the standard ones: add them (only once its settings have been read) */
+function protoStdSeed(){
+  if(DEMO_VIEW||PROTO_STD||!state.hideSample) return false;
+  if(sbOn()&&!(realSession()&&PROG_READ)) return false;
+  if(Object.keys(PROTOCOLS).some(k=>!hid('protocol',k))) return false;
+  Object.keys(SIR_STD).forEach(k=>{ PROTOCOLS[k]=sirStdRec(k); unhide('protocol',k); });
+  PROTO_STD=true; protoSave(); logAudit('Added the standard incident types','Title 17');
+  return true;
+}
+function protoStdAdd(){                                              // Incident protocols: the standard types this team lacks
+  const miss=sirStdMissing(); if(!miss.length) return toast('Every standard type is already here.');
+  miss.forEach(k=>{ PROTOCOLS[k]=Object.assign(sirStdRec(k),(PROTOCOLS[k]&&!hid('protocol',k))?PROTOCOLS[k]:{}); unhide('protocol',k); });
+  PROTO_STD=true; protoSave(); logAudit('Added the standard incident types',miss.join(', '));
+  closeAll(); protoHub(); toast('Added '+miss.length+' standard incident type'+(miss.length===1?'':'s')+'. Add who to call on each.');
+}
 /* v12.42: a team making its own type with a sample protocol's name (hidden for a new team) keeps the
    sample's steps and clock, never the sample's made-up people to call */
 function protoOwn(k){
   const p=PROTOCOLS[k]||{}, sample=!p.own&&hid('protocol',k);
   return Object.assign({first:[],call:[],hours:24},p,sample?{call:[]}:{},{own:1});
 }
-function protoSave(){ sbUpsert('np_demo_program',{key:'protocols',value:{map:PROTOCOLS},updated_by:auditActor()}); }
+function protoSave(){ sbUpsert('np_demo_program',{key:'protocols',value:Object.assign({map:PROTOCOLS},PROTO_STD?{std:1}:{}),updated_by:auditActor()}); }   // v12.68: std
 function openProtocol(k){
   const p=PROTOCOLS[k]; if(!p) return;
   const dir=state.role==='director';
@@ -22457,6 +22570,7 @@ function openSettings(){
       <button class="btn ghost sm" onclick="closeAll();openCredentials()">🔑 ${realSession()?'Change password':(authReady()?'Sign-in credentials':'Set up sign-in')}</button>
       <div class="sec-note"><span>🔒</span><div><b>Auto sign-out</b>${IDLE_MIN?'You are signed out after '+IDLE_MIN+' minutes without activity on this account.':'Off for your account. Turn it on for shared workstations from the idle timer setting.'}</div></div>
     </div></section>
+    ${npAppCardHtml()}
     <section class="card"><div class="card-h"><h2>Notifications</h2><div class="sub">${state.role==='director'?'Reminders, alerts and the daily summary for the team: who is told, and how':'The reminders and alerts that reach you'}</div></div><div class="card-b">
       ${state.role==='director'?`<div class="tiny muted" style="margin-bottom:10px">${[NOTIF_REMIND.appt.on?'Appointments '+NOTIF_REMIND.appt.lead+'h ahead':'',NOTIF_REMIND.task.on?'new tasks':'',NOTIF_REMIND.msg.on?'messages waiting':'',NOTIF_REMIND.dlog.on?'daily logs':''].filter(Boolean).join(' \u00b7 ')||'No reminders on'}
         \u00b7 ${NOTIF_DIGEST.freq==='off'?'no summary email':(NOTIF_DIGEST.freq==='weekly'?'weekly':'daily')+' summary at '+hm12(String(NOTIF_DIGEST.hour).padStart(2,'0')+':00')}</div>`:''}
@@ -22693,7 +22807,7 @@ function saveTplAssign(tid){
    The director sets their own email + password — either on the welcome screen or later
    from Account settings. Real Supabase Auth when the project is configured;
    a clearly-labelled local credential otherwise so the pilot still works. */
-const APP_VERSION='v12.67.2 beta';                                     // v12.22: the one build label, on the sign-in screen and in the sidebar
+const APP_VERSION='v12.68 beta';                                     // v12.22: the one build label, on the sign-in screen and in the sidebar
 try{ const vs=document.getElementById('verStamp'); if(vs) vs.textContent=APP_VERSION; }catch(e){}
 let AUTH={ email:'', session:null, mode:'none' };   // mode: supabase | local | none
 /* ── v9.28: per-user layer ─────────────────────────────────────────────
@@ -26203,7 +26317,7 @@ async function sbHydrate(){
       }
       if(r.key==='templimit'&&r.value&&+r.value.f){ TEMP_LIMIT=+r.value.f; lsSet('np_temp_limit',String(TEMP_LIMIT)); }
       if(r.key==='reports'&&r.value&&Array.isArray(r.value.items)){ REPORTS=r.value.items; }
-      if(r.key==='protocols'&&r.value&&r.value.map){ Object.assign(PROTOCOLS,r.value.map);
+      if(r.key==='protocols'&&r.value&&r.value.map){ Object.assign(PROTOCOLS,r.value.map); if(r.value.std) PROTO_STD=true;   // v12.68
         /* v12.22: a protocol the agency saved under a stock name ("Fall") is theirs, not sample data */
         let seed={}; try{ seed=JSON.parse(PROTO_SEED); }catch(e){}
         Object.keys(r.value.map).forEach(k=>{ const v=r.value.map[k]; if(v&&(v.own||!seed[k]||canon(v)!==canon(seed[k]))) unhide('protocol',k); /* canon: the database reorders keys */ }); }
@@ -26327,6 +26441,7 @@ async function sbHydrate(){
       const drop=(a,sm)=>a.filter(x=>used.has(x)||!(sm||[]).includes(x));
       if(!has('homes')) HOMES=drop(HOMES,S0.homes); if(!has('clienttypes')) CLIENT_TYPES=drop(CLIENT_TYPES,S0.ctypes);
       /* task categories and priorities are not sample data (like appointment types): every agency keeps them */ }
+    if(PROG_READ) protoStdSeed();                                     // v12.68: a team with no incident types gets the standard ones
   }catch(e){ console.warn('[np-demo] program settings',e); }
   thr.forEach(r=>{
     if(THREADS.some(t=>t.id===r.id)) return;

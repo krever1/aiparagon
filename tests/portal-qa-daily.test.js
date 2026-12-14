@@ -581,7 +581,7 @@ function faithful(B, extra) {
     await btn(sp, '#modal', 'File report').click(); await settle(sp, 900); await sp.evaluate(() => closeAll());
     await until(() => B.rows('np_demo_incidents').length === 1);
     const inc = B.rows('np_demo_incidents')[0] || {};
-    check('safety (staff): the new team starts with no incident types; the report is saved as Tom’s with a 24-hour clock', types0.length === 0 && inc.type === 'Fall' && inc.cid === cid1 && inc.reported_by === 'T.H.' && inc.hours_left === 24 && inc.status === 'Follow-up due', JSON.stringify(inc));
+    check('safety (staff): the new team starts with the eight standard incident types (v12.68); the report is saved as Tom’s with a 24-hour clock', types0.length === 8 && inc.type === 'Fall' && inc.cid === cid1 && inc.reported_by === 'T.H.' && inc.hours_left === 24 && inc.status === 'Follow-up due', JSON.stringify(inc));
     check('"Who has been told" is saved with the report (Guardian and Director were ticked; it saves ["Shift lead"] whatever is ticked)', /Guardian/.test(JSON.stringify(inc.notified)) && /Director/.test(JSON.stringify(inc.notified)), JSON.stringify(inc.notified));
     const ev = (B.relay.find((r) => r.action === 'incident') || {}).payload || {};
     check('safety: the incident notice leaves without the client’s ID or the story', ev.type === 'Fall' && !JSON.stringify(ev).includes(UCI1) && !/Slipped/.test(JSON.stringify(ev)), JSON.stringify(ev));

@@ -191,7 +191,7 @@ Under them are the team's own **client logs** (a sleep log, a seizure log, anyth
 
 A document filed to a team binder shows both here and on the Documents page.
 
-**Incidents.** Everything filed for this client. **Report incident** files a new one. The team's Incident protocols are listed below.
+**Incidents.** Everything filed for this client. **Report incident** files a new one. The team's Incident protocols are listed below. A new team starts with the eight standard special incident types (Missing person, Suspected abuse, Suspected neglect, Serious injury or accident, Medication error, Unplanned hospitalization, Death, Victim of a crime), each with its steps and the 24-hour and 48-hour reporting times; the director adds who to call, and can rename, add or delete types. A team that made its own types first can add the standard ones from Incident protocols (**＋ Standard SIR types**).
 
 The Files tab also has a **Providers & contacts** card: this client's own doctors, dentist, day program and case manager (**＋ Add contact**). It is separate from the Directory tab.
 
@@ -376,6 +376,7 @@ Click your name at the bottom of the sidebar for your **profile**: credentials (
 
 - **Profile**: name, sign-in email, role, time zone (Change).
 - **Security**: Change password.
+- **Get the app** (on np.aiparagonconsulting.com): **Install the app** when the browser offers it, else **How to install**: on an iPhone or iPad, open the portal in Safari, tap the Share button, then **Add to Home Screen**; on Android, the browser’s menu > **Install app** (or Add to Home screen); on a computer, the install icon at the right of the address bar. The app is the same portal, opened full screen from its own icon; it asks you to sign in each time you open it. On a phone or tablet, Home also shows a Get the app strip until you tap **Not now**.
 - **Notifications** (Reminders, alerts and the daily summary for the team): for directors, a line summing up the reminders and the daily summary, then **Notification settings**; for staff, **What reaches me**. "Run setup again" for the director who set up the team.
 - **Team access** (director): everyone who can sign in, Remove for staff, **Invite a director**.
 - **Demo vs. Development** (director).

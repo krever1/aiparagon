@@ -336,7 +336,7 @@ const UCI = '7350214';
     const page = D.page, sp = S.page;
     await go(sp, 'incidents'); await btn(sp, '#view', 'Report an incident').click(); await settle(sp, 400);
     const types = await sp.evaluate(() => [...el('icType').options].map((o) => o.value).filter((v) => v && v !== '__add__'));
-    check('a new team has no incident types yet; staff can add one from the form', types.length === 0, JSON.stringify(types));
+    check('a new team starts with the eight standard incident types (v12.68); staff can add one of their own from the form', types.length === 8 && types[0] === 'Missing person', JSON.stringify(types));
     await addOption(sp, '#icType', 'Fall');
     await sp.fill('#tg7', 'Slipped on the wet kitchen floor, no injury.');
     await btn(sp, '#modal', 'File report').click(); await settle(sp, 900);
