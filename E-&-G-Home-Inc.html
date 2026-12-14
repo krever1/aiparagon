@@ -2444,6 +2444,34 @@ body{font-size:15px}
 #login .lg-eye{position:absolute;right:3px;top:3px;width:44px;height:44px;border:0;border-radius:10px;background:transparent;color:#5A6A63;display:flex;align-items:center;justify-content:center;cursor:pointer;padding:0}
 #login .lg-eye .lg-ic{position:static}
 #login .lg-rem{display:flex;align-items:center;gap:10px;min-height:44px;margin:-6px 0 14px;font-size:14px;font-weight:400;color:#3F4D47;cursor:pointer}
+/* v12.70: the password rules, ticked off as they type */
+.np-pwr{list-style:none;margin:6px 0 12px;padding:0;display:grid;gap:4px;font-size:13px;line-height:1.35;color:#5C6B65;text-align:left}
+.np-pwr li{display:flex;align-items:center;gap:8px}
+.np-pwr-ic{width:15px;height:15px;border-radius:50%;border:1.5px solid #AEB8B3;flex:none;display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box}
+.np-pwr li.ok{color:#2E6B4F}
+.np-pwr li.ok .np-pwr-ic{background:#2E6B4F;border-color:#2E6B4F}
+.np-pwr li.ok .np-pwr-ic::after{content:'';width:6px;height:3px;border:solid #fff;border-width:0 0 1.7px 1.7px;transform:translateY(-1px) rotate(-45deg)}
+.np-sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+#login .lg-inp+.np-pwr{margin-top:8px}
+/* v12.70: a team waiting for approval sees one card, no menu */
+html.np-gated .app.on{grid-template-columns:minmax(0,1fr)!important}
+html.np-gated .app.on>.sidebar,html.np-gated .topbar,html.np-gated #askFab,html.np-gated #layGear,html.np-gated #modeBanner{display:none!important}
+.np-gate{min-height:calc(100vh / 1.09 - 40px);display:flex;align-items:center;justify-content:center;padding:24px 16px}
+.np-gate-card{max-width:520px;width:100%;background:#fff;border:1px solid #E4E6E0;border-radius:16px;padding:32px 28px;text-align:left;box-shadow:0 8px 30px rgba(23,44,60,.06)}
+.np-gate-card h1{font-size:24px;line-height:1.2;margin:14px 0 10px;color:#152B26}
+.np-gate-card p{font-size:15px;line-height:1.55;color:#3F4D47;margin:0 0 10px}
+.np-gate-ic{width:46px;height:46px;border-radius:50%;background:#EDF5EF;color:#2E6B4F;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:22px}
+.np-gate-ic.np-gate-no{background:#FCF0EB;color:#9B5344}
+.np-gate-acts{display:flex;flex-wrap:wrap;gap:10px;margin:18px 0 6px}
+.np-gate-help{font-size:13px!important;color:#6B7A74!important;margin-top:14px!important}
+.np-trev{text-align:left;max-width:420px;margin:4px auto 6px}
+.np-trev-card{border:1px solid #E4E6E0;border-radius:12px;padding:6px 14px;background:#FBFBF8}
+.np-trev-r{display:flex;justify-content:space-between;gap:14px;padding:8px 0;border-bottom:1px solid #EEF0EC;font-size:14px}
+.np-trev-r:last-child{border-bottom:0}
+.np-trev-r span{color:#6B7A74;flex:none}
+.np-trev-r b{text-align:right;overflow-wrap:anywhere;font-weight:600;color:#152B26}
+.np-trev-acts{display:flex;flex-wrap:wrap;gap:10px;margin-top:14px}
+.np-trev-ask,.np-trev-note{font-size:14px;margin:14px 0 0;color:#3F4D47}
 #login .lg-rem input{width:18px;height:18px;margin:0;accent-color:#1F6B52}
 #login #liGo,#login #fpGo,#login #rsGo{width:100%;height:52px;border:0;border-radius:12px;background:#1C4236;color:#FFFFFF;font-family:inherit;font-size:16px;font-weight:600;
   display:flex;align-items:center;justify-content:center;gap:10px;cursor:pointer;box-shadow:0 1px 2px rgba(20,33,28,.12),0 6px 16px rgba(28,66,54,.18)}
@@ -5059,6 +5087,26 @@ async function memberRoleFetch(){
 /* v9.90: which agency am I? The account's membership answers it, and only the database
    can say — the old version read it out of a table by email address, which meant an
    unauthenticated caller could name any email and pick up that agency's id. */
+/* ══════════════ v12.70: NEW TEAMS WAIT FOR APPROVAL ══════════════
+   Kaeser, Dec 14: anyone can set up a team, but AI Paragon approves each new one before it can use the portal. The database says
+   whether this login's team is approved (np_team_status). Until it is, the team can finish setup and sign the pilot agreement
+   and nothing else: the database keeps the record tables, the files and the relay from it. In place of the dashboard the page
+   shows a card saying so, tells AI Paragon once the agreement is signed (np-team, notify), checks again every 30 seconds and
+   opens the dashboard by itself once the team is approved. With no approvals in the database (np_team_status missing, 404)
+   nothing changes. A team that was turned down sees that instead. */
+let TEAM_GATE=null;                                                  // null (approved, or no approvals) · 'pending' · 'declined'
+async function teamStatusFetch(){
+  if(!sbOn()||!sbAuthed()||DEMO_VIEW){ TEAM_GATE=null; return null; }
+  try{
+    const r=await fetch(`${BACKEND.url}/rest/v1/rpc/np_team_status`,{method:'POST',headers:sbH(),body:'{}'});
+    if(r.status===404){ TEAM_GATE=null; return null; }               // before the database update: no approvals
+    if(!r.ok) return TEAM_GATE;                                       // a blip changes nothing
+    const v=await r.json().catch(()=>undefined);
+    if(v===undefined) return TEAM_GATE;
+    TEAM_GATE=(v&&typeof v==='object'&&v.approved===false)?(v.declined?'declined':'pending'):null;
+  }catch(e){}
+  return TEAM_GATE;
+}
 async function orgResolve(){
   if(ORG_READY&&(ORG_ID||!sbAuthed())) return ORG_ID;                 // v12.9: no agency yet but signed in now \u2014 ask again
   if(!sbOn()||!sbAuthed()){ ORG_READY=true; ORG_ID=null; return null; }
@@ -5072,6 +5120,7 @@ async function orgResolve(){
         let v; try{ v=JSON.parse(txt); }catch(e){ v=undefined; }
         if(v&&typeof v==='string'){ ORG_ID=v; lsSet('np_org_id',ORG_ID); ORG_READY=true; MEMBER_ROLE=await memberRoleFetch();
           if(!MEMBER_ROLE){ await sleep(700); MEMBER_ROLE=await memberRoleFetch(); }   // v12.13: one more try before the role counts as unknown
+          await teamStatusFetch();                                     // v12.70: is the team approved yet?
           return ORG_ID; }
         ORG_NONE=(typeof txt==='string'&&txt.trim()==='null');      // v12.15: only a clear "no agency" from the database counts, never a broken reply
       }
@@ -5081,7 +5130,7 @@ async function orgResolve(){
   ORG_READY=true; ORG_ID=null;                                       // no membership, no rows — never guess one
   return null;
 }
-function orgForget(){ ORG_ID=null; ORG_READY=false; MEMBER_ROLE=null; ORG_NONE=false; }
+function orgForget(){ ORG_ID=null; ORG_READY=false; MEMBER_ROLE=null; ORG_NONE=false; TEAM_GATE=null; }
 let ORG_NONE=false;                                                  // v12.15: true only when the database says this sign-in belongs to no agency
 /* v12.15: a saved sign-in whose access was removed (a deleted staff member, say) lands on the
    sign-in page with a plain message, not in an empty dashboard */
@@ -7259,6 +7308,7 @@ function promptCredentials(){
     <div class="field"><label>Confirm password</label><input class="inp" id="crPw2" type="password" placeholder="Type it again"></div>`,
     `<button class="btn ghost" onclick="closeAll();toast('You can set this up any time from Account settings.')">Skip for now</button>
      <button class="btn navy" onclick="saveCredentials()">Save credentials</button>`);
+  pwRulesMount('crPw');                                              // v12.70
 }
 function showOnboarding(){
   const o=el('onbRoot'); if(!o) return false;
@@ -7337,6 +7387,9 @@ function clearSampleLists(){
 }
 const RESET_TOKEN=(()=>{ try{ return new URLSearchParams(location.search).get('reset')||''; }catch(e){ return ''; } })();   // v12.17: from a reset email
 const JOIN_TOKEN=(()=>{ try{ return new URLSearchParams(location.search).get('join')||''; }catch(e){ return ''; } })();
+/* v12.70: AI Paragon's link to approve or decline a new team: ?team-review=<team>&k=<the key only that email carries>&a=approve|decline */
+const TEAM_REVIEW=(()=>{ try{ const q=new URLSearchParams(location.search), o=q.get('team-review')||'', k=q.get('k')||'';
+  return (/^org_[a-z0-9]{8,64}$/.test(o)&&/^[a-f0-9]{32,128}$/.test(k))?{org:o,key:k,a:q.get('a')==='decline'?'decline':'approve'}:null; }catch(e){ return null; } })();
 async function joinBoot(tok){
   tok=tok||JOIN_TOKEN;                                               // v12.58: from Google sign-in, the token kept for this tab
   try{
@@ -7386,6 +7439,12 @@ function bootPortal(){
     hideWelcome(); hideOnboarding();
     el('login').style.display='flex';
     resetBoot();
+    return;
+  }
+  if(TEAM_REVIEW&&sbOn()){                                           // v12.70: the Approve / Decline link from AI Paragon's email
+    hideWelcome(); hideOnboarding();
+    el('login').style.display='flex';
+    teamReviewBoot();
     return;
   }
   if(JOIN_TOKEN&&sbOn()){                                             // invited staff land on their own registration page
@@ -7958,6 +8017,8 @@ function render(){
     else if(state.layoutEdit&&EDIT_PAGE!==here){ state.layoutEdit=false; setTimeout(()=>toast('Edit mode is off. Your changes on the last page are saved.'),0); } }
   try{ docEditSync(); }catch(e){}                                    // template dragging follows page edit mode
   try{ renderNav(); }catch(e){}                                      // nav counts never go stale behind the page
+  if(teamGated()){ v.innerHTML=teamGateView(); document.documentElement.classList.add('np-gated'); teamGateAfter(); return; }   // v12.70
+  document.documentElement.classList.remove('np-gated');
   if(famEmpty()){ v.innerHTML=famEmptyView(); return; }              // v12.22
   if(!roleMayView()){                                                // v12.42: a link to a page this role has no place on lands on home
     const own=state.role==='staff'&&state.view==='staffpage'&&state.staffPage&&state.staffPage===meSid();
@@ -22903,7 +22964,7 @@ function saveTplAssign(tid){
    The director sets their own email + password — either on the welcome screen or later
    from Account settings. Real Supabase Auth when the project is configured;
    a clearly-labelled local credential otherwise so the pilot still works. */
-const APP_VERSION='v12.69.1 beta';                                     // v12.22: the one build label, on the sign-in screen and in the sidebar
+const APP_VERSION='v12.70 beta';                                     // v12.22: the one build label, on the sign-in screen and in the sidebar
 try{ const vs=document.getElementById('verStamp'); if(vs) vs.textContent=APP_VERSION; }catch(e){}
 let AUTH={ email:'', session:null, mode:'none' };   // mode: supabase | local | none
 /* ── v9.28: per-user layer ─────────────────────────────────────────────
@@ -23121,7 +23182,7 @@ function locHash(pw){ let h=5381; const s=String(pw); for(let i=0;i<s.length;i++
 async function authRegister(email,pw){
   email=String(email||'').trim().toLowerCase();
   if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) return {ok:false,msg:'Enter a valid email address.'};
-  if(String(pw||'').length<8) return {ok:false,msg:'Use at least 8 characters for the password.'};
+  { const w=pwSay(pw); if(w) return {ok:false,weak:true,msg:w}; }   // v12.70: the password rules
   if(sbOn()){
     /* v9.90: the project is shared with another Anthropic-side app whose signup gate only
        admits one email domain. Tagging the account marks it as a care portal sign-up so that
@@ -23145,6 +23206,7 @@ async function authRegister(email,pw){
       return {ok:true,msg:'Credentials saved. Use this email and password to sign in.'};
     }
     const m=(r.d&&(r.d.msg||r.d.error_description||r.d.message))||'';
+    { const w=pwServerSay(r.d); if(w) return {ok:false,weak:true,msg:w}; }   // v12.70: Supabase's own password rules said no
     if(/already/i.test(m)) return {ok:false,exists:true,msg:'That email already has an account — sign in instead.'};
     /* v12.16: the real backend said no (an email it could not send, a rate limit, a dropped
        connection). Say so. Before, this quietly made a login that only worked in this browser. */
@@ -23213,16 +23275,17 @@ function resetBoot(){
   const lf=el('loginFresh'); if(lf) lf.remove();
   let box=el('resetBox');
   if(!box){ el('loginSub').insertAdjacentHTML('afterend',`<div id="resetBox" style="text-align:left;max-width:360px;margin:0 auto 6px">
-    <div class="field"><label>New password</label><input class="inp" id="rsPw" type="password" placeholder="At least 8 characters" onkeydown="if(event.key==='Enter')el('rsPw2').focus()"></div>
+    <div class="field"><label>New password</label><input class="inp" id="rsPw" type="password" placeholder="New password" autocomplete="new-password" onkeydown="if(event.key==='Enter')el('rsPw2').focus()"></div>
     <div class="field"><label>Type it again</label><input class="inp" id="rsPw2" type="password" onkeydown="if(event.key==='Enter')resetSave()"></div>
     <div id="rsErr" class="tiny" style="display:none;color:var(--bad);margin:-4px 0 10px"></div>
     <button class="btn navy" id="rsGo" style="width:100%;justify-content:center" onclick="resetSave()">Save new password</button></div>`); }
+  pwRulesMount('rsPw');                                              // v12.70
   setTimeout(()=>{ const p=el('rsPw'); if(p) p.focus(); },60);
 }
 async function resetSave(){
   const p1=String(el('rsPw').value||''), p2=String(el('rsPw2').value||''), go=el('rsGo'), m=el('rsErr');
   const say=t=>{ m.textContent=t; m.style.display='block'; };
-  if(p1.length<8) return say('Use at least 8 characters.');
+  { const w=pwSay(p1); if(w) return say(w); }                       // v12.70: the password rules
   if(p1!==p2) return say('The two passwords are different.');
   m.style.display='none'; go.disabled=true;
   try{
@@ -23236,6 +23299,7 @@ async function resetSave(){
     const u=await fetch(`${BACKEND.url}/auth/v1/user`,{method:'PUT',headers:{apikey:BACKEND.anon,Authorization:'Bearer '+RESET_SESSION.access_token,'Content-Type':'application/json'},
       body:JSON.stringify({password:p1})});
     if(!u.ok){ const d=await u.json().catch(()=>({})); go.disabled=false;
+      { const w=pwServerSay(d); if(w) return say(w); }               // v12.70
       return say(/same/i.test(String(d&&(d.error_code||d.code||d.msg)||''))?'That is the password you already have. Pick a different one.':((d&&(d.msg||d.error_description||d.message))||'The password could not be changed. Try again.')); }
     const em=String((RESET_SESSION.user&&RESET_SESSION.user.email)||'');
     fetch(`${BACKEND.url}/auth/v1/logout?scope=local`,{method:'POST',keepalive:true,headers:{apikey:BACKEND.anon,Authorization:'Bearer '+RESET_SESSION.access_token}}).catch(()=>{});
@@ -23252,6 +23316,144 @@ async function resetSave(){
 }
 /* v12.16: messages on the sign-in card stay until the next try (a toast is gone in two seconds) */
 function regSay(msg){ lgWait(false); toast(msg); const m=el('liErr'); if(m){ m.textContent=msg; m.style.display='block'; } }
+/* ══════════════ v12.70: PASSWORD RULES ══════════════
+   Kaeser, Dec 14: at least 8 characters, an uppercase letter, a lowercase letter, a number and a special character, everywhere a
+   password is set (a new team, an invite, a reset, Change password); signing in checks nothing, so a password set before keeps
+   working. The same rules as Supabase's strongest setting (Authentication, Email: "Lowercase, uppercase letters, digits and
+   symbols", minimum 8), which is what really holds; its symbols are these, and a space or an accented letter is not one. */
+const PW_SYMS='!@#$%^&*()_+-=[]{};\':"\\|<>?,./`~';
+const PW_RULES=[
+  ['len','At least 8 characters','at least 8 characters',p=>p.length>=8],
+  ['up','An uppercase letter (A to Z)','an uppercase letter',p=>/[A-Z]/.test(p)],
+  ['low','A lowercase letter (a to z)','a lowercase letter',p=>/[a-z]/.test(p)],
+  ['num','A number (0 to 9)','a number',p=>/[0-9]/.test(p)],
+  ['sym','A special character, like ! ? # @ or $','a special character, like ! ? # @ or $',p=>[...p].some(c=>PW_SYMS.indexOf(c)>=0)]];
+function pwMissing(pw){ pw=String(pw==null?'':pw); return PW_RULES.filter(r=>!r[3](pw)); }
+function pwSay(pw){
+  const m=pwMissing(pw).map(r=>r[2]); if(!m.length) return '';
+  return 'Your password needs '+(m.length===1?m[0]:m.slice(0,-1).join(', ')+' and '+m[m.length-1])+'.';
+}
+/* Supabase's answer when its own rules turn a password down (error_code weak_password; "pwned" when it is a known leaked one) */
+function pwServerSay(d){
+  d=d||{};
+  const code=String(d.error_code||d.code||''), msg=String(d.msg||d.error_description||d.message||'');
+  const why=(d.weak_password&&Array.isArray(d.weak_password.reasons))?d.weak_password.reasons:[];
+  if(why.indexOf('pwned')>=0||/pwned|leak|breach|known to be weak/i.test(msg)) return 'That password has turned up in a data leak elsewhere. Pick a different one.';
+  if(code==='weak_password'||/should contain at least|should be at least|password is too weak/i.test(msg))
+    return 'That password is too weak. Use at least 8 characters with an uppercase letter, a lowercase letter, a number and a special character.';
+  return '';
+}
+function pwRulesMount(inputId,after){
+  const inp=el(inputId); if(!inp) return;
+  const lid=inputId+'Rules';
+  if(!el(lid)) (after||inp).insertAdjacentHTML('afterend','<ul class="np-pwr" id="'+lid+'" aria-label="Your password needs">'
+    +PW_RULES.map(r=>'<li data-r="'+r[0]+'"><span class="np-pwr-ic" aria-hidden="true"></span><span class="np-pwr-t">'+esc(r[1])+'</span><span class="np-sr"></span></li>').join('')+'</ul>');
+  if(!inp._npPwr){ inp._npPwr=true; inp.addEventListener('input',()=>pwRulesPaint(inputId)); }
+  pwRulesPaint(inputId);
+}
+function pwRulesPaint(inputId){
+  const inp=el(inputId), list=el(inputId+'Rules'); if(!inp||!list) return;
+  const p=String(inp.value||'');
+  list.querySelectorAll('li').forEach(li=>{ const r=PW_RULES.find(x=>x[0]===li.getAttribute('data-r')); const ok=!!(r&&r[3](p));
+    li.classList.toggle('ok',ok); const sr=li.querySelector('.np-sr'); if(sr) sr.textContent=ok?' (done)':' (still needed)'; });
+}
+function pwRulesDrop(inputId){ const l=el(inputId+'Rules'); if(l) l.remove(); }
+/* v12.70: the card a team waiting for approval sees in place of the dashboard (see teamStatusFetch) */
+const TEAM_HELP='support@aiparagonconsulting.com';
+function teamGated(){ return !!TEAM_GATE&&!DEMO_VIEW&&realSession(); }
+function teamGateView(){
+  try{ pilotSync(); }catch(e){}
+  const name=esc(brandName()), em=esc(AUTH.email||''), help=`<a href="mailto:${TEAM_HELP}">${TEAM_HELP}</a>`;
+  if(TEAM_GATE==='declined') return `<div class="np-gate" id="teamGate"><div class="np-gate-card" role="status">
+      <div class="np-gate-ic np-gate-no" aria-hidden="true">!</div>
+      <h1>This team wasn\u2019t approved</h1>
+      <p>AI Paragon didn\u2019t approve <b>${name}</b> for the care portal, so it can\u2019t be used.</p>
+      <p>If you think that\u2019s a mistake, email ${help}.</p>
+      <div class="np-gate-acts"><button class="btn ghost" type="button" onclick="signOut()">Sign out</button></div></div></div>`;
+  const signed=!!PILOT_AGREED;
+  return `<div class="np-gate" id="teamGate"><div class="np-gate-card" role="status">
+      <div class="np-gate-ic" aria-hidden="true"><svg viewBox="0 0 24 24" width="26" height="26"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2"></circle><path d="M12 7v5l3 2" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"></path></svg></div>
+      <h1>Your team is waiting for approval</h1>
+      <p>Thanks for setting up <b>${name}</b>. AI Paragon checks every new team before it can use the care portal.</p>
+      <p>${signed?`We\u2019ll email <b>${em}</b> when it\u2019s approved. This page opens your dashboard by itself once it is.`
+        :`Sign the pilot agreement first. Then AI Paragon gets your request.`}</p>
+      <div class="np-gate-acts">${signed?'':`<button class="btn navy" type="button" onclick="pilotGate()">Sign the pilot agreement</button>`}
+        <button class="btn ${signed?'navy':'ghost'}" type="button" id="teamGateCheck" onclick="teamGateCheck(true)">Check again</button>
+        <button class="btn ghost" type="button" onclick="signOut()">Sign out</button></div>
+      <p class="np-gate-help">Questions? Email ${help}.</p></div></div>`;
+}
+let TEAM_POLL=null, TEAM_TOLD=false;
+function teamGateAfter(){
+  if(!TEAM_POLL) TEAM_POLL=setInterval(()=>{ if(document.visibilityState!=='hidden') teamGateCheck(false); },30000);
+  if(TEAM_GATE==='pending'&&PILOT_AGREED&&!TEAM_TOLD){ TEAM_TOLD=true; teamGateNotify(); }
+}
+async function teamGateNotify(){                                     // tells AI Paragon once; the server sends one email per team
+  try{ await fetch(String(BACKEND.url).replace(/\/+$/,'')+'/functions/v1/np-team',{method:'POST',headers:relayHeaders(),body:JSON.stringify({action:'notify'})}); }catch(e){}
+}
+async function teamGateCheck(manual){
+  const was=TEAM_GATE;
+  const b=el('teamGateCheck'); if(b&&manual){ b.disabled=true; b.textContent='Checking\u2026'; }
+  await teamStatusFetch();
+  if(was&&!TEAM_GATE){
+    clearInterval(TEAM_POLL); TEAM_POLL=null;
+    toast('Your team is approved. Opening your dashboard\u2026');
+    npStay(); setTimeout(()=>location.replace(location.pathname+location.search),900);
+    return;
+  }
+  if(manual) toast(TEAM_GATE==='declined'?'This team wasn\u2019t approved.':'Not approved yet. We\u2019ll email you when it is.');
+  if(was!==TEAM_GATE||manual) render();
+}
+/* v12.70: the review card the Approve / Decline link opens (no sign-in: the key in the link is the permission) */
+async function teamReviewCall(body){
+  const r=await fetch(String(BACKEND.url).replace(/\/+$/,'')+'/functions/v1/np-team',{method:'POST',
+    headers:{'Content-Type':'application/json',apikey:BACKEND.anon,Authorization:'Bearer '+BACKEND.anon},body:JSON.stringify(body)});
+  const d=await r.json().catch(()=>({}));
+  return {ok:r.ok,status:r.status,d};
+}
+async function teamReviewBoot(){
+  showLoginPage();
+  el('loginTitle').textContent='New team waiting for approval';
+  el('loginSub').textContent='Checking the link\u2026';
+  { const cb=el('credBox'); if(cb) cb.style.display='none'; const lf=el('loginFresh'); if(lf) lf.remove(); const gw=el('liGWrap'); if(gw) gw.style.display='none'; }
+  let box=el('teamRevBox');
+  if(!box){ el('loginSub').insertAdjacentHTML('afterend','<div id="teamRevBox" class="np-trev"></div>'); box=el('teamRevBox'); }
+  let r=null; try{ r=await teamReviewCall({action:'peek',org:TEAM_REVIEW.org,key:TEAM_REVIEW.key}); }catch(e){}
+  if(!r||!r.ok||!r.d||!r.d.org){
+    el('loginSub').textContent=(r&&(r.status===404||r.status===400))?'This link isn\u2019t valid any more.':'Could not check the link right now. Try again in a moment.';
+    box.innerHTML=''; return;
+  }
+  teamReviewPaint(r.d, TEAM_REVIEW.a==='decline'?'decline?':'');
+}
+function teamReviewPaint(t,step,note){
+  const box=el('teamRevBox'); if(!box) return;
+  const day=v=>{ if(!v) return ''; const d=new Date(v); return isNaN(d)?'':d.toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric'}); };
+  const row=(k,v)=>v?`<div class="np-trev-r"><span>${k}</span><b>${esc(v)}</b></div>`:'';
+  el('loginSub').textContent=t.state==='approved'?'This team is approved.':t.state==='declined'?'This team was turned down.':'Check the details, then approve or decline the team.';
+  const acts=t.state!=='pending'?''
+    :step==='decline?'?`<p class="np-trev-ask">Decline <b>${esc(t.team||'this team')}</b>? It won\u2019t be able to use the portal.</p>
+        <div class="np-trev-acts"><button class="btn" type="button" style="background:#9B5344;color:#fff" onclick="teamReviewDecide('decline')">Yes, decline</button>
+        <button class="btn ghost" type="button" onclick="teamReviewPaint(window._trev,'')">Back</button></div>`
+    :`<div class="np-trev-acts"><button class="btn navy" type="button" id="trevOk" onclick="teamReviewDecide('approve')">Approve team</button>
+        <button class="btn ghost" type="button" onclick="teamReviewPaint(window._trev,'decline?')">Decline</button></div>`;
+  window._trev=t;
+  box.innerHTML=`<div class="np-trev-card">
+      ${row('Team',t.team||'(no name given)')}${row('Legal name',t.legal)}${row('License',t.license)}
+      ${row('Signed by',[t.signer,t.title].filter(Boolean).join(', '))}${row('Email',t.login||t.email)}
+      ${row('Set up',day(t.created_at))}${row('Agreement signed',day(t.signed_at))}
+      ${t.state!=='pending'?row(t.state==='approved'?'Approved':'Declined',day(t.decided_at)):''}</div>
+    ${note?`<p class="np-trev-note" role="status">${note}</p>`:''}${acts}`;
+}
+async function teamReviewDecide(a){
+  { const bs=document.querySelectorAll('#teamRevBox button'); bs.forEach(b=>b.disabled=true); }
+  let r=null; try{ r=await teamReviewCall({action:'decide',org:TEAM_REVIEW.org,key:TEAM_REVIEW.key,decision:a}); }catch(e){}
+  if(!r||!r.ok||!r.d||!r.d.org){ const bs=document.querySelectorAll('#teamRevBox button'); bs.forEach(b=>b.disabled=false);
+    return toast(r&&r.status===404?'This link isn\u2019t valid any more.':'Could not save that right now. Try again in a moment.'); }
+  const t=r.d, who=esc(t.login||t.email||'the director');
+  const note=!t.changed?(t.state==='approved'?'It was already approved.':'It was already turned down.')
+    :t.state==='approved'?`Approved. <b>${esc(t.team||'The team')}</b> can use the portal now.${t.mailed?` We emailed ${who}.`:` The email to ${who} didn\u2019t go out, so let them know.`}`
+    :'Declined. The team sees that it wasn\u2019t approved when it signs in.';
+  teamReviewPaint(t,'',note);
+}
 /* v12.67.2: a signed-in page can take several seconds to load the team. Until it opens, the card says it is signing
    you in (the form and the Google button go, so nothing looks stuck and nobody starts again); an error puts the form back. */
 let LG_WAIT_T=null;
@@ -23344,10 +23546,11 @@ function openCredentials(){
   if(realSession()){                                                 // v12.13: change this account's password, nothing else
     openModal('Change your password',`
       <div class="field"><label>Signed in as</label><input class="inp" value="${esc(AUTH.email||'')}" disabled></div>
-      <div class="field"><label>New password</label><input class="inp" id="crPw" type="password" placeholder="At least 8 characters"></div>
-      <div class="field"><label>Confirm new password</label><input class="inp" id="crPw2" type="password" placeholder="Type it again"></div>
+      <div class="field"><label>New password</label><input class="inp" id="crPw" type="password" placeholder="New password" autocomplete="new-password"></div>
+      <div class="field"><label>Confirm new password</label><input class="inp" id="crPw2" type="password" placeholder="Type it again" autocomplete="new-password"></div>
       <div class="tiny muted">Your password is handled by the portal\u2019s authentication service \u2014 we never see it.</div>`,
       `<button class="btn ghost" onclick="closeAll()">Cancel</button><button class="btn navy" id="crGo" onclick="changePassword()">Change password</button>`);
+    pwRulesMount('crPw');                                            // v12.70
     return;
   }
   const has=authReady();
@@ -23362,14 +23565,15 @@ function openCredentials(){
       :'The pilot database is not connected yet, so credentials are kept on this device only.'}</div>`,
     `<button class="btn ghost" onclick="closeAll()">Cancel</button>
      <button class="btn navy" onclick="saveCredentials()">${has?'Update':'Save credentials'}</button>`);
+  pwRulesMount('crPw');                                              // v12.70
 }
 async function changePassword(){
   const pw=el('crPw').value, pw2=el('crPw2').value;
-  if(String(pw||'').length<8) return toast('Use at least 8 characters.');
+  { const w=pwSay(pw); if(w) return toast(w); }                      // v12.70: the password rules
   if(pw!==pw2) return toast('The two passwords do not match.');
   const send=()=>fetch(BACKEND.url+'/auth/v1/user',{method:'PUT',headers:{'Content-Type':'application/json',apikey:BACKEND.anon,Authorization:'Bearer '+sbTok()},body:JSON.stringify({password:pw})});
   let r; try{ r=await send(); if(r.status===401&&await sbRefresh()) r=await send(); }catch(e){ return toast('Could not reach the sign-in service. Try again in a moment.'); }
-  if(!r.ok){ const d=await r.json().catch(()=>({})); return toast((d&&(d.msg||d.error_description||d.message))||'The password could not be changed.'); }
+  if(!r.ok){ const d=await r.json().catch(()=>({})); return toast(pwServerSay(d)||(d&&(d.msg||d.error_description||d.message))||'The password could not be changed.'); }
   logAudit('Changed password',AUTH.email||''); closeAll(); toast('Password changed. Use the new one next time you sign in.');
 }
 async function saveCredentials(){
@@ -23433,7 +23637,7 @@ function showRegisterGate(){
   loginMark('Spectrum Care Advisory OS');
   el('loginTitle').textContent='Set up a new team';
   lgChrome('register'); { const rw=el('liRemWrap'); if(rw) rw.style.display='none'; }   // v12.23
-  el('loginSub').innerHTML='Your team gets its own private workspace \u2014 its own clients, staff, documents and settings. Nobody outside it can see any of it.';
+  el('loginSub').innerHTML='Your team gets its own private workspace \u2014 its own clients, staff, documents and settings. Nobody outside it can see any of it. AI Paragon checks each new team before it opens.';   // v12.70
   el('roleGrid').style.display='none';
   const cb=el('credBox'); cb.style.display='block';
   const fe=el('liFresh'); if(fe) fe.remove();
@@ -23443,7 +23647,7 @@ function showRegisterGate(){
     <div class="field"><label>Your name</label><input class="inp" id="regName" placeholder="e.g. Jordan Lee" autocomplete="name"></div>
     <div class="field"><label>Your role</label><input class="inp" id="regRole" placeholder="e.g. Executive Director"></div></div>`);
   const em=el('liEmail'); if(em){ em.value=''; em.placeholder='you@example.org'; }
-  const pw=el('liPw'); if(pw){ pw.value=''; pw.placeholder='At least 8 characters'; pw.autocomplete='new-password'; }
+  const pw=el('liPw'); if(pw){ pw.value=''; pw.placeholder='Create a password'; pw.autocomplete='new-password'; }
   loginGoLabel('Create team account');
   { const fw=el('liForgotWrap'); if(fw) fw.style.display='none'; }
   { const er=el('liErr'); if(er){ er.style.display='none'; er.textContent=''; } }   // v12.17: a sign-in message from before does not carry over
@@ -23451,11 +23655,13 @@ function showRegisterGate(){
   if(!el('regSwap')) cb.insertAdjacentHTML('beforeend','<div id="regSwap" class="tiny" style="text-align:center;margin-top:12px"><div class="muted" style="margin-bottom:6px">Joining a team that already uses this? Open the invite link your director sent you.</div>Already have an account? <a href="#" onclick="event.preventDefault();showLoginPage()" style="color:var(--navy);font-weight:800">Log in</a></div>');
   const ls=el('loginSwap'); if(ls) ls.remove();
   window._regMode=true;
+  { const pw2=el('liPw'); pwRulesMount('liPw',pw2&&pw2.closest('.lg-inp')); }   // v12.70: the password rules, ticked off as they type
 }
 function showLoginPage(){
   hideOnboarding(); const wr=el('welRoot'); if(wr) wr.classList.remove('on');
   el('app').classList.remove('on'); el('login').style.display='flex';
   window._regMode=false;
+  pwRulesDrop('liPw');                                               // v12.70: signing in checks no rules
   const rw=el('regRoleWrap'); if(rw) rw.remove();
   const rs=el('regSwap'); if(rs) rs.remove();
   { const er=el('liErr'); if(er&&!AUTH.signedIn){ er.style.display='none'; er.textContent=''; } }   // v12.17: same the other way round
@@ -23479,8 +23685,10 @@ async function finishRegister(){
   if(!inv&&el('regOrg')&&!String(el('regOrg').value||'').trim()){ el('regOrg').focus(); return regSay('Give your team a name.'); }   // v12.42: on the card, in place of an older message
   const g=window.__npg; window.__npg=null;                          // v12.58: signed in with Google already (npgReturn)
   let r=g?{ok:false,nosession:true,fresh:!!g.isNew,msg:''}:await authRegister(em,pw);   // Supabase Auth when the backend is configured
+  let pre=null;                                                     // v12.70: a password the rules turn down can still be an existing login's own
+  if(r.weak&&!g){ pre=await authSignInOnly(em,pw,inv?'join':'agency'); if(!pre.ok) return regSay(r.msg); r={ok:false,exists:true,fresh:false,msg:''}; }
   if(r.nosession||(!r.ok&&r.exists)){                                // v12.15/16: sign in with the password and look at the login before going on
-    const li=g?{ok:true}:await authSignInOnly(em,pw,inv?'join':'agency');
+    const li=g?{ok:true}:(pre||await authSignInOnly(em,pw,inv?'join':'agency'));
     if(!li.ok&&!r.fresh) return regSay(li.msg);
     if(!li.ok){                                                      // a new login that really has to confirm its email first
       if(inv) return regSay('Check your inbox and confirm your email address, then open this invite link again.');
