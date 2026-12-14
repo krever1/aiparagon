@@ -211,9 +211,9 @@ const pngSize = (f) => { const b = fs.readFileSync(f); return b.slice(1, 4).toSt
     const card = await page.evaluate(() => el('npAppCard') ? el('npAppCard').innerText : '');
     check('Account settings has Get the app (no install prompt from this browser: How to install)', /Get the app/.test(card) && /How to install/.test(card), card);
     await page.locator('#npAppGo').click(); await settle(page, 300);
-    const how = await page.evaluate(() => el('modal').classList.contains('on') ? el('modal').innerText : '');
-    check('How to install gives the browser’s steps', /Get the app/.test(how) && /Install app/.test(how) && /Add to Home screen/.test(how), how.slice(0, 200));
-    await page.evaluate(() => closeAll());
+    const how = await page.evaluate(() => el('npAppGuide') ? el('npAppGuide').innerText : '');
+    check('How to install gives a computer\u2019s steps (v12.69: the guide)', /Install the app/.test(how) && /address bar/.test(how) && /Install Spectrum Care/.test(how), how.slice(0, 200));
+    await page.evaluate(() => npAppGuideClose());
     check('on a computer, Home does not push it (the card is enough)', await page.evaluate(() => { closeAll(); go('home'); return !el('npAppBar'); }));
     // the browser's own prompt
     await page.evaluate(() => { const e = new Event('beforeinstallprompt'); e.prompt = () => { window.__prompted = (window.__prompted || 0) + 1; return Promise.resolve(); }; e.userChoice = Promise.resolve({ outcome: 'accepted' }); window.dispatchEvent(e); });
@@ -243,17 +243,17 @@ const pngSize = (f) => { const b = fs.readFileSync(f); return b.slice(1, 4).toSt
     await passwordIn(page, 'lena@dune.test', 'dune-pass-123', { org: 'Dune Road Care', name: 'Lena Ortiz', title: 'Director' });
     await page.evaluate(() => { closeAll(); go('home'); }); await settle(page, 500);
     const bar = await page.evaluate(() => { const b = el('npAppBar'); if (!b) return null; const r = b.getBoundingClientRect(); return { t: b.innerText, w: r.width, vw: innerWidth, sx: document.documentElement.scrollWidth }; });
-    check('on an iPhone, Home offers Get the app, fitting the screen', !!bar && /Get the app/.test(bar.t) && /How/.test(bar.t) && bar.w <= bar.vw && bar.sx <= bar.vw, JSON.stringify(bar));
-    await page.locator('#npAppBar button:has-text("How")').click(); await settle(page, 300);
-    const how = await page.evaluate(() => el('modal').innerText);
-    check('How gives the iPhone steps: Share, then Add to Home Screen', /Share/.test(how) && /Add to Home Screen/.test(how), how.slice(0, 200));
-    await page.evaluate(() => closeAll());
+    check('on an iPhone, Home offers Get the app, fitting the screen', !!bar && /Get the app/.test(bar.t) && /Add to Home Screen/.test(bar.t) && bar.w <= bar.vw && bar.sx <= bar.vw, JSON.stringify(bar));
+    await page.locator('#npAppBar button:has-text("Add to Home Screen")').click(); await settle(page, 300);
+    const how = await page.evaluate(() => el('npAppGuide') ? el('npAppGuide').innerText : '');
+    check('it opens the iPhone steps: Share, then Add to Home Screen', /Share/.test(how) && /Add to Home Screen/.test(how), how.slice(0, 200));
+    await page.evaluate(() => npAppGuideClose());
     await page.locator('#npAppBar button:has-text("Not now")').click(); await settle(page, 300);
     check('Not now hides it', await page.evaluate(() => !el('npAppBar')));
     await reload(page); await page.evaluate(() => { closeAll(); go('home'); }); await settle(page, 400);
     check('and it stays hidden on this device', await page.evaluate(() => !el('npAppBar')));
     await page.evaluate(() => { closeAll(); openSettings(); }); await settle(page, 400);
-    check('Get the app is still in Account settings', /How to install/.test(await page.evaluate(() => el('npAppCard') ? el('npAppCard').innerText : '')));
+    check('Get the app is still in Account settings', /Add to Home Screen/.test(await page.evaluate(() => el('npAppCard') ? el('npAppCard').innerText : '')));
     await P.ctx.close();
   }
 
@@ -267,6 +267,82 @@ const pngSize = (f) => { const b = fs.readFileSync(f); return b.slice(1, 4).toSt
     await page.evaluate(() => { closeAll(); go('home'); }); await settle(page, 400);
     const r = await page.evaluate(() => { closeAll(); openSettings(); return { bar: !!el('npAppBar'), card: el('npAppCard') ? el('npAppCard').innerText : '' }; });
     check('opened from its icon, Home offers nothing and Account says you are using the app', !r.bar && /You are using the app/.test(r.card), JSON.stringify(r));
+    await P.ctx.close();
+  }
+
+  // ---------------- 9. v12.69: the guide for each device, from the sign-in page ----------------
+  const UA = {
+    ios18: 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.1 Mobile/15E148 Safari/604.1',
+    ios26: 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_6 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.0 Mobile/15E148 Safari/604.1',
+    ipad: 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.0 Safari/605.1.15',
+    crios: 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_6 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) CriOS/131.0.6778.73 Mobile/15E148 Safari/604.1',
+    fb: 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_6 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148 [FBAN/FBIOS;FBAV/480.0.0]',
+    android: 'Mozilla/5.0 (Linux; Android 15; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Mobile Safari/537.36',
+    samsung: 'Mozilla/5.0 (Linux; Android 14; SM-S921B) AppleWebKit/537.36 (KHTML, like Gecko) SamsungBrowser/27.0 Chrome/125.0.0.0 Mobile Safari/537.36',
+  };
+  const guideFor = async (ua, touch) => {
+    const P = await open(Object.assign({ viewport: { width: 390, height: 844 } }, ua ? { userAgent: ua } : {}, touch ? { isMobile: true, hasTouch: true } : {}));
+    await serveApp(P.ctx);
+    if (ua === UA.ipad) await P.ctx.addInitScript(() => Object.defineProperty(Navigator.prototype, 'maxTouchPoints', { get: () => 5 }));   // a real iPad reports 5
+    await P.page.goto(env.BASE + '/portal.html', { waitUntil: 'load' }); await booted(P.page); await settle(P.page, 400);
+    const link = await P.page.evaluate(() => { const a = el('liApp'); return !!a && !a.hidden && a.offsetParent !== null; });
+    if (link) await P.page.click('#liApp'); await settle(P.page, 300);
+    const g = await P.page.evaluate(() => { const w = el('npAppGuide'); if (!w) return null; const a = w.querySelector('.npg-arrow'), sh = w.querySelector('.npg-sheet').getBoundingClientRect();
+      return { kind: w.dataset.kind, text: w.innerText, arrow: a ? a.className.replace('npg-arrow ', '') : '', icons: w.querySelectorAll('.npg-ic svg').length, sheetTop: Math.round(sh.top), sheetBottom: Math.round(sh.bottom), vh: innerHeight, sx: document.documentElement.scrollWidth, vw: innerWidth, focus: document.activeElement && document.activeElement.id }; });
+    return { P, link, g };
+  };
+  {
+    const { P, link, g } = await guideFor(UA.ios26, true);
+    check('the sign-in page has Get the app on the app’s address, and it opens the guide', link && !!g, JSON.stringify(g));
+    check('Safari 26 on an iPhone: the ••• button, then Share, then Add to Home Screen (View More), Open as Web App',
+      g && g.kind === 'ios-26' && /next to the address bar/.test(g.text) && /View More/.test(g.text) && /Open as Web App/.test(g.text) && g.icons >= 4, g && g.text.slice(0, 260));
+    check('with the arrow at the bottom right, the sheet at the top out of its way, fitting the screen', g && g.arrow === 'npg-at-bottom-right' && g.sheetTop < 60 && g.sheetBottom < g.vh - 70 && g.sx <= g.vw, JSON.stringify(g && { a: g.arrow, t: g.sheetTop, b: g.sheetBottom, vh: g.vh }));
+    check('Done has the focus, and Esc closes it', g && g.focus === 'npgDone' && await P.page.keyboard.press('Escape').then(() => P.page.evaluate(() => !el('npAppGuide'))));
+    await P.ctx.close();
+  }
+  {
+    const { P, g } = await guideFor(UA.ios18, true);
+    check('older Safari on an iPhone: Share in the bar at the bottom, the arrow at the bottom middle', g && g.kind === 'ios' && /bar at the bottom/.test(g.text) && g.arrow === 'npg-at-bottom', JSON.stringify(g && { k: g.kind, a: g.arrow }));
+    await P.page.click('#npAppGuide', { position: { x: 195, y: 820 } }).catch(() => {}); await settle(P.page, 200);
+    check('a tap outside the sheet closes it', await P.page.evaluate(() => !el('npAppGuide')));
+    await P.ctx.close();
+  }
+  {
+    const { P, g } = await guideFor(UA.ipad, true);
+    check('an iPad: Share at the top right, the arrow pointing up there, the sheet at the bottom', g && g.kind === 'ipad' && /top right/.test(g.text) && g.arrow === 'npg-at-top-right' && g.sheetBottom > g.vh - 60, JSON.stringify(g && { k: g.kind, a: g.arrow, b: g.sheetBottom, vh: g.vh }));
+    await P.ctx.close();
+  }
+  {
+    const { P, g } = await guideFor(UA.crios, true);
+    check('Chrome on an iPhone: Share at the right of the address bar', g && g.kind === 'ios-chrome' && /right of the address bar/.test(g.text) && g.arrow === 'npg-at-top-right', JSON.stringify(g && { k: g.kind, a: g.arrow }));
+    await P.ctx.close();
+  }
+  {
+    const { P, g } = await guideFor(UA.fb, true);
+    check('inside another app (Facebook): open it in Safari first, with Copy link, no arrow', g && g.kind === 'inapp' && /Safari first/.test(g.text) && /Copy link/.test(g.text) && g.arrow === '', JSON.stringify(g && { k: g.kind, a: g.arrow }));
+    await P.ctx.grantPermissions(['clipboard-read', 'clipboard-write']).catch(() => {});
+    await P.page.locator('#npAppGuide button:has-text("Copy link")').click(); await settle(P.page, 300);
+    check('Copy link copies the portal’s address', (await P.page.evaluate(() => navigator.clipboard.readText().catch(() => ''))) === env.BASE + '/', '');
+    await P.ctx.close();
+  }
+  {
+    const { P, g } = await guideFor(UA.android, true);
+    check('Android with no install prompt yet: the ⋮ menu at the top right, then Install app', g && g.kind === 'android' && /Install app/.test(g.text) && g.arrow === 'npg-at-top-right', JSON.stringify(g && { k: g.kind, a: g.arrow }));
+    await P.page.evaluate(() => npAppGuideClose());
+    await P.page.evaluate(() => { const e = new Event('beforeinstallprompt'); e.prompt = () => { window.__prompted = 1; return Promise.resolve(); }; e.userChoice = Promise.resolve({ outcome: 'dismissed' }); window.dispatchEvent(e); });
+    await P.page.click('#liApp'); await settle(P.page, 300);
+    check('once the browser offers it, Get the app is one tap: the browser’s own Install', await P.page.evaluate(() => window.__prompted === 1 && !el('npAppGuide')));
+    await P.ctx.close();
+  }
+  {
+    const { P, g } = await guideFor(UA.samsung, true);
+    check('Samsung Internet: the menu at the bottom right, Add page to, Home screen', g && g.kind === 'samsung' && /Add page to/.test(g.text) && g.arrow === 'npg-at-bottom-right', JSON.stringify(g && { k: g.kind, a: g.arrow }));
+    await P.ctx.close();
+  }
+  {
+    const P = await open();
+    await P.page.goto(env.BASE + '/portal.html', { waitUntil: 'load' }); await booted(P.page); await settle(P.page, 300);
+    check('off the app’s address the sign-in page has no Get the app', await P.page.evaluate(() => { const a = el('liApp'); return !!a && a.hidden; }));
     await P.ctx.close();
   }
 
