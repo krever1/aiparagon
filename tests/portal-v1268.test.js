@@ -169,6 +169,7 @@ const pngSize = (f) => { const b = fs.readFileSync(f); return b.slice(1, 4).toSt
     const r = await page.evaluate(async () => ({ man: !!document.querySelector('link[rel="manifest"]'), card: !!el('npAppCard'), bar: !!el('npAppBar'),
       sw: 'serviceWorker' in navigator ? (await navigator.serviceWorker.getRegistrations()).length : 0, theme: (document.querySelector('meta[name="theme-color"]') || {}).content }));
     check('anywhere but the app’s address: no manifest, no service worker, no Get the app', !r.man && !r.card && !r.bar && r.sw === 0, JSON.stringify(r));
+    check('the tab and home-screen icon stay the AI Paragon logo there (v12.68.1)', await page.evaluate(() => document.querySelector('link[rel="apple-touch-icon"]').getAttribute('href') === 'https://www.aiparagonconsulting.com/logo.png' && document.querySelector('link[rel="icon"]').getAttribute('href') === 'https://www.aiparagonconsulting.com/logo.png'));
     check('the page still says how it looks once installed (theme color, full screen on iPhone)', r.theme === '#2F584A' && await page.evaluate(() => !!document.querySelector('meta[name="apple-mobile-web-app-capable"][content="yes"]')));
     await A.ctx.close();
   }
@@ -201,9 +202,11 @@ const pngSize = (f) => { const b = fs.readFileSync(f); return b.slice(1, 4).toSt
     const r = await page.evaluate(async () => {
       const l = document.querySelector('link[rel="manifest"]');
       const reg = await Promise.race([navigator.serviceWorker.ready, new Promise((z) => setTimeout(() => z(null), 6000))]);
-      return { man: l && l.getAttribute('href'), scope: reg && new URL(reg.scope).pathname, mode: npAppMode() };
+      return { man: l && l.getAttribute('href'), scope: reg && new URL(reg.scope).pathname, mode: npAppMode(), touch: document.querySelector('link[rel="apple-touch-icon"]').getAttribute('href') };
     });
     check('on the app’s address the page adds its manifest and the service worker for the whole site', r.man === '/np-app/manifest.json' && r.scope === '/', JSON.stringify(r));
+    const t180 = pngSize(path.join(ROOT, 'np-app/icon-180.png'));
+    check('and the iPhone home-screen icon is the gold tile too, 180 by 180 (v12.68.1)', r.touch === '/np-app/icon-180.png' && t180 && t180[0] === 180 && t180[1] === 180, JSON.stringify([r.touch, t180]));
     await page.evaluate(() => { closeAll(); openSettings(); }); await settle(page, 400);
     const card = await page.evaluate(() => el('npAppCard') ? el('npAppCard').innerText : '');
     check('Account settings has Get the app (no install prompt from this browser: How to install)', /Get the app/.test(card) && /How to install/.test(card), card);
