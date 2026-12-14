@@ -26,7 +26,7 @@ const VAN = 'team-van@group.calendar.google.com', SHARED = 'erica-shared@group.c
   const env = await H.start(process.argv[2]);
   const errors = [];
   const dir = 'dana@maple.test';
-  const S = { email: dir, password: 'qa-pass-1234', role: 'director',
+  const S = { email: dir, password: 'Qa-pass-1234', role: 'director',
     program: [{ key: 'users', value: { map: { [dir]: { name: 'Dana Director', role: 'director', title: 'Executive Director' } } } },
       { key: 'hidesample', value: { v: true } },
       { key: 'pilot', value: { signatures: { ['u:' + dir]: { by: 'Dana Director', at: 'Oct 1, 2026', role: 'Director' } } } }] };

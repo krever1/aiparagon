@@ -23,7 +23,7 @@ const A1 = { id: 'a1111111111111111', email: 'dana@gmail.test', tok: 'tokA' };
   const env = await H.start(process.argv[2]);
   const errors = [];
   const dir = 'dana@maple.test';
-  const S = { email: dir, password: 'qa-pass-1234', role: 'director',
+  const S = { email: dir, password: 'Qa-pass-1234', role: 'director',
     program: [{ key: 'users', value: { map: { [dir]: { name: 'Dana Director', role: 'director', title: 'Executive Director' } } } },
       { key: 'org', value: { name: 'Maple Care' } },
       { key: 'hidesample', value: { v: true } },

@@ -77,7 +77,7 @@ function rest(db) {
   // ---------------- 1. a sign-in refused for good, then signing back in ----------------
   {
     const db = makeDb(), calls = [];
-    const S = { email: DIR, password: 'qa-pass-1234', role: 'director', program: program() };
+    const S = { email: DIR, password: 'Qa-pass-1234', role: 'director', program: program() };
     const { ctx, page } = await signin(S, db, calls);
     // the sign-in this page holds has run out, and its renewal key was spent elsewhere (Supabase ended it)
     const old = jwt(now() - 600, 'old'); db.expired.add(old); db.dead = true;
@@ -120,7 +120,7 @@ function rest(db) {
   // ---------------- 2. two tabs renewing at the same moment spend the key once ----------------
   {
     const db = makeDb(), calls = [];
-    const S = { email: DIR, password: 'qa-pass-1234', role: 'director', program: program() };
+    const S = { email: DIR, password: 'Qa-pass-1234', role: 'director', program: program() };
     const { ctx, page: A } = await signin(S, db, calls);
     const { page: B } = await signin(S, db, calls, ctx);              // a second tab, the same browser
     const soon = jwt(now() + 30, 'soon');
@@ -144,7 +144,7 @@ function rest(db) {
   // ---------------- 3. opening the portal on a dead saved sign-in (what Erica saw) ----------------
   {
     const db = makeDb(), calls = [];
-    const S = { email: DIR, password: 'qa-pass-1234', role: 'director', program: program() };
+    const S = { email: DIR, password: 'Qa-pass-1234', role: 'director', program: program() };
     const { ctx, page } = await signin(S, db, calls);
     const old = jwt(now() - 40 * 3600, 'oct20'); db.expired.add(old); db.dead = true;
     await page.evaluate((t) => { AUTH.session = { t, r: 'R-spent', at: Date.now() - 40 * 3600000 }; saveAuth(); }, old);
@@ -164,7 +164,7 @@ function rest(db) {
   // ---------------- 3b. two tabs lose the sign-in; signing back in in one brings the other back ----------------
   {
     const db = makeDb(), calls = [];
-    const S = { email: DIR, password: 'qa-pass-1234', role: 'director', program: program() };
+    const S = { email: DIR, password: 'Qa-pass-1234', role: 'director', program: program() };
     const { ctx, page: A } = await signin(S, db, calls);
     const { page: B } = await signin(S, db, calls, ctx);
     const old = jwt(now() - 600, 'old2'); db.expired.add(old); db.dead = true;
@@ -188,7 +188,7 @@ function rest(db) {
   // ---------------- 4. the 'Not saved' list in plain words; signing out ends this device only ----------------
   {
     const db = makeDb(), calls = [];
-    const S = { email: DIR, password: 'qa-pass-1234', role: 'director', program: program() };
+    const S = { email: DIR, password: 'Qa-pass-1234', role: 'director', program: program() };
     const { ctx, page } = await signin(S, db, calls);
     await page.evaluate(() => {
       SB_FAILS = [{ t: 'np_demo_audit_log', kind: 'write', detail: 'HTTP 401 {"code":"PGRST303","details":null,"hint":null,"message":"JWT expired"}' },

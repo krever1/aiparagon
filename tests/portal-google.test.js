@@ -117,7 +117,7 @@ const STF = { email: 'theo@lakeside.test', name: 'Theo Grant' };
 
   // ---------------- 4. a login that already has a password ----------------
   const pwOrg = 'org_pw_team';
-  B.addUser('pat@harbor.test', 'pat-pass-123', pwOrg, 'director');
+  B.addUser('pat@harbor.test', 'Pat-pass-123', pwOrg, 'director');
   B.program.push({ org_id: pwOrg, key: 'org', value: { name: 'Harbor Homes' }, updated_by: 'qa', updated_at: new Date().toISOString() });
   B.rows('np_demo_clients').push({ id: 'c-qa', org_id: pwOrg, uci: '7350999', name: 'QA Client' });
   {
@@ -140,7 +140,7 @@ const STF = { email: 'theo@lakeside.test', name: 'Theo Grant' };
     check('a wrong password puts the form back with the reason', !bad.on && bad.form !== 'none' && bad.err, JSON.stringify(bad));
     const slow = async (r) => { await new Promise((z) => setTimeout(z, 1500)); return r.fallback(); };
     await ctx.route(/\/rest\/v1\/rpc\/np_my_org/, slow);
-    await page.fill('#liPw', 'pat-pass-123'); await page.click('#liGo'); await settle(page, 400);
+    await page.fill('#liPw', 'Pat-pass-123'); await page.click('#liGo'); await settle(page, 400);
     const w = await page.evaluate(() => ({ on: el('login').classList.contains('np-signing'), say: el('lgWaitT').innerText, form: getComputedStyle(el('credBox')).display }));
     check('after Sign in the card says it is signing you in until the team opens', w.on && /^Signing you in/.test(w.say) && !/Google/.test(w.say) && w.form === 'none', JSON.stringify(w));
     await inApp(page); await ctx.unroute(/\/rest\/v1\/rpc\/np_my_org/, slow);

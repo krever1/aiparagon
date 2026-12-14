@@ -25,7 +25,7 @@ const PDF = (t) => Buffer.from(`%PDF-1.4\n1 0 obj<</Type/Catalog/Pages 2 0 R>>en
   const store = makeStore({
     np_demo_clients: [{ id: 'cl-a', uci: '1234567', init: 'A.B.', home: 'Maple House' }, { id: 'cl-b', uci: '7654321', init: 'C.D.', home: 'Cedar House' }],
     np_demo_staff: [{ id: 'st-a', name: 'Sam Rivera', init: 'S.R.', role: 'Direct Support Professional', email: 'sam@example.org' }] });
-  const S = { email: DIR, password: 'qa-pass-1234', role: 'director', program: [
+  const S = { email: DIR, password: 'Qa-pass-1234', role: 'director', program: [
     { key: 'users', value: { map: { [DIR]: { name: 'Jordan Lee', role: 'director', title: 'Executive Director' } } } },
     { key: 'pilot', value: { signatures: { ['u:' + DIR]: { by: 'Jordan Lee', at: 'Oct 1, 2026', role: 'Director' } } } },
     { key: 'hidesample', value: { v: true } }] };

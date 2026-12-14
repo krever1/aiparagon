@@ -216,7 +216,7 @@ function check(label, ok, detail) {
     const DIR = 'jordan@example.org';
     const PDF = (t) => Buffer.from(`%PDF-1.4\n1 0 obj<</Type/Catalog/Pages 2 0 R>>endobj 2 0 obj<</Type/Pages/Kids[3 0 R]/Count 1>>endobj 3 0 obj<</Type/Page/Parent 2 0 R/MediaBox[0 0 612 792]>>endobj\n% ${t}\ntrailer<</Root 1 0 R>>\n%%EOF`);
     const store = makeStore({ np_demo_clients: [{ id: 'cl-a', uci: '1234567', init: 'A.B.', home: 'Maple House' }] });
-    const S = { email: DIR, password: 'qa-pass-1234', role: 'director', program: [
+    const S = { email: DIR, password: 'Qa-pass-1234', role: 'director', program: [
       { key: 'users', value: { map: { [DIR]: { name: 'Jordan Lee', role: 'director', title: 'Executive Director' } } } },
       { key: 'pilot', value: { signatures: { ['u:' + DIR]: { by: 'Jordan Lee', at: 'Oct 1, 2026', role: 'Director' } } } },
       { key: 'hidesample', value: { v: true } }] };

@@ -15,9 +15,9 @@ function check(label, ok, detail) {
   console.log((ok ? 'PASS ' : 'FAIL ') + label + (ok || !detail ? '' : '   [' + String(detail).slice(0, 400) + ']'));
 }
 const today = new Date().toISOString().slice(0, 10);
-const DIR = { email: 'nora@willow.test', pw: 'willow-pass-1', org: 'Willow Care', name: 'Nora Lane', title: 'Executive Director', lic: '347001234' };
-const STF = { email: 'omar@willow.test', pw: 'omar-pass-12', name: 'Omar Diaz', title: 'Direct Support Professional' };
-const DIR2 = { email: 'ida@willow.test', pw: 'ida-pass-123', name: 'Ida Moss', title: 'Program Director' };
+const DIR = { email: 'nora@willow.test', pw: 'Willow-pass-1', org: 'Willow Care', name: 'Nora Lane', title: 'Executive Director', lic: '347001234' };
+const STF = { email: 'omar@willow.test', pw: 'Omar-pass-12', name: 'Omar Diaz', title: 'Direct Support Professional' };
+const DIR2 = { email: 'ida@willow.test', pw: 'Ida-pass-123', name: 'Ida Moss', title: 'Program Director' };
 const UCI = '7350612';
 const STOP = +(process.env.QA_STOP || 99);                        // development: stop after this section
 
@@ -221,22 +221,22 @@ const STOP = +(process.env.QA_STOP || 99);                        // development
     check('the reset link opens Choose a new password', /Choose a new password/.test(await x.evaluate(() => el('loginTitle').textContent)) && await x.isVisible('#rsPw'));
     await x.fill('#rsPw', 'short'); await x.fill('#rsPw2', 'short'); await x.click('#rsGo'); await settle(x, 300);
     check('reset: under 8 characters is refused', /at least 8/.test(await x.evaluate(() => el('rsErr').innerText)));
-    await x.fill('#rsPw', 'willow-new-22'); await x.fill('#rsPw2', 'willow-new-23'); await x.click('#rsGo'); await settle(x, 300);
+    await x.fill('#rsPw', 'Willow-new-22'); await x.fill('#rsPw2', 'Willow-new-23'); await x.click('#rsGo'); await settle(x, 300);
     check('reset: two different passwords are refused', /different/.test(await x.evaluate(() => el('rsErr').innerText)));
     await x.fill('#rsPw', DIR.pw); await x.fill('#rsPw2', DIR.pw); await x.click('#rsGo'); await settle(x, 700);
     check('reset: the password already in use is refused in plain words', /already have/.test(await x.evaluate(() => el('rsErr').innerText)), await x.evaluate(() => el('rsErr').innerText));
-    await x.fill('#rsPw', 'willow-new-22'); await x.fill('#rsPw2', 'willow-new-22'); await x.click('#rsGo'); await settle(x, 800);
+    await x.fill('#rsPw', 'Willow-new-22'); await x.fill('#rsPw2', 'Willow-new-22'); await x.click('#rsGo'); await settle(x, 800);
     const rs = await x.evaluate(() => ({ title: el('loginTitle').textContent, email: el('liEmail').value, url: location.search }));
     check('reset: saved, then Password changed with the email filled in and the token gone from the address', rs.title === 'Password changed' && rs.email === DIR.email && rs.url === '', JSON.stringify(rs));
-    DIR.pw = 'willow-new-22';
-    await x.fill('#liPw', 'willow-pass-1'); await x.click('#liGo'); await settle(x, 900);
+    DIR.pw = 'Willow-new-22';
+    await x.fill('#liPw', 'Willow-pass-1'); await x.click('#liGo'); await settle(x, 900);
     check('reset: the old password no longer works', !(await x.evaluate(() => el('app').classList.contains('on'))));
     await x.fill('#liPw', DIR.pw); await x.click('#liGo'); await inApp(x); await settle(x, 1000);
     check('reset: the new one does, into Willow Care as its director', await x.evaluate(() => state.role === 'director' && agencyName() === 'Willow Care'));
     await X.ctx.close();
     const Y = await open();
     await Y.page.goto(env.BASE + '/portal.html?reset=qa-reset-1', { waitUntil: 'load' }); await booted(Y.page);
-    await Y.page.fill('#rsPw', 'willow-new-33'); await Y.page.fill('#rsPw2', 'willow-new-33'); await Y.page.click('#rsGo'); await settle(Y.page, 600);
+    await Y.page.fill('#rsPw', 'Willow-new-33'); await Y.page.fill('#rsPw2', 'Willow-new-33'); await Y.page.click('#rsGo'); await settle(Y.page, 600);
     check('reset: the same link a second time says it expired or was used, and changes nothing', /expired or was already used/.test(await Y.page.evaluate(() => el('rsErr').innerText)) && B.users.find((u) => u.email === DIR.email).password === DIR.pw);
     await Y.ctx.close();
     // Change password from Settings > Security (how-to 4)
@@ -246,11 +246,11 @@ const STOP = +(process.env.QA_STOP || 99);                        // development
     await settings(page);
     await card(page, 'Security').locator('button:has-text("Change password")').click(); await settle(page, 300);
     check('Settings > Security > Change password opens with the sign-in email shown', (await modal(page)) === 'Change your password' && (await page.inputValue('#modal input[disabled]')) === DIR.email);
-    await page.fill('#crPw', 'willow-pass-77'); await page.fill('#crPw2', 'willow-pass-78'); await page.click('#crGo'); await settle(page, 300);
+    await page.fill('#crPw', 'Willow-pass-77'); await page.fill('#crPw2', 'Willow-pass-78'); await page.click('#crGo'); await settle(page, 300);
     check('Change password: two different passwords are refused', /do not match/.test((await toastOf(page)).text));
-    await page.fill('#crPw', 'willow-pass-77'); await page.fill('#crPw2', 'willow-pass-77'); await page.click('#crGo'); await settle(page, 700);
-    check('Change password: saved, and the new password is the one that signs in', /Password changed/.test((await toastOf(page)).text) && B.users.find((u) => u.email === DIR.email).password === 'willow-pass-77', (await toastOf(page)).text);
-    DIR.pw = 'willow-pass-77';
+    await page.fill('#crPw', 'Willow-pass-77'); await page.fill('#crPw2', 'Willow-pass-77'); await page.click('#crGo'); await settle(page, 700);
+    check('Change password: saved, and the new password is the one that signs in', /Password changed/.test((await toastOf(page)).text) && B.users.find((u) => u.email === DIR.email).password === 'Willow-pass-77', (await toastOf(page)).text);
+    DIR.pw = 'Willow-pass-77';
   }
   if (STOP <= 3) return finish();
 
@@ -482,7 +482,7 @@ const STOP = +(process.env.QA_STOP || 99);                        // development
     await w.waitForFunction(() => /Join/.test(el('loginTitle').textContent), null, { timeout: 15000 }).catch(() => {});
     const j = await w.evaluate(() => ({ title: el('loginTitle').textContent, email: el('liEmail').value, sub: el('loginSub').innerText, go: el('liGo').innerText }));
     check('the invite link opens "Join Willow Care", their email filled in, naming them and their role', j.title === 'Join Willow Care' && j.email === STF.email && /Omar Diaz/.test(j.sub) && /Direct Support Professional/.test(j.sub) && /Join Willow Care/.test(j.go), JSON.stringify(j));
-    await w.fill('#liEmail', 'stranger@other.test'); await w.fill('#liPw', 'stranger-pass-1'); await w.click('#liGo'); await settle(w, 2500);
+    await w.fill('#liEmail', 'stranger@other.test'); await w.fill('#liPw', 'Stranger-pass-1'); await w.click('#liGo'); await settle(w, 2500);
     const wt = await toastOf(w);
     const su = B.users.find((x) => x.email === 'stranger@other.test');
     check('a different email cannot use the invite: told it was sent to their address, not joined, the invite still unused', /sent to omar@willow\.test/.test(wt.text) && (!su || !B.members.some((m) => m.user_id === su.id && m.org_id === org)) && !B.rows('np_demo_invites').find((x) => x.token === link1.split('join=')[1]).used_at, JSON.stringify(wt));
@@ -865,7 +865,7 @@ const STOP = +(process.env.QA_STOP || 99);                        // development
     // the setup's role question: someone starting a team who picks Care provider
     const C = await open();
     const cp = C.page;
-    const CP = { email: 'hal@birch.test', pw: 'birch-pass-12', org: 'Birch Care', name: 'Hal Birch', title: 'House supervisor' };
+    const CP = { email: 'hal@birch.test', pw: 'Birch-pass-12', org: 'Birch Care', name: 'Hal Birch', title: 'House supervisor' };
     await startSignUp(cp, CP);
     await cp.locator('#onbRoot .ob-q.on .opt:has-text("Care provider")').click();
     await cp.locator('#onbRoot #next').click(); await settle(cp, 400);
@@ -895,7 +895,7 @@ const STOP = +(process.env.QA_STOP || 99);                        // development
     // a second team on the same computer as Willow Care
     const page = D.page;
     await signOutUI(page);
-    await startSignUp(page, { email: 'kai@cove.test', pw: 'cove-pass-12', org: 'Cove Care', name: 'Kai Moss', title: 'Program Director' });
+    await startSignUp(page, { email: 'kai@cove.test', pw: 'Cove-pass-12', org: 'Cove Care', name: 'Kai Moss', title: 'Program Director' });
     await quickSetup(page);
     await signPilot(page, { org: 'Cove Care', name: 'Kai Moss', title: 'Program Director' });
     const k = await page.evaluate(() => ({ team: agencyName(), users: Object.keys(USERS), labels: JSON.stringify(LABELS), folder: FOLDER_NAMES.Agency, cert: CERT_REMIND.days, alerts: AGENCY_EMAIL, nm: NAME_MODE, idle: IDLE_MIN, homes: HOMES.slice(), cats: Object.keys(APPT_CATS), tcats: TASK_CATS.slice(), dig: NOTIF_DIGEST.freq, attn: ATTN_COLORS.incident || '', text: document.body.innerText }));
@@ -912,7 +912,7 @@ const STOP = +(process.env.QA_STOP || 99);                        // development
   {
     // Run setup again (Settings > Notifications), on the Cove team
     const page = D.page;
-    await page.fill('#liPw', 'cove-pass-12'); await page.click('#liGo'); await inApp(page); await settle(page, 1200);
+    await page.fill('#liPw', 'Cove-pass-12'); await page.click('#liGo'); await inApp(page); await settle(page, 1200);
     const org2 = B.myOrg('kai@cove.test');
     await settings(page);
     await card(page, 'Notifications').locator('button:has-text("Run setup again")').click(); await settle(page, 600);

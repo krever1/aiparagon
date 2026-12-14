@@ -27,7 +27,7 @@ const A3 = { id: 'a3333333333333333', email: 'dana@school.test', tok: 'tokC' };
   const env = await H.start(process.argv[2]);
   const errors = [];
   const dir = 'dana@maple.test';
-  const S = { email: dir, password: 'qa-pass-1234', role: 'director',
+  const S = { email: dir, password: 'Qa-pass-1234', role: 'director',
     program: [{ key: 'users', value: { map: { [dir]: { name: 'Dana Director', role: 'director', title: 'Executive Director' } } } },
       { key: 'hidesample', value: { v: true } },
       { key: 'usersettings', value: { map: { [dir]: { calsOff: ['google'] } } } },     // hidden before accounts had ids

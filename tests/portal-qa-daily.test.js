@@ -21,8 +21,8 @@ function check(label, ok, detail) {
 }
 const day = (n) => { const d = new Date(); d.setDate(d.getDate() + n); return d.toISOString().slice(0, 10); };
 const today = day(0);
-const DIR = { email: 'dee@birch.test', pw: 'birch-pass-1', org: 'Birch Care', name: 'Dee Morgan', title: 'Executive Director' };
-const STF = { email: 'tom@birch.test', pw: 'tom-pass-123', name: 'Tom Hale' };
+const DIR = { email: 'dee@birch.test', pw: 'Birch-pass-1', org: 'Birch Care', name: 'Dee Morgan', title: 'Executive Director' };
+const STF = { email: 'tom@birch.test', pw: 'Tom-pass-123', name: 'Tom Hale' };
 const UCI1 = '7351001', UCI2 = '7351002';
 
 // ---- the real tables (information_schema, Nov 5): name:type, ! not null, = has a default ----

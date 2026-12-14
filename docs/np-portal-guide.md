@@ -48,7 +48,7 @@ On a phone the sidebar is behind the menu button (☰) at the top left.
 
 ### How people get in
 
-**A new team signs up.** On the sign-in page, "Get your team started" (top right) opens **Set up a new team**. The director enters Team name, Your name, Your role, Work email and a password (at least 8 characters) and clicks **Create team account**. If asked to confirm their email first, they confirm it and sign in to finish. Then come the setup questions and the pilot agreement. A new team starts in Development, with no sample records. Instead of a password the director can fill in the three boxes and click **Continue with Google**, which signs them in with that Google account.
+**A new team signs up.** On the sign-in page, "Get your team started" (top right) opens **Set up a new team**. The director enters Team name, Your name, Your role, Work email and a password and clicks **Create team account**. A password needs at least 8 characters, an uppercase letter, a lowercase letter, a number and a special character (like ! ? # @ or $); a checklist under the box ticks each one as it is typed, and the same rules apply when joining from an invite, resetting a password and changing it. If asked to confirm their email first, they confirm it and sign in to finish. Then come the setup questions and the pilot agreement. A new team starts in Development, with no sample records. AI Paragon checks every new team before it can use the portal: after the pilot agreement the director sees "Your team is waiting for approval" in place of the dashboard, with Check again and Sign out, and AI Paragon gets an email about the team. Once it is approved, the page opens the dashboard by itself and the director gets an email. A team AI Paragon turns down sees "This team wasn’t approved". Staff invited to a team that is already approved go straight in. Instead of a password the director can fill in the three boxes and click **Continue with Google**, which signs them in with that Google account.
 
 **Staff and other directors join from an invite.** The emailed link opens a page titled "Join <team name>" with their email filled in. They choose a password (or type their existing one) and click **Join <team name>**. They land with the role the invite gave them. A link works once, only for the email it was sent to, and expires after 14 days. They can also click **Continue with Google**, but only with the Google account for the address the invite was sent to; another account is turned away with the right address named.
 
@@ -453,10 +453,13 @@ The gear on Home opens it (staff and families have it too; attention icons are f
 2. Team name, Your name, Your role, Work email, password > Create team account.
 3. Answer the setup questions > Open my workspace. The first is "What's your role?" (Program leadership, Care provider, Family member or guardian, Just looking around). Program leadership then gives the organization name and kind of program, how many people it supports, what to organize first, and how it tracks things today.
 4. Pilot Dashboard Agreement: legal entity name, license number(s), your name and title, tick > Continue.
+5. Wait for AI Paragon's approval ("Your team is waiting for approval"). Check again asks now; the page also opens by itself once it is approved.
+
+**Approve or decline a new team (AI Paragon).** The email "New team waiting for approval" has Review and approve and Decline. Either opens a card on the portal's sign-in page with the team's details: Approve team approves it (the director is emailed), Decline asks once more (Yes, decline). Opening the link changes nothing by itself. A link for a team already decided says so.
 
 **2. Join from an invite.** Open the emailed link > choose a password (or enter your existing one) > "Join <team name>" > accept the pilot agreement. Or Continue with Google, with the Google account of the invited address. "Already used" means sign in instead; "not valid" means ask the director for a new link.
 
-**3. Reset a forgotten password.** Sign-in page > Forgot password? > email > Send reset link. The link works once, for an hour.
+**3. Reset a forgotten password.** Sign-in page > Forgot password? > email > Send reset link. The link works once, for an hour. The new password follows the rules above (the checklist shows them).
 
 **4. Change your password.** Your name (sidebar) > Settings > Security > Change password.
 

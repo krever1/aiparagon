@@ -5,6 +5,9 @@
 // security does, the settings rows (np_demo_program) per team, the storage bucket, and the np-relay, np-password
 // and np-gcal functions. Nothing real is touched. Pass backend.rest to the harness as opts.rest and call
 // backend.route(ctx) after newPage.
+// opts.approval (v12.70): new teams wait for AI Paragon's approval, as migration np_team_approval has it. A team made
+// by a sign-up (newOrgFor) waits; a team a test makes with addUser is approved. Without it there is no approval check
+// (np_team_status is missing, as in the database before the migration), so every other suite runs as before.
 const crypto = require('crypto');
 
 function parseFilters(qs) {
@@ -51,6 +54,10 @@ function makeBackend(opts) {
   const codes = {};                                 // Google sign-in code -> {email, challenge}
   const authorized = [];                            // every /authorize asked for, as URLs
   const log = [];
+  const APPROVAL = !!opts.approval;
+  const approvals = {};                             // org -> {state: pending | approved | declined, key, notified}
+  const teamMails = [];                             // np-team's emails: {kind: review | approved, to, org, key}
+  const relayBlocked = [];                          // np-relay calls refused for a team waiting for approval
   let n = 5000, clock = 0;
   const now = () => new Date(Date.now() + (clock++)).toISOString();
   const rows = (t) => (T[t] = T[t] || []);
@@ -67,7 +74,16 @@ function makeBackend(opts) {
     const id = tokens[a.replace(/^Bearer\s+/i, '')];
     return users.find((u) => u.id === id) || null;
   };
-  const myOrgs = (u) => (u ? members.filter((m) => m.user_id === u.id).map((m) => m.org_id) : []);
+  const allOrgs = (u) => (u ? members.filter((m) => m.user_id === u.id).map((m) => m.org_id) : []);   // np_org_members
+  const okOrg = (o) => !APPROVAL || !!(approvals[o] && approvals[o].state === 'approved');
+  const myOrgs = (u) => allOrgs(u).filter(okOrg);                    // np_my_orgs: approved teams only (v12.70)
+  const SETUP = { np_demo_program: 1, np_demo_accounts: 1, np_demo_agreements: 1, np_demo_audit_log: 1 };
+  const pendingOrg = (u) => {                                        // np_my_pending_org: a team still waiting
+    if (!APPROVAL || !u) return null;
+    const m = members.filter((x) => x.user_id === u.id && !(approvals[x.org_id] && approvals[x.org_id].state !== 'pending'))
+      .sort((a, b) => (a.created_at < b.created_at ? 1 : -1))[0];
+    return m ? m.org_id : null;
+  };
   const myOrg = (u) => { const m = u && members.filter((x) => x.user_id === u.id).sort((a, b) => (a.created_at < b.created_at ? 1 : -1))[0]; return m ? m.org_id : null; };
   const roleIn = (u, org) => { const m = u && members.find((x) => x.user_id === u.id && x.org_id === org); return m ? m.role : null; };
   // the per-role rules (migration np_role_rules, Nov 6), written the way the SQL functions are: restrictive policies on
@@ -128,22 +144,35 @@ function makeBackend(opts) {
   function addUser(email, password, org, role) {
     const u = { id: 'u-' + crypto.randomBytes(6).toString('hex'), email: email.toLowerCase(), password, meta: {} };
     users.push(u);
-    if (org) { orgs[org] = orgs[org] || { id: org, name: null }; members.push({ user_id: u.id, org_id: org, role: role || 'director', created_at: now() }); }
+    if (org) { orgs[org] = orgs[org] || { id: org, name: null }; members.push({ user_id: u.id, org_id: org, role: role || 'director', created_at: now() });
+      if (!approvals[org]) approvals[org] = { state: 'approved', key: crypto.randomBytes(32).toString('hex'), notified: false }; }
     return u;
   }
   function newOrgFor(u) {
     const id = 'org_' + crypto.randomBytes(8).toString('hex');
-    orgs[id] = { id, name: null, created_by: u.id };
+    orgs[id] = { id, name: null, created_by: u.id, created_at: new Date().toISOString() };
     members.push({ user_id: u.id, org_id: id, role: 'director', created_at: now() });
+    approvals[id] = { state: 'pending', key: crypto.randomBytes(32).toString('hex'), notified: false };   // np_org_approval_row
     return id;
   }
+  // np_private.team_info: what AI Paragon's email and the review card show
+  function teamInfo(org) {
+    const o = orgs[org] || { id: org }, a = approvals[org] || {};
+    const pv = (k) => (program.find((r) => r.org_id === org && r.key === k) || {}).value || {};
+    const g = rows('np_demo_agreements').filter((x) => x.org_id === org).sort((x, y) => (String(x.signed_at) < String(y.signed_at) ? 1 : -1))[0] || {};
+    const lu = users.find((x) => x.id === o.created_by);
+    return { org, team: String(pv('org').name || o.name || ''), login: lu ? lu.email : null, email: pv('email').v ? String(pv('email').v).toLowerCase() : null,
+      legal: g.agency || null, license: g.license || null, signer: g.signed_by || null, title: g.title || null, signed_at: g.signed_at || null,
+      created_at: o.created_at || null, people: members.filter((m) => m.org_id === org).length, state: a.state || 'pending', decided_at: a.decided_at || null };
+  }
+  const teamState = (u) => { const o = myOrg(u); return o ? { org: o, approved: okOrg(o), declined: !!(approvals[o] && approvals[o].state === 'declined') } : null; };
 
   const rpc = {
     np_my_org: (u) => json(200, myOrg(u)),
     np_my_orgs: (u) => json(200, myOrgs(u)),
     np_my_role: (u) => json(200, roleIn(u, myOrg(u))),
     np_create_my_org: (u) => (!u ? json(401, { message: 'not signed in' }) : json(200, members.some((m) => m.user_id === u.id) ? null : newOrgFor(u))),
-    np_my_org_is_spare: (u) => json(200, myOrgs(u).every((o) => !members.some((m) => m.org_id === o && m.user_id !== u.id) && !orgHasRecords(o))),
+    np_my_org_is_spare: (u) => json(200, allOrgs(u).every((o) => !members.some((m) => m.org_id === o && m.user_id !== u.id) && !orgHasRecords(o))),
     np_invite_peek: (u, b) => {
       const i = rows('np_demo_invites').find((x) => x.token === b.p_token);
       return json(200, i ? [{ email: i.email, org_name: (orgs[i.org_id] && orgs[i.org_id].name) || i.org || '', role_title: i.role_title || '', staff_id: i.sid || '', staff_name: i.name || '', used: !!i.used_at }] : []);
@@ -153,7 +182,7 @@ function makeBackend(opts) {
       if (!u) return json(401, { message: 'not signed in' });
       const i = rows('np_demo_invites').find((x) => x.token === b.p_token && !x.used_at);
       if (!i || !i.org_id || String(i.email || '').toLowerCase() !== u.email) return json(200, null);
-      for (const o of myOrgs(u)) if (o !== i.org_id && (members.some((m) => m.org_id === o && m.user_id !== u.id) || orgHasRecords(o))) return json(200, null);
+      for (const o of allOrgs(u)) if (o !== i.org_id && (members.some((m) => m.org_id === o && m.user_id !== u.id) || orgHasRecords(o))) return json(200, null);
       const role = i.access === 'director' ? 'director' : 'staff';
       const had = members.find((m) => m.user_id === u.id && m.org_id === i.org_id);
       if (had) { had.created_at = now(); if (role === 'director') had.role = role; } else members.push({ user_id: u.id, org_id: i.org_id, role, created_at: now() });
@@ -174,6 +203,7 @@ function makeBackend(opts) {
       return json(200, { removed: true });
     },
   };
+  if (APPROVAL) rpc.np_team_status = (u) => (u ? json(200, teamState(u)) : json(401, { message: 'permission denied for function np_team_status' }));
 
   // NP_CALL_LOG=<file>: every table call, by the caller's role, one JSON line each (for working out the role rules)
   const CALL_LOG = process.env.NP_CALL_LOG || '';
@@ -241,9 +271,37 @@ function makeBackend(opts) {
     // ---- functions
     if (p.startsWith('/functions/v1/np-relay')) {
       if (!u) return json(401, { error: 'sign in' });
+      if (APPROVAL) { const st = teamState(u); if (st && !st.approved) { relayBlocked.push({ email: u.email, org: st.org, action: b.action }); return json(403, { error: 'Your team is waiting for approval.' }); } }
       relay.push({ email: u.email, org: myOrg(u), action: b.action, payload: b.payload });
       if (b.action === 'ask') { const out = opts.ask ? await opts.ask(b.payload, u) : { reply: 'Okay.' }; return json(out && out.status || 200, out && out.body || out); }
       return json(200, { ok: true });
+    }
+    if (p.startsWith('/functions/v1/np-team')) {                      // v12.70: AI Paragon's check of a new team
+      if (b.action === 'notify') {
+        if (!u) return json(401, { error: 'Sign in first.' });
+        const st = APPROVAL ? teamState(u) : null;
+        if (!st) return json(403, { error: 'This account is not part of a team.' });
+        if (st.approved || st.declined) return json(200, { ok: true, sent: false, state: st.approved ? 'approved' : 'declined' });
+        const a = approvals[st.org];
+        if (a.notified || !rows('np_demo_agreements').some((x) => x.org_id === st.org)) return json(200, { ok: true, sent: false, state: 'pending' });
+        a.notified = true;
+        teamMails.push({ kind: 'review', to: 'support@aiparagonconsulting.com', org: st.org, key: a.key, info: teamInfo(st.org) });
+        return json(200, { ok: true, sent: true, state: 'pending' });
+      }
+      if (b.action === 'peek' || b.action === 'decide') {
+        const org = String(b.org || ''), key = String(b.key || ''), a = approvals[org];
+        if (!/^org_[a-z0-9_]{4,80}$/.test(org) || !/^[a-f0-9]{64}$/.test(key)) return json(400, { error: "This link isn't valid." });
+        if (!a || a.key !== key) return json(404, { error: "This link isn't valid any more." });
+        if (b.action === 'peek') return json(200, Object.assign({ ok: true }, teamInfo(org)));
+        if (b.decision !== 'approve' && b.decision !== 'decline') return json(400, { error: 'Approve or decline.' });
+        let changed = false, mailed = false;
+        if (a.state === 'pending') { a.state = b.decision === 'approve' ? 'approved' : 'declined'; a.decided_at = new Date().toISOString(); changed = true; }
+        const t = teamInfo(org);
+        if (changed && a.state === 'approved' && t.login) { teamMails.push({ kind: 'approved', to: t.login, org }); mailed = !opts.approvalMailDown; }
+        log.push({ t: 'team', op: b.decision, org, changed });
+        return json(200, Object.assign({ ok: true }, t, { changed, mailed }));
+      }
+      return json(400, { error: 'Unknown action.' });
     }
     if (p.startsWith('/functions/v1/np-password')) { mails.push(b); return json(200, { ok: true }); }
     if (p.startsWith('/functions/v1/np-gcal')) return json(200, { ready: true, connected: false });
@@ -256,7 +314,7 @@ function makeBackend(opts) {
     // ---- tables (row security: signed in, and only the caller's teams' rows)
     m = p.match(/^\/rest\/v1\/([a-z_]+)(?:\?(.*))?$/);
     if (!m) return undefined;
-    const t = m[1], qs = m[2] || '', fl = parseFilters(qs), mine = myOrgs(u);
+    const t = m[1], qs = m[2] || '', fl = parseFilters(qs), pend = SETUP[t] ? pendingOrg(u) : null, mine = myOrgs(u).concat(pend ? [pend] : []);
     if (method === 'POST') callLog(u, method, t, qs, b);
     else if (method === 'PATCH' || method === 'DELETE') callLog(u, method, t, qs, null, rows(t).filter((x) => (x.org_id == null || mine.includes(x.org_id)) && fl.every((f) => test(x, f))));
     else if (method === 'GET') callLog(u, method, t, qs, null, []);
@@ -363,6 +421,8 @@ function makeBackend(opts) {
       return r.fulfill({ status: 404, headers: cors, body: 'not found' });
     });
   };
-  return { users, orgs, members, T, rows, program, presence, files, relay, mails, log, rest, route, addUser, google, authorized, myOrg: (email) => myOrg(users.find((x) => x.email === email)), prog: (org, key) => (program.find((r) => r.org_id === org && r.key === key) || {}).value };
+  const setTeam = (org, state) => { const a = approvals[org]; if (!a) return false; a.state = state; a.decided_at = state === 'pending' ? null : new Date().toISOString(); return true; };
+  return { users, orgs, members, T, rows, program, presence, files, relay, mails, log, rest, route, addUser, google, authorized, myOrg: (email) => myOrg(users.find((x) => x.email === email)), prog: (org, key) => (program.find((r) => r.org_id === org && r.key === key) || {}).value,
+    approvals, teamMails, relayBlocked, approve: (org) => setTeam(org, 'approved'), decline: (org) => setTeam(org, 'declined'), teamKey: (org) => (approvals[org] || {}).key };
 }
 module.exports = { makeBackend };

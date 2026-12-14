@@ -528,8 +528,8 @@ const KNOWN = [
 // the made-up team: long names everywhere, so whatever does not fit shows
 const LONG = {
   org: 'Westbrook Community Residential Supports Cooperative',
-  dir: { email: 'ines@westbrook.test', pw: 'westbrook-pass-1', name: 'Inés Castellanos-Whitfield', title: 'Executive Director of Residential Programs' },
-  stf: { email: 'max@westbrook.test', pw: 'westbrook-pass-2', name: 'Maximiliana Featherstonehaugh-Abernathy', title: 'Direct Support Professional' },   // 40 characters
+  dir: { email: 'ines@westbrook.test', pw: 'Westbrook-pass-1', name: 'Inés Castellanos-Whitfield', title: 'Executive Director of Residential Programs' },
+  stf: { email: 'max@westbrook.test', pw: 'Westbrook-pass-2', name: 'Maximiliana Featherstonehaugh-Abernathy', title: 'Direct Support Professional' },   // 40 characters
   homes: ['Sycamore Ridge Residential Care Home (North Wing)', 'Lakeview Supported Living Apartments, Unit 12B'],
   programs: ['Intensive Supported Living Services with Behavioral Support', 'Adult Day Program'],
   doc: 'Individual Program Plan quarterly review, signed by guardian and case manager',          // 76 characters
@@ -789,7 +789,7 @@ async function seedTeam(B, org, stfLoginEmail) {
       const { ctx, page } = await H.newPage(env, { rest: B.rest, bucket: errors });
       await B.route(ctx); page.on('dialog', (d) => d.dismiss().catch(() => {}));
       try {
-        await signUp(page, { org: 'Northfield Integrated Behavioral and Residential Services', name: 'Gwendolyn Abernathy-Okafor', title: 'Chief Executive Officer and Program Administrator', email: `new.${k}@northfield.test`, pw: 'northfield-pass-1' }, k, true);
+        await signUp(page, { org: 'Northfield Integrated Behavioral and Residential Services', name: 'Gwendolyn Abernathy-Okafor', title: 'Chief Executive Officer and Program Administrator', email: `new.${k}@northfield.test`, pw: 'Northfield-pass-1' }, k, true);
         await page.evaluate(() => { localStorage.clear(); sessionStorage.clear(); });
         await page.goto(env.BASE + '/portal.html?join=qa-long-invite', { waitUntil: 'load' }); await booted(page);
         await page.waitForFunction(() => /Join/.test((el('loginTitle') || {}).textContent || ''), null, { timeout: 15000 }).catch(() => {});

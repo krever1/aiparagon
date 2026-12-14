@@ -24,7 +24,7 @@ const leaks = (s, home) => SECRET.concat(home ? [/Elm Street House/] : []).filte
   const errors = [];
   const dir = 'dana@maple.test', stf = 'sam@maple.test';
   const S = {
-    email: dir, password: 'qa-pass-1234', role: 'director',
+    email: dir, password: 'Qa-pass-1234', role: 'director',
     program: [{ key: 'users', value: { map: { [dir]: { name: 'Dana Director', role: 'director', title: 'Executive Director' }, [stf]: { name: 'Sam Staff', role: 'staff', title: 'Direct Support Professional', sid: 'sx1' } } } }],
   };
   const sent = [];

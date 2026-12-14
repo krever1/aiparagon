@@ -226,7 +226,7 @@ const NOON = new Date(2026, 9, 22, 10, 0, 0);                         // Thu Oct
   // ---------------- 5. signed in: a whole-team event is saved with no client ----------------
   {
     const posts = [];
-    const S = { email: 'dana@maple.test', password: 'qa-pass-1234', role: 'director', program: [
+    const S = { email: 'dana@maple.test', password: 'Qa-pass-1234', role: 'director', program: [
       { key: 'users', value: { map: { 'dana@maple.test': { name: 'Dana Director', role: 'director', title: 'Executive Director' } } } },
       { key: 'pilot', value: { signatures: { 'u:dana@maple.test': { by: 'Dana Director', at: 'Oct 1, 2026', role: 'Director' } } } }] };
     const rest = async ({ method, path, body }) => { if (path.startsWith('/rest/v1/np_demo_appointments') && method === 'POST') { posts.push(JSON.parse(body || '{}')); return { status: 201 }; } return undefined; };

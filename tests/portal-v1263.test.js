@@ -24,7 +24,7 @@ const program = () => [
 (async () => {
   const env = await H.start(process.argv[2]);
   const errors = [];
-  const S = { email: DIR, password: 'qa-pass-1234', role: 'director', program: program() };
+  const S = { email: DIR, password: 'Qa-pass-1234', role: 'director', program: program() };
   const booted = (page) => page.waitForFunction(() => !document.documentElement.classList.contains('np-boot') && typeof el === 'function'
     && (el('app').classList.contains('on') || getComputedStyle(el('login')).display !== 'none'), null, { timeout: 15000 });
   const state = (page) => page.evaluate(() => {

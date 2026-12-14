@@ -184,7 +184,7 @@ export default class Vapi {
   // ======================= 4. signed in to a real team =======================
   {
     const dir = 'dana@deltadayprogram.test';
-    const S = { email: dir, password: 'qa-pass-1234', role: 'director',
+    const S = { email: dir, password: 'Qa-pass-1234', role: 'director',
       program: [{ key: 'users', value: { map: { [dir]: { name: 'Dana Lee', role: 'director', title: 'Executive Director' } } } },
         { key: 'org', value: { name: 'Delta Day Program' } },
         { key: 'pilot', value: { signatures: { ['u:' + dir]: { by: 'Dana Lee', at: 'Oct 1, 2026', role: 'Director' } } } }] };
@@ -349,7 +349,7 @@ export default class Vapi {
     }, [sc.b64, sc.ev]);
     const vgLine = (page) => page.evaluate(() => { const d = [...document.querySelectorAll('#askLog .v1252-vg')].pop(); return d ? d.textContent : ''; });
     const dir = 'dana@deltadayprogram.test';
-    const S = { email: dir, password: 'qa-pass-1234', role: 'director',
+    const S = { email: dir, password: 'Qa-pass-1234', role: 'director',
       program: [{ key: 'users', value: { map: { [dir]: { name: 'Dana Lee', role: 'director', title: 'Executive Director' } } } },
         { key: 'org', value: { name: 'Delta Day Program' } },
         { key: 'pilot', value: { signatures: { ['u:' + dir]: { by: 'Dana Lee', at: 'Oct 1, 2026', role: 'Director' } } } }] };

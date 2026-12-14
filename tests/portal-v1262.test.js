@@ -337,7 +337,7 @@ function check(label, ok, detail) {
       { key: 'pilot', value: { signatures: { ['u:' + DIR]: { by: 'Jordan Lee', at: 'Oct 1, 2026', role: 'Director' } } } },
       { key: 'hidesample', value: { v: true } },
       { key: 'weekly', value: { map: { 'c-qa': [{ t: 'Check the smoke alarm', d: 0 }, { t: 'Groceries', d: 0 }] } } }];
-    const S = { email: DIR, password: 'qa-pass-1234', role: 'director', program: PROG };
+    const S = { email: DIR, password: 'Qa-pass-1234', role: 'director', program: PROG };
     const { ctx, page } = await H.newPage(env, { session: S, rest: store.rest, viewport: { width: 1440, height: 2200 }, bucket: errors });
     await store.route(ctx); page.on('dialog', (d) => d.accept());
     const ready = async () => { await page.waitForFunction(() => typeof realSession === 'function' && realSession() && el('app').classList.contains('on') && HYDRATED, null, { timeout: 20000 }); await page.waitForTimeout(900); };

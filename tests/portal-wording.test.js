@@ -117,7 +117,7 @@ async function sweep(page) {
   // ---------------- 3. a signed-in director: the agreement, the alerts address, team access ----------------
   {
     const dir = 'dana@maple.test';
-    const S = { email: dir, password: 'qa-pass-1234', role: 'director', program: [
+    const S = { email: dir, password: 'Qa-pass-1234', role: 'director', program: [
       { key: 'users', value: { map: { [dir]: { name: 'Dana Director', role: 'director', title: 'Executive Director' } } } },
       { key: 'email', value: { v: 'alerts@maple.test' } },
       { key: 'hidesample', value: { v: true } }] };

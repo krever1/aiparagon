@@ -18,8 +18,8 @@ function check(label, ok, detail) {
   console.log((ok ? 'PASS ' : 'FAIL ') + label + (ok || !detail ? '' : '   [' + detail + ']'));
 }
 const today = new Date().toISOString().slice(0, 10);
-const DIR = { email: 'rosa@birch.test', pw: 'birch-pass-1', org: 'Birch Care', name: 'Rosa Lind', title: 'Executive Director' };
-const STF = { email: 'kai@birch.test', pw: 'kai-pass-123', name: 'Kai Moreno' };
+const DIR = { email: 'rosa@birch.test', pw: 'Birch-pass-1', org: 'Birch Care', name: 'Rosa Lind', title: 'Executive Director' };
+const STF = { email: 'kai@birch.test', pw: 'Kai-pass-123', name: 'Kai Moreno' };
 
 (async () => {
   const env = await H.start(process.argv[2]);

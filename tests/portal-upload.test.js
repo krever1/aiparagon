@@ -114,7 +114,7 @@ const FORM = path.join(H.FORMS, 'alta-medication-reason-for-use.pdf');
   // ---------------- 3. signed in: the file is stored and recorded ----------------
   {
     const DIR = 'jordan@example.org', calls = [];
-    const S = { email: DIR, password: 'qa-pass-1234', role: 'director', program: [
+    const S = { email: DIR, password: 'Qa-pass-1234', role: 'director', program: [
       { key: 'users', value: { map: { [DIR]: { name: 'Jordan Lee', role: 'director', title: 'Executive Director' } } } },
       { key: 'pilot', value: { signatures: { ['u:' + DIR]: { by: 'Jordan Lee', at: 'Oct 1, 2026', role: 'Director' } } } }] };
     const bodies = [];

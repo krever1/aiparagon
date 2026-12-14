@@ -19,7 +19,7 @@ function check(label, ok, detail) {
   const env = await H.start(process.argv[2]);
   const errors = [];
   const dir = 'dana@maple.test';
-  const S = { email: dir, password: 'qa-pass-1234', role: 'director',
+  const S = { email: dir, password: 'Qa-pass-1234', role: 'director',
     program: [{ key: 'users', value: { map: { [dir]: { name: 'Dana Director', role: 'director', title: 'Executive Director' } } } }] };
 
   // np-gcal as the suite says: mode 'kept' (a connection on file), 'none', 'notset' (no client secret yet);
