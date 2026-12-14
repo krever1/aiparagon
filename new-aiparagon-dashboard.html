@@ -25525,7 +25525,7 @@ async function apRenderCalls(){
     purpose:{tag:'Fathom',
       bold:conn?'Read live from Fathom':(err&&err.code!=='not_connected'?'Fathom could not be reached':'Connect Fathom once for the whole team'),
       small:conn?'Nothing is copied into the dashboard. Pick a call to watch it here, skim the summary, search the transcript, or send it to Create content.':'Paste a Fathom API key and every call it can see shows up here for the team.',
-      alt:conn?'<button class="rd-btn sm" onclick="apFathomModal()">Key ending '+esc(st.hint||'····')+'</button>':''},
+      alt:(conn?'<button class="rd-btn sm" onclick="apFathomModal()">Key ending '+esc(st.hint||'····')+'</button>':'')+'<button class="rd-btn sm" onclick="v171AddTx()">Add a transcript from another tool</button>'},   /* v171 */
     strip:function(){
       if(!conn)return [];
       const it=I(),now=new Date();
@@ -53872,7 +53872,8 @@ async function v137Gather(l,s,withText){
   if(set.calls){
     try{await v137CallsLoad();}catch(e){g.ftErr=(e&&e.message)||String(e);}
     g.calls=v137CallsOf(l).filter(function(x){return x.stage!=='none';});
-    if(withText)for(const x of g.calls.slice(0,4)){
+    const pk=v171Picked(l,s,g.calls,withText);g.calls=pk.calls;   /* v171: the calls ticked in the question */
+    if(withText)for(const x of g.calls.slice(0,pk.n)){
       try{x.text=apFtText(await apFtTranscript(x.id)).trim();}catch(e){x.text='';}
     }
   }
@@ -54303,6 +54304,7 @@ async function v137LeadCalls(h,email){
       '<span class="t"><b>'+esc(x.title||'A call')+'</b><small>'+esc([v137D(x.start),mins?mins+' min':''].filter(Boolean).join(' · '))+'</small></span>'+
       '<span class="v137-chip'+(st?'':' new')+'">'+esc(st?'Filed under '+st.name:x.stage==='none'?'Set aside':'Not filed yet')+'</span>'+
       (x.stage?'':'<button type="button" class="rd-btn sm" onclick="v137AskCall('+id+')">File it</button>')+
+      (x.stage&&x.stage!=='none'?'<button type="button" class="rd-btn sm" onclick="v171MailCall('+id+')">Follow-up email</button>':'')+   /* v171 */
       '<button type="button" class="rd-btn sm" onclick="apCxOpenCall('+id+')">Open on Calls</button></div>';
   };
   h.innerHTML='<section class="block v137-lcs"><h2>Calls <span class="count">'+calls.length+'</span></h2>'+
@@ -54504,6 +54506,7 @@ v137ReadsHtml=function(s,g){
     const calls=g.calls||[];
     if(g.ftErr&&!calls.length)u.push({off:true,label:'Call transcripts: Fathom could not be read ('+g.ftErr+').'});
     else if(!calls.length)u.push({off:true,label:'No recorded calls with this lead yet.'});
+    else if(v171PickOn(g))u.push({raw:v171PickHtml(s,g)});   /* v171: every call, each ticked or not */
     else calls.slice(0,4).forEach(function(x){u.push({call:true,label:'The call on '+v137D(x.start)+': '+(x.title||'untitled')+(x.text===''?' (its transcript could not be read)':' (transcript)')});});
   }
   if(s!=='research'&&set.emails)v138MailItems(g).forEach(function(x){u.push(x);});
@@ -62565,6 +62568,800 @@ function v170ErrText(raw){
 })();
 /*@@v170end*/
 </script>
+<style id="v171css">
+/* v171: the calls a stage run reads, picked in its question */
+.v171-cs{display:grid;gap:4px;margin:2px 0 4px;padding:8px 10px;border:1px solid #E4E7EC;border-radius:10px;background:#fff}
+.v171-cs .h{font-size:12.5px;font-weight:700;color:#1D2433}
+.v171-cs .h small{display:block;font-weight:500;color:#667085;margin-top:1px}
+.v171-cs label{display:flex;align-items:flex-start;gap:8px;font-size:13px;line-height:1.35;color:#344054;cursor:pointer;padding:3px 0}
+.v171-cs label input{margin-top:2px;flex:none;width:16px;height:16px}
+.v171-cs label span{min-width:0;overflow-wrap:anywhere}
+.v171-cs label small{color:#667085}
+/* the follow-up email window */
+.v171-m{display:grid;gap:12px}
+.v171-m .v171-f{display:grid;gap:5px;font-size:13px;font-weight:600;color:#344054}
+.v171-m .v171-f small{font-weight:500;color:#667085}
+.v171-m textarea.nw-input{min-height:240px;font-family:inherit;line-height:1.5;resize:vertical}
+.v171-m .v171-note{margin:0;font-size:13px;color:#475467}
+.v171-m .v171-ai{display:flex;flex-wrap:wrap;gap:8px;align-items:center;font-size:12.5px;color:#475467}
+.v171-ph{display:flex;flex-wrap:wrap;gap:6px}
+.v171-ph button{font:inherit;font-size:12px;padding:3px 8px;border-radius:999px;border:1px solid #D0D5DD;background:#F9FAFB;color:#344054;cursor:pointer}
+.v171-ph button:hover{background:#EEF2F6}
+.v171-m .nw-m-foot{flex-wrap:wrap;gap:8px}
+.v171-ck1{display:flex;align-items:center;gap:8px;font-size:13px;color:#344054}
+/* a stage card's follow-up email and checklist lines on Templates */
+.v171-sfb{display:flex;flex-wrap:wrap;align-items:center;gap:8px;min-width:0}
+.v171-sfb p{margin:0;flex:1 1 180px;min-width:0;font-size:12.5px;color:#475467;overflow-wrap:anywhere}
+.v171-sfb p b{color:#1D2433}
+/* the team's onboarding checklist editor */
+.v171-ot{display:grid;gap:10px}
+.v171-or{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;padding:10px;border:1px solid #E4E7EC;border-radius:10px;background:#fff}
+.v171-or .g{display:grid;gap:6px;min-width:0}
+.v171-or .row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;font-size:12.5px;color:#475467}
+.v171-or .row label{display:inline-flex;align-items:center;gap:5px}
+.v171-or .row input[type=number]{width:64px}
+.v171-or .x{display:flex;flex-direction:column;gap:4px}
+/* a client's onboarding checklist */
+.v171-ob{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:16px;align-items:start}
+@media(max-width:1100px){.v171-ob{grid-template-columns:minmax(0,1fr)}}
+.v171-obm,.v171-obs{border:1px solid #E4E7EC;border-radius:12px;background:#fff;min-width:0}
+.v171-obh{padding:16px 18px;border-bottom:1px solid #EEF0F3;display:grid;gap:8px}
+.v171-obh .top{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between}
+.v171-obh .top b{font-size:15px;color:#1D2433}
+.v171-bar{height:6px;border-radius:99px;background:#EEF0F3;overflow:hidden}
+.v171-bar i{display:block;height:100%;border-radius:99px;background:#4F6BD6}
+.v171-bar.done i{background:#2F7D6D}
+.v171-obh small{color:#667085;font-size:12.5px}
+.v171-obt{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;padding:10px 18px;border-bottom:1px solid #EEF0F3}
+.v171-seg{display:inline-flex;gap:2px;padding:3px;border-radius:9px;background:#F2F4F7}
+.v171-seg button{font:inherit;font-size:12.5px;border:0;background:none;padding:5px 11px;border-radius:7px;color:#475467;cursor:pointer;min-height:30px}
+.v171-seg button[aria-pressed=true]{background:#fff;color:#2F49B5;font-weight:650;box-shadow:0 1px 2px rgba(16,24,40,.08)}
+.v171-it{display:grid;grid-template-columns:28px minmax(0,1fr) auto;gap:10px;padding:14px 18px;border-bottom:1px solid #EEF0F3;align-items:start}
+.v171-it:last-child{border-bottom:0}
+.v171-ic{width:24px;height:24px;border-radius:50%;display:grid;place-items:center;font-size:12px;font-weight:700;border:1.5px solid #D0D5DD;color:#98A2B3}
+.v171-it.s-ver .v171-ic{border-color:#2F7D6D;color:#2F7D6D;background:#EDF5EF}
+.v171-it.s-rec .v171-ic{border-color:#4E6B82;color:#4E6B82;background:#EDF3F8}
+.v171-it.s-na{opacity:.65}
+.v171-it .t{min-width:0}
+.v171-it .t b{font-size:14px;color:#1D2433}
+.v171-it .t p{margin:3px 0 0;font-size:13px;color:#475467;overflow-wrap:anywhere}
+.v171-it .t .m{display:flex;flex-wrap:wrap;gap:6px 12px;margin-top:6px;font-size:12px;color:#667085}
+.v171-it .t .m a{color:#2F49B5;overflow-wrap:anywhere}
+.v171-it .t .m .late{color:#9B5344;font-weight:650}
+.v171-tag{display:inline-block;margin-left:6px;font-size:11px;font-weight:600;padding:1px 6px;border-radius:5px;background:#F2F4F7;color:#475467;vertical-align:1px}
+.v171-ctl{display:flex;flex-wrap:wrap;gap:6px;align-items:center;justify-content:flex-end;max-width:330px}
+.v171-ctl select,.v171-ctl input[type=date]{font:inherit;font-size:12.5px;padding:5px 8px;border:1px solid #D0D5DD;border-radius:8px;background:#fff;min-height:32px}
+.v171-ctl label.rd-btn{cursor:pointer}
+.v171-obs{padding:16px;display:grid;gap:14px}
+.v171-obs h4{margin:0;font-size:14px;color:#1D2433}
+.v171-obs .k{font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:#667085;font-weight:600}
+.v171-obs label{display:grid;gap:4px;font-size:12.5px;color:#475467}
+.v171-obs .nw-input{font-size:13px}
+.v171-obs .sep{border-top:1px solid #EEF0F3}
+.v171-obs .on{display:flex;align-items:center;gap:8px;font-size:13px;color:#344054}
+.v171-start{padding:22px;display:grid;gap:10px}
+.v171-start ul{margin:0;padding-left:20px;color:#475467;font-size:13px}
+.v171-empty{padding:22px;color:#667085;font-size:13px}
+@media(max-width:700px){
+  .v171-it{grid-template-columns:24px minmax(0,1fr)}
+  .v171-ctl{grid-column:1/-1;justify-content:flex-start;max-width:none}
+}
+/* the review schedule on the Client review tab */
+.v171-rv{display:grid;gap:8px;margin:0 0 14px;padding:12px 14px;border:1px solid #E4E7EC;border-radius:12px;background:#F8FAFC}
+.v171-rv .row{display:flex;flex-wrap:wrap;gap:10px;align-items:end}
+.v171-rv label{display:grid;gap:4px;font-size:12.5px;font-weight:600;color:#344054}
+.v171-rv select,.v171-rv input{font:inherit;font-size:13px;padding:6px 8px;border:1px solid #D0D5DD;border-radius:8px;background:#fff;min-height:34px}
+.v171-rv p{margin:0;font-size:13px;color:#475467}
+.v171-rv b.h{font-size:14px;color:#1D2433}
+</style>
+<script id="v171js">
+/* v171 (Dec 14, Erica's notes on the Meeting Intelligence video v9; Kaeser's picks: Send opens the person's own email, Fathom
+   plus a transcript from any tool, the checklist on the team's side only).
+   1. The calls a stage run reads are picked in its question: every recorded call with the client, ticked, untick one to
+      leave it out (the newest 8 ticked, 12 listed); the base v137Gather reads the ticked ones (`v171Picked`).
+   2. A follow-up email per stage, from a template on Templates (ai_settings catalyst_followups {tpl: {stage: {on,
+      subject, body}}, done: {call id: {at, by, st, stage}}}): once a call is filed under a stage, Today and the bell ask to
+      draft it; the window fills the template from the call (its summary and next steps from post-call actions) and
+      opens it in Gmail, Outlook or the email app, or copies it. Nothing is sent from the dashboard.
+   3. The onboarding checklist: the team's items (ai_settings catalyst_onboarding {items, every, email}) and each
+      client's tracker on its lead page (catalyst_onboard {email: {start, items: {id: {st, due, file, by, at}}, extra,
+      owner, target, sched: {on, every, next, last}, log}}), with Draft client update and a reminder every N days.
+   4. Client reviews on a schedule (catalyst_reviews {email: {every, next, by, at}}): the next review shows on Today a
+      week before, and the review brief reads the earlier review briefs.
+   A transcript from another tool (Otter, Granola, Zoom...) is added from Calls into the client's workspace. */
+const V171={s:null,at:0,p:null,since:'2026-12-14',mail:null,obH:null,obE:'',obF:'all',tx:false};
+const V171_SET=['catalyst_followups','catalyst_onboarding','catalyst_onboard','catalyst_reviews'];
+async function v171Load(force){
+  if(V171.s&&!force&&Date.now()-V171.at<30e3)return V171.s;
+  if(V171.p)return V171.p;
+  V171.p=(async function(){
+    let rows=null;
+    try{rows=(await apSb('ai_settings?select=key,value&key=in.('+V171_SET.join(',')+')'))||[];}catch(e){if(V171.s)return V171.s;rows=[];}
+    const s={};V171_SET.forEach(function(k){s[k]={};});
+    rows.forEach(function(r){if(r&&V171_SET.indexOf(r.key)>=0)s[r.key]=v96Json(r.value,{})||{};});
+    V171.s=s;V171.at=Date.now();return s;
+  })().finally(function(){V171.p=null;});
+  return V171.p;
+}
+function v171S(k){return (V171.s&&V171.s[k])||{};}
+async function v171Put(key,fn){
+  const n=await v145Put(key,fn);
+  V171.s=V171.s||{};V171.s[key]=n||{};V171.at=Date.now();
+  return n;
+}
+function v171Low(e){return String(e||'').trim().toLowerCase();}
+function v171Me(){let n='';try{n=whoAmI();}catch(e){}if(!n||n==='Team')n=String(apCfMe()||'').split('@')[0];return n;}
+function v171Long(v){const d=new Date(v);return isNaN(d)?'':d.toLocaleDateString('en-US',{month:'long',day:'numeric'});}
+function v171Day(ymd){return ymd?v160DayOnly(ymd):'';}
+function v171Lead(email){
+  const e=v171Low(email);if(!e)return null;
+  try{const l=v120Lead(email)||v120Lead(e);if(l)return l;}catch(x){}
+  try{const L=apE1Leads();const l=(L.leads||[]).find(function(x){return v136Emails(x).map(v171Low).indexOf(e)>=0;});if(l)return l;}catch(x){}
+  try{const l=V137.L&&V137.L.by[e];if(l)return l;}catch(x){}
+  return null;
+}
+function v171Name(l,email){return (l&&l.prospect_name)||email||'';}
+function v171First(l){const n=String((l&&l.prospect_name)||'').trim();return n?n.split(/\s+/)[0]:'there';}
+
+/* ---------- 1. the calls a stage run reads ---------- */
+function v171Picked(l,s,calls,withText){
+  const box=document.querySelector('.v171-cs[data-k="'+v171Low(l&&l.email)+'|'+s+'"]');
+  if(!withText||!box)return {calls:calls,n:4};
+  const on=[...box.querySelectorAll('input[type=checkbox]:checked')].map(function(i){return String(i.value);});
+  return {calls:calls.filter(function(x){return on.indexOf(String(x.id))>=0;}),n:8};
+}
+function v171PickHtml(s,g){
+  const calls=(g.calls||[]).slice(0,12),k=g.v171e+'|'+s;
+  const on=Math.min(8,calls.length);
+  /* each call keeps the line the Reads list always had, with a tick box in place of the check mark */
+  return '<div class="v171-cs" data-k="'+esc(k)+'"><div class="h">Calls it reads<small>'+esc(v171PickLine(on,calls.length))+'</small></div>'+
+    calls.map(function(x,i){
+      const st=x.stage&&x.stage!=='none'?v136St(x.stage):null;
+      return '<label class="u v132-cl" title="'+esc(st?'Filed under '+st.name:x.stage==='none'?'Set aside':'Not filed yet')+'"><input type="checkbox" value="'+esc(x.id)+'"'+(i<8?' checked':'')+' onchange="v171PickCount(this)"><span>'+
+        esc('The call on '+v137D(x.start)+': '+(x.title||'untitled')+(x.text===''?' (its transcript could not be read)':' (transcript)'))+'</span></label>';
+    }).join('')+'</div>';
+}
+function v171PickLine(n,all){return n+' of '+all+' ticked. Untick a call to leave it out; the ticked transcripts go with the run, newest first.';}
+function v171PickCount(inp){
+  const box=inp.closest('.v171-cs');if(!box)return;
+  const all=box.querySelectorAll('input[type=checkbox]'),n=box.querySelectorAll('input[type=checkbox]:checked').length;
+  const sm=box.querySelector('.h small');if(sm)sm.textContent=v171PickLine(n,all.length);
+}
+(function(){
+  const _g=v137Gather;
+  v137Gather=async function(l,s){
+    const g=await _g.apply(this,arguments);
+    try{g.v171e=v171Low(l&&l.email);}catch(e){}
+    /* 4. the earlier client review briefs go with a review run */
+    if(s==='review'){
+      try{
+        const em=[];v136Emails(l).forEach(function(e){[String(e||'').trim(),v171Low(e)].forEach(function(x){if(x&&em.indexOf(x)<0)em.push(x);});});
+        const rows=(await apSb('agent_outputs?select=created_at,content_md,stage:data->>stage&agent=eq.meeting_prep&run_id=in.('+em.map(function(e){return '"'+e+'"';}).join(',')+')&order=created_at.desc&limit=8'))||[];
+        g.v171rev=rows.filter(function(r){return r.stage==='review'&&String(r.content_md||'').trim().length>40;}).slice(0,2)
+          .map(function(r){return {at:r.created_at,text:String(r.content_md).trim().slice(0,3000)};});
+      }catch(e){g.v171rev=[];}
+    }
+    return g;
+  };
+  const _n=v137Note;
+  v137Note=function(g,typed){
+    const r=_n.apply(this,arguments);
+    const rv=(g&&g.s==='review'&&g.v171rev)||[];
+    if(!rv.length)return r;
+    const block='EARLIER CLIENT REVIEWS (the review briefs written before, newest first). Bring up what is still open from them, the updates that were pending, and what changed since.\n\n'+
+      rv.map(function(x){return 'Client review brief of '+v137D(x.at)+'\n'+x.text;}).join('\n\n');
+    return r?block+'\n\n'+r:block;
+  };
+  const _u=v138U;
+  v138U=function(x){return x&&x.raw?x.raw:_u.apply(this,arguments);};
+  const _r=v137ReadsHtml;
+  v137ReadsHtml=function(s,g){
+    let h=_r.apply(this,arguments);
+    const rv=(g&&s==='review'&&g.v171rev)||[];
+    if(rv.length){
+      const it=v138U({doc:true,label:'Earlier client reviews: the brief'+(rv.length>1?'s':'')+' of '+rv.map(function(x){return v137D(x.at);}).join(' and ')+', for what is still open'});
+      const j=h.lastIndexOf('</div>');if(j>0)h=h.slice(0,j)+it+h.slice(j);
+    }
+    return h;
+  };
+})();
+function v171PickOn(g){return !!(g&&g.v171e)&&!!document.querySelector('#v120M, #v137M');}
+
+/* ---------- 2. the follow-up email of each stage ---------- */
+const V171_PH=[['first_name','First name'],['name','Full name'],['company','Company'],['meeting_date','Meeting date'],['summary','Call summary'],
+  ['next_steps','Next steps'],['checklist','Onboarding checklist'],['your_name','Your name']];
+const V171_TPL={
+  research:{subject:'Thank you for your time, {first_name}',body:'Hi {first_name},\n\nThank you for speaking with me on {meeting_date}. It was good to learn more about {company}.\n\nWhat we covered:\n{summary}\n\nNext steps:\n{next_steps}\n\nI look forward to our next conversation.\n\nBest,\n{your_name}'},
+  consultation:{subject:'Our consultation on {meeting_date}',body:'Hi {first_name},\n\nThank you for walking us through how things work at {company}.\n\nWhat we heard:\n{summary}\n\nNext steps:\n{next_steps}\n\nWe will put the assessment together and share it with you.\n\nBest,\n{your_name}'},
+  assessment:{subject:'Your assessment: next steps',body:'Hi {first_name},\n\nThank you for going through the assessment with us on {meeting_date}.\n\nThe main points:\n{summary}\n\nNext steps:\n{next_steps}\n\nBest,\n{your_name}'},
+  proposal:{subject:'Your proposal from {meeting_date}',body:'Hi {first_name},\n\nThank you for your time on {meeting_date}. Here is a recap of the proposal we went through.\n\n{summary}\n\nNext steps:\n{next_steps}\n\nLet me know any questions.\n\nBest,\n{your_name}'},
+  onboarding:{subject:'Welcome aboard: what we need from you',body:'Hi {first_name},\n\nWelcome aboard, and thank you for the kickoff on {meeting_date}.\n\n{checklist}\n\nNext steps:\n{next_steps}\n\nBest,\n{your_name}'},
+  review:{subject:'Our review on {meeting_date}: summary and next steps',body:'Hi {first_name},\n\nThank you for the review on {meeting_date}.\n\nWhat we covered:\n{summary}\n\nNext steps:\n{next_steps}\n\nBest,\n{your_name}'}
+};
+const V171_GEN={subject:'Following up on {meeting_date}',body:'Hi {first_name},\n\nThank you for your time on {meeting_date}.\n\nWhat we covered:\n{summary}\n\nNext steps:\n{next_steps}\n\nBest,\n{your_name}'};
+const V171_UPD={subject:'Getting {company} set up: what we have and what we still need',body:'Hi {first_name},\n\nA quick update on getting {company} set up.\n\n{checklist}\n\nIf anything is unclear, just reply to this email.\n\nThanks,\n{your_name}'};
+function v171Tpl(k){
+  const t=((v171S('catalyst_followups').tpl)||{})[k]||{},d=V171_TPL[k]||V171_GEN;
+  const sub=typeof t.subject==='string'&&t.subject.trim()?t.subject:d.subject,body=typeof t.body==='string'&&t.body.trim()?t.body:d.body;
+  return {on:typeof t.on==='boolean'?t.on:true,subject:sub,body:body,custom:sub!==d.subject||body!==d.body,by:t.by||'',at:t.at||''};
+}
+/* fills {placeholders}; a line that is only an empty one goes, and so does the "Heading:" line just before it */
+function v171Fill(txt,vals){
+  const out=[];
+  String(txt||'').replace(/\r/g,'').split('\n').forEach(function(line){
+    const m=/^\s*\{(\w+)\}\s*$/.exec(line);
+    if(m&&Object.prototype.hasOwnProperty.call(vals,m[1])&&!String(vals[m[1]]||'').trim()){if(out.length&&/:\s*$/.test(out[out.length-1]))out.pop();return;}
+    out.push(line.replace(/\{(\w+)\}/g,function(x,k){return Object.prototype.hasOwnProperty.call(vals,k)?String(vals[k]||''):x;}));
+  });
+  return out.join('\n').replace(/\n{3,}/g,'\n\n').trim();
+}
+function v171CallVals(c,l,stage){
+  const o=apCo(c.id)||{},sum=apCxArr(o.summary).map(function(s){return String(s||'').trim();}).filter(Boolean);
+  const tasks=apCxArr(o.tasks).filter(function(t){return t&&t.text&&!t.done;});
+  return {first_name:v171First(l),name:(l&&l.prospect_name)||'',company:(l&&l.company_name)||'your team',meeting_date:v171Long(c.start||c.created_at),
+    summary:sum.map(function(s){return '- '+s;}).join('\n'),
+    next_steps:tasks.map(function(t){const w=[t.owner,t.due?'by '+v171Day(String(t.due).slice(0,10)):''].filter(Boolean).join(', ');return '- '+t.text+(w?' ('+w+')':'');}).join('\n'),
+    checklist:stage==='onboarding'&&l?v171CheckText(l.email):'',your_name:v171Me()};
+}
+/* the email window: edit it, then open it in Gmail, Outlook or the email app, or copy it */
+function v171Mail(o){
+  V171.mail=o;
+  nwModal('v171M','<div class="nw-m-head"><div class="nw-m-titles"><div class="nw-kicker">'+esc(o.kicker||'Catalyst')+'</div><h2>'+esc(o.title||'Email')+'</h2></div>'+
+      '<button type="button" class="nw-icon-btn" onclick="nwModalClose()" aria-label="Close">'+nwIc('x',18)+'</button></div>'+
+    '<div class="nw-m-body v171-m">'+
+      (o.note?'<p class="v171-note">'+esc(o.note)+'</p>':'')+
+      (o.ai?'<div class="v171-ai"><span>The post-call actions also wrote a follow-up email from this call.</span><button type="button" class="rd-btn sm" id="v171Swap" onclick="v171Swap()">Use the AI’s draft instead</button></div>':'')+
+      '<label class="v171-f">To<input class="nw-input" id="v171To" type="text" value="'+esc(o.to||'')+'" autocomplete="off"></label>'+
+      '<label class="v171-f">Subject<input class="nw-input" id="v171Sub" type="text" maxlength="300" value="'+esc(o.subject||'')+'"></label>'+
+      '<label class="v171-f">Email<textarea class="nw-input" id="v171Body" rows="14">'+esc(o.body||'')+'</textarea></label>'+
+      '<p class="v120-msg" id="v171Msg" role="status" aria-live="polite"></p>'+
+      '<div class="nw-m-foot">'+(o.skip?'<button type="button" class="nw-btn nw-btn-ghost" onclick="v171MailGo(\'skip\')">Not now</button>':'')+
+        '<span class="nw-grow"></span>'+
+        '<button type="button" class="nw-btn nw-btn-ghost" onclick="v171MailGo(\'copy\')">'+'Copy</button>'+
+        '<button type="button" class="nw-btn nw-btn-ghost" onclick="v171MailGo(\'app\')">Email app</button>'+
+        '<button type="button" class="nw-btn nw-btn-ghost" onclick="v171MailGo(\'outlook\')">Open in Outlook</button>'+
+        '<button type="button" class="nw-btn nw-btn-primary" onclick="v171MailGo(\'gmail\')">'+nwIc('arrowUR',15)+'Open in Gmail</button></div>'+
+    '</div>',true);
+}
+function v171Swap(){
+  const o=V171.mail;if(!o||!o.ai)return;
+  const sub=document.getElementById('v171Sub'),body=document.getElementById('v171Body'),b=document.getElementById('v171Swap');if(!sub||!body)return;
+  if(!o._mine){o._mine={subject:sub.value,body:body.value};sub.value=o.ai.subject||sub.value;body.value=o.ai.body;if(b)b.textContent='Use your template instead';}
+  else{sub.value=o._mine.subject;body.value=o._mine.body;o._mine=null;if(b)b.textContent='Use the AI’s draft instead';}
+}
+function v171Url(how,to,sub,body){
+  const e=encodeURIComponent;
+  if(how==='gmail')return 'https://mail.google.com/mail/?view=cm&fs=1&to='+e(to)+'&su='+e(sub)+'&body='+e(body);
+  if(how==='outlook')return 'https://outlook.office.com/mail/deeplink/compose?to='+e(to)+'&subject='+e(sub)+'&body='+e(body);
+  return 'mailto:'+to.split(/\s*[,;]\s*/).filter(Boolean).map(e).join(',')+'?subject='+e(sub)+'&body='+e(body);
+}
+async function v171MailGo(how){
+  const o=V171.mail;if(!o)return;
+  const msg=document.getElementById('v171Msg'),say=function(t,err){if(msg){msg.textContent=t;msg.classList.toggle('err',!!err);}};
+  if(how==='skip'){V171.mail=null;nwModalClose();try{if(o.done)await o.done('skip');}catch(e){}nwToast('Left for now. It no longer asks about this one.');return;}
+  const to=String((document.getElementById('v171To')||{}).value||'').trim(),sub=String((document.getElementById('v171Sub')||{}).value||'').trim(),body=String((document.getElementById('v171Body')||{}).value||'').trim();
+  if(how!=='copy'&&!/@/.test(to))return say('Add who it goes to first.',true);
+  if(!body)return say('The email is empty.',true);
+  if(how==='copy'){
+    const t=(sub?'Subject: '+sub+'\n\n':'')+body;
+    let ok=false;try{await navigator.clipboard.writeText(t);ok=true;}catch(e){
+      try{const ta=document.createElement('textarea');ta.value=t;document.body.appendChild(ta);ta.select();ok=document.execCommand('copy');ta.remove();}catch(x){}
+    }
+    if(!ok)return say('Could not copy it. Select the text and copy it by hand.',true);
+  }else{
+    const url=v171Url(how,to,sub,body);
+    (window.__v171Open||function(u){if(how==='app')location.href=u;else window.open(u,'_blank','noopener');})(url);
+  }
+  V171.mail=null;nwModalClose();
+  try{if(o.done)await o.done(how);}catch(e){}
+  nwToast(how==='copy'?'Copied. Paste it into your email to send it.':'Opened in '+(how==='gmail'?'Gmail':how==='outlook'?'Outlook':'your email app')+'. Send it from there.');
+}
+async function v171MailDone(id,x){
+  try{
+    await v171Put('catalyst_followups',function(o){
+      o.done=o.done||{};o.done[String(id)]=Object.assign({at:new Date().toISOString(),by:v171Me()},x);
+      const ks=Object.keys(o.done).sort(function(a,b){return String(o.done[b].at||'').localeCompare(String(o.done[a].at||''));});
+      ks.slice(300).forEach(function(k){delete o.done[k];});
+      return o;
+    });
+  }catch(e){console.warn('v171 done',e&&e.message);}
+  try{v137Refresh();}catch(e){}
+}
+async function v171MailCall(id,skip){
+  id=String(id);
+  try{await Promise.all([v171Load(),v137SetupLoad(),v136LoadNames()]);}catch(e){}
+  try{await v137CallsLoad();}catch(e){}
+  const c=(AP_FT.items||[]).find(function(x){return String(x.id)===id;});
+  if(!c){nwToast('That call is not in Fathom’s list any more.');return;}
+  const m=apCm(id)||{},st=m.lead_stage&&m.lead_stage!=='none'?v136St(m.lead_stage):null;
+  if(!st||!m.lead_email){nwToast('File the call under a client’s stage first.');return;}
+  if(!window._e1)try{window._e1=apE1Leads();}catch(e){}
+  const l=v171Lead(m.lead_email)||{email:m.lead_email,emails:[m.lead_email]};
+  const T=v171Tpl(st.key),vals=v171CallVals(c,l,st.key),fu=apCxObj((apCo(id)||{}).follow_up);
+  v171Mail({to:l.email,subject:v171Fill(T.subject,vals),body:v171Fill(T.body,vals),kicker:'Catalyst · '+st.name+' follow-up',
+    title:'Follow-up email to '+v171Name(l,l.email),
+    note:'From your '+st.name+' email template and the call on '+v137D(c.start||c.created_at)+'. Edit it, then open it in your email to send it from your own account.',
+    ai:fu.body?{subject:String(fu.subject||''),body:String(fu.body)}:null,skip:!!skip,
+    done:function(how){return v171MailDone(id,{st:how==='skip'?'skipped':'opened',stage:st.key,email:v171Low(l.email)});}});
+}
+
+/* Templates: each stage card's follow-up email, and the onboarding checklist on the Onboarding card */
+function v171StageField(s){
+  if(!s||!s.key)return '';
+  const T=v171Tpl(s.key),k=esc(nwJs(s.key));
+  let h='<div class="v137-f v171-sf"><span class="v137-l">Follow-up email</span><div class="v171-sfb"><p><b>'+(T.on?'Asks after each call':'Off')+'</b> · '+esc(T.subject)+(T.custom?'':' <small>(the usual email)</small>')+'</p>'+
+    '<button type="button" class="rd-btn sm" onclick="v171TplEdit('+k+')">Edit email</button></div></div>';
+  if(s.key==='onboarding'){
+    const n=v171ObItems().length;
+    h+='<div class="v137-f v171-sf"><span class="v137-l">Checklist</span><div class="v171-sfb"><p><b>'+esc(nwPlural(n,'item'))+'</b> each new client sends or the team checks, tracked on the client’s page</p>'+
+      '<button type="button" class="rd-btn sm" onclick="v171ObEdit()">Edit checklist</button></div></div>';
+  }
+  return h;
+}
+(function(){
+  const _h=v137StageHtml;
+  v137StageHtml=function(s){
+    const h=_h.apply(this,arguments);if(!h)return h;
+    let add='';try{add=v171StageField(s);}catch(e){}
+    const j=h.lastIndexOf('</section>');return j<0?h+add:h.slice(0,j)+add+h.slice(j);
+  };
+  const _l=v132Load;
+  v132Load=async function(){const r=await _l.apply(this,arguments);try{await v171Load();}catch(e){}return r;};
+})();
+function v171PhHtml(target){
+  return '<div class="v171-ph" aria-label="Insert a field">'+V171_PH.map(function(p){
+    return '<button type="button" onclick="v171Ins('+esc(nwJs(target))+','+esc(nwJs('{'+p[0]+'}'))+')">'+esc(p[1])+'</button>';}).join('')+'</div>';
+}
+function v171Ins(id,t){
+  const el=document.getElementById(id);if(!el)return;
+  const a=el.selectionStart==null?el.value.length:el.selectionStart,b=el.selectionEnd==null?a:el.selectionEnd;
+  el.value=el.value.slice(0,a)+t+el.value.slice(b);el.focus();el.selectionStart=el.selectionEnd=a+t.length;
+}
+async function v171TplEdit(k){
+  try{await v171Load(true);}catch(e){}
+  const st=v136St(k),T=v171Tpl(k);if(!st)return;
+  V171.tk=k;
+  nwModal('v171T','<div class="nw-m-head"><div class="nw-m-titles"><div class="nw-kicker">Templates · '+esc(st.name)+'</div><h2>Follow-up email</h2></div>'+
+      '<button type="button" class="nw-icon-btn" onclick="nwModalClose()" aria-label="Close">'+nwIc('x',18)+'</button></div>'+
+    '<div class="nw-m-body v171-m">'+
+      '<p class="v171-note">'+esc('After a call is filed under '+st.name+', Today asks to draft this email. It is filled in from the call and the client, you edit it, then open it in your own email to send.')+'</p>'+
+      '<label class="v171-ck1"><input type="checkbox" id="v171TOn"'+(T.on?' checked':'')+'> Ask to draft it after each '+esc(st.name)+' call</label>'+
+      '<label class="v171-f">Subject<input class="nw-input" id="v171TSub" type="text" maxlength="300" value="'+esc(T.subject)+'"></label>'+
+      '<label class="v171-f">Email<textarea class="nw-input" id="v171TBody" rows="14">'+esc(T.body)+'</textarea></label>'+
+      '<div class="v171-f">Insert a field<small>Each is filled in from the call and the client. A line with only an empty field is left out, with its heading.</small>'+v171PhHtml('v171TBody')+'</div>'+
+      '<p class="v120-msg" id="v171TMsg" role="status" aria-live="polite"></p>'+
+      '<div class="nw-m-foot"><button type="button" class="nw-btn nw-btn-ghost" onclick="v171TplUsual()">Use the usual email</button><span class="nw-grow"></span>'+
+        '<button type="button" class="nw-btn nw-btn-ghost" onclick="nwModalClose()">Cancel</button>'+
+        '<button type="button" class="nw-btn nw-btn-primary" id="v171TGo" onclick="v171TplSave()">'+nwIc('check',15)+'Save</button></div>'+
+    '</div>',true);
+}
+function v171TplUsual(){const d=V171_TPL[V171.tk]||V171_GEN;document.getElementById('v171TSub').value=d.subject;document.getElementById('v171TBody').value=d.body;}
+async function v171TplSave(){
+  const k=V171.tk,d=V171_TPL[k]||V171_GEN,go=document.getElementById('v171TGo'),msg=document.getElementById('v171TMsg');
+  const on=!!(document.getElementById('v171TOn')||{}).checked,sub=String(document.getElementById('v171TSub').value||'').trim(),body=String(document.getElementById('v171TBody').value||'').replace(/\r/g,'').trim();
+  if(!sub||!body){if(msg){msg.textContent='Give it a subject and some text.';msg.classList.add('err');}return;}
+  if(go)go.disabled=true;
+  try{
+    await v171Put('catalyst_followups',function(o){
+      o.tpl=o.tpl||{};
+      o.tpl[k]={on:on,subject:sub===d.subject?'':sub,body:body===d.body?'':body,by:v171Me(),at:new Date().toISOString()};
+      return o;
+    });
+  }catch(e){if(go)go.disabled=false;if(msg){msg.textContent='Could not save it: '+((e&&e.message)||e);msg.classList.add('err');}return;}
+  nwModalClose();nwToast('Saved. '+(v136St(k)||{}).name+' follow-ups use it from now on.');
+  try{v132Paint();}catch(e){}
+  try{v137Refresh();}catch(e){}
+}
+
+/* ---------- 3. the onboarding checklist ---------- */
+const V171_OB=[
+  {id:'ob1',name:'Signed engagement agreement',desc:'Please return the signed engagement agreement.',who:'client',req:true,days:3},
+  {id:'ob2',name:'Client intake questionnaire',desc:'Your contact details, your goals, and how decisions are made today.',who:'client',req:true,days:5},
+  {id:'ob3',name:'Kickoff meeting booked',desc:'Pick a time for the kickoff call with your team.',who:'client',req:true,days:5},
+  {id:'ob4',name:'Access to your systems',desc:'Logins, or a shared admin, for the tools we will work in.',who:'client',req:true,days:7},
+  {id:'ob5',name:'Key documents',desc:'Your org chart, current process documents and recent reports.',who:'client',req:true,days:10},
+  {id:'ob6',name:'Billing contact',desc:'Who receives invoices, and the billing address.',who:'client',req:true,days:7},
+  {id:'ob7',name:'Conflict check',desc:'Done by the team before the work starts.',who:'team',req:true,days:2}];
+const V171_ST={out:'Outstanding',rec:'Received',ver:'Verified',na:'Not needed'};
+const V171_STT={out:'To do',ver:'Done',na:'Not needed'};
+function v171ObT(){return v171S('catalyst_onboarding');}
+function v171ObItems(){const t=v171ObT();return Array.isArray(t.items)&&t.items.length?t.items:V171_OB;}
+function v171ObEvery(){const n=parseInt(v171ObT().every,10);return n>=1&&n<=60?n:3;}
+function v171ObUpd(){const e=v171ObT().email||{};return {subject:String(e.subject||'').trim()||V171_UPD.subject,body:String(e.body||'').trim()||V171_UPD.body};}
+function v171Ob(email){return v171S('catalyst_onboard')[v171Low(email)]||null;}
+/* the client's items: the team's, less those taken out for this client, then its own */
+function v171ObList(email){
+  const o=v171Ob(email)||{},off=o.removed||[],state=o.items||{},start=o.start||v154Today();
+  return v171ObItems().filter(function(i){return off.indexOf(i.id)<0;}).concat((o.extra||[]).map(function(i){return Object.assign({},i,{extra:true});}))
+    .map(function(i){const s=state[i.id]||{};const days=parseInt(i.days,10);
+      return Object.assign({},i,{st:V171_ST[s.st]&&!(i.who==='team'&&s.st==='rec')?s.st:'out',due:s.due||(days>=0?v154Plus(start,days):''),file:s.file||null,by:s.by||'',at:s.at||''});});
+}
+function v171ObCount(list){
+  const req=list.filter(function(i){return i.req!==false&&i.st!=='na';});
+  const cl=req.filter(function(i){return i.who!=='team';});
+  return {req:req.length,got:req.filter(function(i){return i.st==='rec'||i.st==='ver';}).length,out:cl.filter(function(i){return i.st==='out';}).length,
+    rec:req.filter(function(i){return i.st==='rec';}).length,ver:req.filter(function(i){return i.st==='ver';}).length,todo:req.filter(function(i){return i.who==='team'&&i.st==='out';}).length};
+}
+function v171CheckText(email){
+  const list=(v171Ob(email)?v171ObList(email):v171ObItems().map(function(i){return Object.assign({},i,{st:'out',due:''});})).filter(function(i){return i.who!=='team'&&i.st!=='na';});
+  const got=list.filter(function(i){return i.st==='rec'||i.st==='ver';}),out=list.filter(function(i){return i.st==='out';});
+  const parts=[];
+  if(got.length)parts.push('Received, thank you:\n'+got.map(function(i){return '- '+i.name;}).join('\n'));
+  if(out.length)parts.push((got.length?'Still needed:':'What we need from you:')+'\n'+out.map(function(i){return '- '+i.name+(i.desc?': '+i.desc.replace(/[.\s]+$/,''):'')+(i.due?' (by '+v171Day(i.due)+')':'');}).join('\n'));
+  return parts.join('\n\n');
+}
+async function v171ObSave(email,fn,what){
+  const e=v171Low(email);
+  await v171Put('catalyst_onboard',function(o){
+    const x=o[e]=o[e]||{};x.items=x.items||{};
+    fn(x);
+    if(what){x.log=(x.log||[]).concat([{at:new Date().toISOString(),by:v171Me(),what:what}]).slice(-40);}
+    return o;
+  });
+}
+async function v171ObStart(email){
+  const btn=document.getElementById('v171ObGo');if(btn)btn.disabled=true;
+  try{await v171ObSave(email,function(x){const t=v154Today();x.start=x.start||t;x.sched=x.sched||{on:true,every:v171ObEvery(),next:v154Plus(t,v171ObEvery())};},'Checklist started');}
+  catch(e){if(btn)btn.disabled=false;nwToast('Could not start it: '+((e&&e.message)||e));return;}
+  nwToast('Onboarding checklist started.');v171ObPaint();
+}
+async function v171ObSet(email,id,field,val,label){
+  try{
+    await v171ObSave(email,function(x){const c=x.items[id]=Object.assign({},x.items[id]||{});c[field]=val;c.by=v171Me();c.at=new Date().toISOString();},
+      field==='st'?label+': '+(V171_ST[val]||val):field==='due'?label+': due '+(val?v171Day(val):'not set'):'');
+  }catch(e){nwToast('Could not save it: '+((e&&e.message)||e));}
+  v171ObPaint();
+}
+async function v171ObMeta(email,field,val){
+  try{await v171ObSave(email,function(x){
+    if(field==='on'||field==='every'){x.sched=Object.assign({on:true,every:v171ObEvery()},x.sched||{});x.sched[field]=val;if(x.sched.on&&(field==='every'||!x.sched.next))x.sched.next=v154Plus(x.sched.last||v154Today(),x.sched.every);}
+    else x[field]=val;
+  },field==='on'?(val?'Follow-up schedule on':'Follow-up schedule off'):'');}
+  catch(e){nwToast('Could not save it: '+((e&&e.message)||e));}
+  v171ObPaint();
+}
+async function v171ObAdd(email){
+  const name=String(window.prompt('What should the client send, or the team do?')||'').trim();if(!name)return;
+  const id='x'+Date.now().toString(36);
+  try{await v171ObSave(email,function(x){x.extra=(x.extra||[]).concat([{id:id,name:name.slice(0,120),desc:'',who:'client',req:true,days:7}]);},'Added: '+name.slice(0,120));}
+  catch(e){nwToast('Could not add it: '+((e&&e.message)||e));}
+  v171ObPaint();
+}
+async function v171ObDrop(email,id,name){
+  if(!window.confirm('Take “'+name+'” off this client’s checklist?'))return;
+  try{await v171ObSave(email,function(x){
+    if((x.extra||[]).some(function(i){return i.id===id;}))x.extra=x.extra.filter(function(i){return i.id!==id;});
+    else x.removed=(x.removed||[]).concat([id]);
+  },'Taken off: '+name);}catch(e){nwToast('Could not save it: '+((e&&e.message)||e));}
+  v171ObPaint();
+}
+/* a file for an item: kept with the client's files (lead-files), and the item marked received */
+async function v171ObFile(email,id,inp){
+  const f=inp&&inp.files&&inp.files[0];if(!f)return;inp.value='';
+  if(f.size>25*1024*1024){nwToast('Keep uploads under 25 MB.');return;}
+  const item=v171ObList(email).find(function(i){return i.id===id;});if(!item)return;
+  const em=String((v171Lead(email)||{}).email||email),path=em+'/'+Date.now()+'-'+f.name.replace(/[^\w.\-]+/g,'_');
+  nwToast('Uploading '+f.name+'…');
+  try{
+    const res=await fetch(SUPABASE_URL+'/storage/v1/object/lead-files/'+path,{method:'POST',headers:{apikey:SUPABASE_ANON_KEY,Authorization:'Bearer '+SUPABASE_ANON_KEY,'x-upsert':'true','Content-Type':f.type||'application/octet-stream'},body:f});
+    if(!res.ok)throw new Error('Storage turned the upload away ('+res.status+').');
+    const url=SUPABASE_URL+'/storage/v1/object/public/lead-files/'+path;
+    const made=await apSb('lead_files',{method:'POST',headers:{Prefer:'return=representation'},body:JSON.stringify({lead_email:em,file_name:f.name,file_url:url,file_path:path,stage:'manual',note:'Onboarding checklist: '+item.name,source:'upload',uploaded_by:whoAmI()})});
+    const rid=((made||[])[0]||{}).id;
+    if(rid)try{await v145Put('catalyst_ws',function(m){const k=v171Low(em);m[k]=m[k]||{folders:[],items:{}};m[k].items=m[k].items||{};m[k].items['f:'+rid]={name:item.name,folder:'onboarding',desc:'For the onboarding checklist',source:false};return m;});}catch(e){}
+    await v171ObSave(email,function(x){const c=x.items[id]=Object.assign({},x.items[id]||{});c.file={name:f.name,url:url,path:path,id:rid||null};if(!c.st||c.st==='out')c.st='rec';c.by=v171Me();c.at=new Date().toISOString();},item.name+': '+f.name+' attached');
+    try{Object.keys(cache).forEach(function(k){if(k.indexOf('lead_files')===0)delete cache[k];});}catch(e){}
+    nwToast(f.name+' attached to '+item.name+'.');
+  }catch(e){nwToast('Could not upload it: '+((e&&e.message)||e));}
+  v171ObPaint();
+}
+function v171ObDraft(email,skip){
+  const l=v171Lead(email)||{email:email,emails:[email]},T=v171ObUpd();
+  const vals={first_name:v171First(l),name:(l&&l.prospect_name)||'',company:(l&&l.company_name)||'your team',meeting_date:'',summary:'',next_steps:'',checklist:v171CheckText(email),your_name:v171Me()};
+  const c=v171ObCount(v171ObList(email));
+  v171Mail({to:l.email,subject:v171Fill(T.subject,vals),body:v171Fill(T.body,vals),kicker:'Catalyst · Onboarding checklist',title:'Client update to '+v171Name(l,l.email),
+    note:'What is received and what is still needed, from the checklist ('+c.got+' of '+c.req+' collected). Edit it, then open it in your email to send it.',skip:!!skip,
+    done:function(how){return v171ObSave(email,function(x){const t=v154Today(),ev=parseInt((x.sched||{}).every,10)||v171ObEvery();x.sched=Object.assign({on:true,every:ev},x.sched||{});x.sched.last=t;x.sched.next=v154Plus(t,ev);},how==='skip'?'Client update skipped':'Client update drafted').then(function(){v171ObPaint();try{v137Refresh();}catch(e){}});}});
+}
+function v171ObItemHtml(email,i){
+  const team=i.who==='team',E=esc(nwJs(email)),I=esc(nwJs(i.id)),N=esc(nwJs(i.name));
+  const late=i.st==='out'&&i.due&&i.due<v154Today();
+  const opts=team?V171_STT:V171_ST;
+  return '<div class="v171-it s-'+i.st+'" data-id="'+esc(i.id)+'">'+
+    '<span class="v171-ic" aria-hidden="true">'+(i.st==='ver'?'✓':i.st==='rec'?'◷':i.st==='na'?'–':'')+'</span>'+
+    '<div class="t"><b>'+esc(i.name)+'</b>'+(team?'<span class="v171-tag">Internal</span>':'')+(i.req===false?'<span class="v171-tag">Optional</span>':'')+
+      (i.desc?'<p>'+esc(i.desc)+'</p>':'')+
+      '<div class="m">'+(i.due?'<span class="'+(late?'late':'')+'">'+esc((late?'Overdue · ':'Due ')+v171Day(i.due))+'</span>':'')+
+        (i.file&&i.file.url?'<a href="'+esc(i.file.url)+'" target="_blank" rel="noopener">'+esc(i.file.name||'File')+'</a>':'')+
+        (i.by&&i.st!=='out'?'<span>'+esc(V171_ST[i.st]+' · '+i.by)+'</span>':'')+'</div></div>'+
+    '<div class="v171-ctl"><select data-nofill="1" aria-label="'+esc('Status of '+i.name)+'" onchange="v171ObSet('+E+','+I+',\'st\',this.value,'+N+')">'+
+      Object.keys(opts).map(function(k){return '<option value="'+k+'"'+(k===i.st?' selected':'')+'>'+esc(opts[k])+'</option>';}).join('')+'</select>'+
+      '<input type="date" value="'+esc(i.due||'')+'" aria-label="'+esc('Due date for '+i.name)+'" onchange="v171ObSet('+E+','+I+',\'due\',this.value,'+N+')">'+
+      (team?'':'<label class="rd-btn sm">'+nwIc('upload',14)+'Attach<input type="file" hidden onchange="v171ObFile('+E+','+I+',this)" aria-label="'+esc('Attach a file for '+i.name)+'"></label>')+
+      '<button type="button" class="rd-btn sm" onclick="v171ObDrop('+E+','+I+','+N+')" aria-label="'+esc('Take '+i.name+' off this checklist')+'">✕</button></div></div>';
+}
+function v171ObHtml(email){
+  const l=v171Lead(email),name=v171Name(l,email),o=v171Ob(email),E=esc(nwJs(email));
+  if(!o||!o.start){
+    const it=v171ObItems();
+    return '<section class="block v171-obw"><h2>Onboarding checklist</h2><div class="v171-obm v171-start">'+
+      '<p>'+esc('Track what '+name+' has sent and what is still needed, from your team’s checklist ('+nwPlural(it.length,'item')+'), then send them an update.')+'</p>'+
+      '<ul>'+it.map(function(i){return '<li>'+esc(i.name)+(i.who==='team'?' (internal)':'')+'</li>';}).join('')+'</ul>'+
+      '<div><button type="button" class="rd-btn pri" id="v171ObGo" onclick="v171ObStart('+E+')">Start the checklist</button> <button type="button" class="rd-btn" onclick="v171ObEdit()">Edit the team checklist</button></div></div></section>';
+  }
+  const list=v171ObList(email),c=v171ObCount(list),F=V171.obF;
+  const shown=list.filter(function(i){return F==='out'?i.st==='out':F==='rec'?(i.st==='rec'||i.st==='ver'):true;});
+  const done=c.req&&c.ver===c.req,chip=done?'Complete':c.out?'Awaiting documents':c.rec?'Ready to verify':c.todo?'Team to do':'Complete';
+  const pct=c.req?Math.round(c.got/c.req*100):0,S=o.sched||{},on=S.on!==false,every=parseInt(S.every,10)||v171ObEvery();
+  return '<section class="block v171-obw"><h2>Onboarding checklist</h2><div class="v171-ob">'+
+    '<div class="v171-obm">'+
+      '<div class="v171-obh"><div class="top"><b>'+esc(c.got+' of '+c.req+' required items collected')+'</b><span class="nw-pill">'+esc(chip)+'</span></div>'+
+        '<div class="v171-bar'+(done?' done':'')+'" role="progressbar" aria-label="Items collected" aria-valuemin="0" aria-valuemax="'+c.req+'" aria-valuenow="'+c.got+'"><i style="width:'+pct+'%"></i></div>'+
+        '<small>'+esc([nwPlural(c.out,'outstanding client item'),c.rec?c.rec+' awaiting verification':'',c.todo?nwPlural(c.todo,'team item')+' to do':''].filter(Boolean).join(' · '))+'</small></div>'+
+      '<div class="v171-obt"><div class="v171-seg" role="group" aria-label="Show">'+[['all','All'],['out','Outstanding'],['rec','Received']].map(function(x){
+          return '<button type="button" aria-pressed="'+(F===x[0])+'" onclick="V171.obF=\''+x[0]+'\';v171ObPaint()">'+x[1]+'</button>';}).join('')+'</div>'+
+        '<button type="button" class="rd-btn sm" onclick="v171ObAdd('+E+')">'+nwIc('plus',14)+'Add item</button></div>'+
+      (shown.length?shown.map(function(i){return v171ObItemHtml(email,i);}).join(''):'<div class="v171-empty">Nothing here.</div>')+
+    '</div>'+
+    '<aside class="v171-obs" aria-label="Onboarding details">'+
+      '<div><h4>Client update</h4></div>'+
+      '<button type="button" class="rd-btn pri" onclick="v171ObDraft('+E+')">'+nwIc('msg',15)+'Draft client update</button>'+
+      '<div class="sep"></div>'+
+      '<div class="k">Follow-up schedule</div>'+
+      '<label class="on"><input type="checkbox"'+(on?' checked':'')+' onchange="v171ObMeta('+E+',\'on\',this.checked)"> Remind me to send an update</label>'+
+      '<label>Every<select class="nw-input" data-nofill="1" onchange="v171ObMeta('+E+',\'every\',parseInt(this.value,10))">'+[2,3,5,7,14].map(function(n){return '<option value="'+n+'"'+(n===every?' selected':'')+'>'+n+' days</option>';}).join('')+'</select></label>'+
+      '<p class="nw-small nw-muted" style="margin:0">'+esc(on?(S.next?'Next update: '+v171Day(S.next)+'. Today asks when it is due, while items are outstanding.':'Today asks when an update is due.'):'No reminders. Draft an update any time.')+(S.last?' Last drafted '+v171Day(S.last)+'.':'')+'</p>'+
+      '<div class="sep"></div>'+
+      '<div class="k">People and dates</div>'+
+      '<label>Collection owner<input class="nw-input" type="text" maxlength="80" value="'+esc(o.owner||'')+'" placeholder="Who chases the items" onchange="v171ObMeta('+E+',\'owner\',this.value.trim())"></label>'+
+      '<label>Target completion<input class="nw-input" type="date" value="'+esc(o.target||'')+'" onchange="v171ObMeta('+E+',\'target\',this.value)"></label>'+
+      '<p class="nw-small nw-muted" style="margin:0">'+esc('Started '+v171Day(o.start)+'.')+'</p>'+
+      '<button type="button" class="rd-btn sm" onclick="v171ObEdit()">Edit the team checklist</button>'+
+    '</aside></div></section>';
+}
+function v171ObPaint(){
+  const h=V171.obH;if(!h||!document.body.contains(h))return;
+  try{h.innerHTML=v171ObHtml(V171.obE);}catch(e){console.error(e);}
+}
+async function v171ObRender(h,email){
+  V171.obH=h;if(V171.obE!==email){V171.obE=email;V171.obF='all';}
+  h.innerHTML='<section class="block v171-obw"><h2>Onboarding checklist</h2><div class="empty" style="padding:22px" role="status">Reading the checklist…</div></section>';
+  try{await v171Load(true);}catch(e){}
+  v171ObPaint();
+}
+/* a lead's page: the checklist tab, once the client is in Onboarding or later, or has one */
+function v171ObShow(email){
+  if(v171Ob(email))return true;
+  const l=v171Lead(email);if(!l)return false;
+  const S=v136Stages(),i=S.findIndex(function(s){return s.key===v136StageOf(l);}),j=S.findIndex(function(s){return s.key==='onboarding';});
+  return j>=0&&i>=j;
+}
+(function(){
+  if(typeof apDemo!=='function')return;
+  const _d=apDemo;
+  apDemo=function(o){
+    try{
+      if(o&&typeof o.page==='string'&&o.page.indexOf('e1lead:')===0&&Array.isArray(o.tabs)&&!o.tabs.some(function(t){return t.key==='v171onb';})){
+        const email=o.page.slice(7);
+        if(v171ObShow(email)){
+          const at=o.tabs.findIndex(function(t){return t.key==='v137calls';});
+          const tab={key:'v171onb',label:'Onboarding checklist',count:function(){const x=v171Ob(email);if(!x||!x.start)return '';const c=v171ObCount(v171ObList(email));return c.got+'/'+c.req;},
+            render:function(h){v171ObRender(h,email);}};
+          if(at<0)o.tabs.push(tab);else o.tabs.splice(at,0,tab);
+        }
+      }
+    }catch(e){console.warn('v171 onboarding tab',e);}
+    return _d.apply(this,arguments);
+  };
+})();
+/* the team's checklist, on Templates (the Onboarding card) and from a client's checklist */
+async function v171ObEdit(){
+  try{await v171Load(true);}catch(e){}
+  V171.oe=v171ObItems().map(function(i){return Object.assign({},i);});
+  const U=v171ObUpd();
+  nwModal('v171O','<div class="nw-m-head"><div class="nw-m-titles"><div class="nw-kicker">Templates · Onboarding</div><h2>Your onboarding checklist</h2></div>'+
+      '<button type="button" class="nw-icon-btn" onclick="nwModalClose()" aria-label="Close">'+nwIc('x',18)+'</button></div>'+
+    '<div class="nw-m-body v171-m">'+
+      '<p class="v171-note">What every new client sends you, and what the team checks. Each client gets these on their Onboarding checklist, with a due date that many days after it starts. A change here reaches clients whose checklist is already started too.</p>'+
+      '<div class="v171-ot" id="v171OL"></div>'+
+      '<div><button type="button" class="rd-btn sm" onclick="v171OeAdd()">'+nwIc('plus',14)+'Add item</button></div>'+
+      '<label class="v171-f">Remind about a client update every<select class="nw-input" id="v171OEv" data-nofill="1">'+[2,3,5,7,14].map(function(n){return '<option value="'+n+'"'+(n===v171ObEvery()?' selected':'')+'>'+n+' days</option>';}).join('')+'</select></label>'+
+      '<label class="v171-f">Client update subject<input class="nw-input" id="v171OSub" maxlength="300" value="'+esc(U.subject)+'"></label>'+
+      '<label class="v171-f">Client update email<small>{checklist} becomes what is received and what is still needed.</small><textarea class="nw-input" id="v171OBody" rows="9">'+esc(U.body)+'</textarea></label>'+
+      v171PhHtml('v171OBody')+
+      '<p class="v120-msg" id="v171OMsg" role="status" aria-live="polite"></p>'+
+      '<div class="nw-m-foot"><button type="button" class="nw-btn nw-btn-ghost" onclick="v171OeUsual()">Use the usual checklist</button><span class="nw-grow"></span>'+
+        '<button type="button" class="nw-btn nw-btn-ghost" onclick="nwModalClose()">Cancel</button>'+
+        '<button type="button" class="nw-btn nw-btn-primary" id="v171OGo" onclick="v171OeSave()">'+nwIc('check',15)+'Save checklist</button></div></div>',true);
+  v171OePaint();
+}
+function v171OeRead(){
+  document.querySelectorAll('#v171OL .v171-or').forEach(function(r,i){
+    const x=V171.oe[i];if(!x)return;
+    x.name=r.querySelector('[data-f=name]').value;x.desc=r.querySelector('[data-f=desc]').value;
+    x.who=r.querySelector('[data-f=who]').value;x.req=r.querySelector('[data-f=req]').checked;x.days=parseInt(r.querySelector('[data-f=days]').value,10)||0;
+  });
+}
+function v171OePaint(){
+  const L=document.getElementById('v171OL');if(!L)return;
+  L.innerHTML=V171.oe.map(function(x,i){
+    return '<div class="v171-or"><div class="g">'+
+      '<input class="nw-input" data-f="name" maxlength="120" value="'+esc(x.name||'')+'" aria-label="Item '+(i+1)+' name" placeholder="What it is">'+
+      '<input class="nw-input" data-f="desc" maxlength="300" value="'+esc(x.desc||'')+'" aria-label="Item '+(i+1)+' description" placeholder="What the client should send (optional)">'+
+      '<div class="row"><label>Who<select data-f="who" data-nofill="1"><option value="client"'+(x.who!=='team'?' selected':'')+'>The client</option><option value="team"'+(x.who==='team'?' selected':'')+'>The team (internal)</option></select></label>'+
+        '<label><input type="checkbox" data-f="req"'+(x.req!==false?' checked':'')+'> Required</label>'+
+        '<label>Due after<input class="nw-input" type="number" min="0" max="90" data-f="days" value="'+esc(String(parseInt(x.days,10)||0))+'"> days</label></div></div>'+
+      '<div class="x"><button type="button" class="rd-btn sm" onclick="v171OeMove('+i+',-1)" aria-label="Move item '+(i+1)+' up"'+(i?'':' disabled')+'>↑</button>'+
+        '<button type="button" class="rd-btn sm" onclick="v171OeMove('+i+',1)" aria-label="Move item '+(i+1)+' down"'+(i<V171.oe.length-1?'':' disabled')+'>↓</button>'+
+        '<button type="button" class="rd-btn sm" onclick="v171OeDel('+i+')" aria-label="Remove item '+(i+1)+'">✕</button></div></div>';
+  }).join('')||'<p class="nw-muted">No items yet.</p>';
+}
+function v171OeAdd(){v171OeRead();V171.oe.push({id:'o'+Date.now().toString(36),name:'',desc:'',who:'client',req:true,days:7});v171OePaint();const r=document.querySelectorAll('#v171OL [data-f=name]');if(r.length)r[r.length-1].focus();}
+function v171OeDel(i){v171OeRead();V171.oe.splice(i,1);v171OePaint();}
+function v171OeMove(i,d){v171OeRead();const j=i+d;if(j<0||j>=V171.oe.length)return;const t=V171.oe[i];V171.oe[i]=V171.oe[j];V171.oe[j]=t;v171OePaint();}
+function v171OeUsual(){V171.oe=V171_OB.map(function(i){return Object.assign({},i);});v171OePaint();document.getElementById('v171OSub').value=V171_UPD.subject;document.getElementById('v171OBody').value=V171_UPD.body;}
+async function v171OeSave(){
+  v171OeRead();
+  const msg=document.getElementById('v171OMsg'),go=document.getElementById('v171OGo'),say=function(t){if(msg){msg.textContent=t;msg.classList.add('err');}};
+  const items=V171.oe.map(function(x){return {id:x.id,name:String(x.name||'').trim().slice(0,120),desc:String(x.desc||'').trim().slice(0,300),who:x.who==='team'?'team':'client',req:x.req!==false,days:Math.max(0,Math.min(90,parseInt(x.days,10)||0))};})
+    .filter(function(x){return x.name;});
+  if(!items.length)return say('Keep at least one item.');
+  const sub=String(document.getElementById('v171OSub').value||'').trim(),body=String(document.getElementById('v171OBody').value||'').replace(/\r/g,'').trim();
+  const ev=parseInt(document.getElementById('v171OEv').value,10)||3;
+  if(go)go.disabled=true;
+  try{
+    await v171Put('catalyst_onboarding',function(o){
+      o.items=items;o.every=ev;o.email={subject:sub===V171_UPD.subject?'':sub,body:body===V171_UPD.body?'':body};o.by=v171Me();o.at=new Date().toISOString();return o;
+    });
+  }catch(e){if(go)go.disabled=false;return say('Could not save it: '+((e&&e.message)||e));}
+  nwModalClose();nwToast('Checklist saved. Every client’s onboarding follows it.');
+  try{v132Paint();}catch(e){}v171ObPaint();
+}
+
+/* ---------- 4. client reviews on a schedule ---------- */
+const V171_EVERY={monthly:[1,'Every month'],bimonthly:[2,'Every 2 months'],quarterly:[3,'Every quarter'],semiannual:[6,'Twice a year'],annual:[12,'Every year']};
+function v171Rv(email){return v171S('catalyst_reviews')[v171Low(email)]||null;}
+function v171AddMonths(ymd,n){const d=new Date(String(ymd).slice(0,10)+'T12:00:00Z');if(isNaN(d))return '';const day=d.getUTCDate();d.setUTCDate(1);d.setUTCMonth(d.getUTCMonth()+n);
+  const last=new Date(Date.UTC(d.getUTCFullYear(),d.getUTCMonth()+1,0)).getUTCDate();d.setUTCDate(Math.min(day,last));return d.toISOString().slice(0,10);}
+/* the last review: the newest call filed under Client review, else the newest review brief, else today */
+function v171LastReview(email){
+  const l=v171Lead(email);let best='';
+  try{(v137CallsOf(l||{email:email,emails:[email]})||[]).forEach(function(x){if(x.stage==='review'){const d=String(x.start||'').slice(0,10);if(d>best)best=d;}});}catch(e){}
+  try{const d=l&&v136Doc(l,v136St('review'));if(d&&d.at){const y=v154Ymd(new Date(d.at));if(y>best)best=y;}}catch(e){}
+  return best;
+}
+function v171RvHtml(email){
+  const r=v171Rv(email)||{},E=esc(nwJs(email)),ev=V171_EVERY[r.every];
+  return '<div class="v171-rv" data-e="'+esc(v171Low(email))+'"><b class="h">Client reviews on a schedule</b>'+
+    '<div class="row"><label>How often<select data-nofill="1" id="v171RvE" onchange="v171RvPick('+E+',this.value)"><option value="">Not on a schedule</option>'+
+      Object.keys(V171_EVERY).map(function(k){return '<option value="'+k+'"'+(k===r.every?' selected':'')+'>'+V171_EVERY[k][1]+'</option>';}).join('')+'</select></label>'+
+      '<label>Next review<input type="date" id="v171RvN" value="'+esc(r.next||'')+'"></label>'+
+      '<button type="button" class="rd-btn sm pri" onclick="v171RvSave('+E+')">Save</button></div>'+
+    '<p>'+esc(ev&&r.next?'Next review '+v155Long(r.next+'T12:00:00')+'. Today reminds you a week before. The review brief reads the earlier review briefs and the calls filed under Client review, to bring up what is still open.'
+      :'Set how often this client has reviews, and Today reminds you a week before each one. The review brief reads the earlier reviews.')+'</p></div>';
+}
+function v171RvPick(email,every){
+  const n=document.getElementById('v171RvN');if(!n||!V171_EVERY[every]||n.value)return;
+  n.value=v171AddMonths(v171LastReview(email)||v154Today(),V171_EVERY[every][0]);
+  if(n.value<v154Today())n.value=v171AddMonths(v154Today(),V171_EVERY[every][0]);
+}
+async function v171RvSave(email){
+  const every=String((document.getElementById('v171RvE')||{}).value||''),next=String((document.getElementById('v171RvN')||{}).value||'');
+  if(every&&!next){nwToast('Pick the date of the next review.');return;}
+  try{await v171Put('catalyst_reviews',function(o){o[v171Low(email)]=every?{every:every,next:next,by:v171Me(),at:new Date().toISOString()}:null;return o;});}
+  catch(e){nwToast('Could not save it: '+((e&&e.message)||e));return;}
+  nwToast(every?'Saved. The next review is '+v171Day(next)+'.':'Reviews are not on a schedule for this client.');
+  v171RvPaint(email);try{v137Refresh();}catch(e){}
+}
+function v171RvPaint(email){
+  document.querySelectorAll('.v171-rv[data-e="'+v171Low(email)+'"]').forEach(function(b){b.outerHTML=v171RvHtml(email);});
+}
+(function(){
+  const _p=v136PrepHtml;
+  v136PrepHtml=function(lead,st){
+    const h=_p.apply(this,arguments);
+    if(!st||st.key!=='review'||!lead)return h;
+    const email=lead.email;
+    if(!V171.s)v171Load().then(function(){v171RvPaint(email);}).catch(function(){});
+    return v171RvHtml(email)+h;
+  };
+  /* a review brief that starts moves the next review on, once its date is close */
+  const _s=v137Start;
+  v137Start=async function(l,s){
+    const r=await _s.apply(this,arguments);
+    if(s==='review')try{
+      await v171Load();const x=v171Rv(l.email),ev=x&&V171_EVERY[x.every];
+      if(ev&&x.next&&x.next<=v154Plus(v154Today(),14)){
+        let n=x.next;while(n<=v154Today())n=v171AddMonths(n,ev[0]);if(n===x.next)n=v171AddMonths(n,ev[0]);
+        await v171Put('catalyst_reviews',function(o){const k=v171Low(l.email);o[k]=Object.assign({},o[k]||x,{next:n,done:x.next,at:new Date().toISOString()});return o;});
+      }
+    }catch(e){}
+    return r;
+  };
+})();
+
+/* ---------- Today and the bell: follow-up emails, client updates, reviews ---------- */
+function v171Items(){
+  const out=[],today=v154Today(),F=v171S('catalyst_followups'),done=F.done||{},by=(V137.L&&V137.L.by)||{};
+  (AP_FT.items||[]).forEach(function(c){
+    const at=c.start||c.created_at;if(!v137Recent(at)||String(at)<V171.since)return;
+    const m=apCm(c.id)||{};if(!m.lead_stage||m.lead_stage==='none'||!m.lead_email||done[String(c.id)])return;
+    const st=v136St(m.lead_stage);if(!st||!v171Tpl(st.key).on)return;
+    const lead=by[v171Low(m.lead_email)]||v171Lead(m.lead_email);if(!lead)return;
+    out.push({kind:'v171mail',key:'v171:mail:'+c.id,id:String(c.id),email:v171Low(m.lead_email),lead:lead,st:st,c:c,at:at});
+  });
+  const O=v171S('catalyst_onboard');
+  Object.keys(O).forEach(function(e){
+    const x=O[e];if(!x||!x.start)return;const S=x.sched||{};if(S.on===false||!S.next||S.next>today)return;
+    const c=v171ObCount(v171ObList(e));if(!c.out)return;
+    out.push({kind:'v171onb',key:'v171:onb:'+e+':'+S.next,email:e,lead:by[e]||v171Lead(e)||{email:e},n:c.out,at:S.next+'T09:00:00'});
+  });
+  const R=v171S('catalyst_reviews');
+  Object.keys(R).forEach(function(e){
+    const x=R[e];if(!x||!x.every||!x.next||x.done===x.next)return;
+    if(x.next>v154Plus(today,7)||x.next<v154Plus(today,-14))return;
+    out.push({kind:'v171rev',key:'v171:rev:'+e+':'+x.next,email:e,lead:by[e]||v171Lead(e)||{email:e},next:x.next,at:x.next+'T09:00:00'});
+  });
+  return out;
+}
+(function(){
+  const _l=v137Load;
+  v137Load=async function(){
+    const r=await _l.apply(this,arguments);
+    try{
+      await v171Load();
+      const base=(V137.items||[]).filter(function(x){return !/^v171/.test(x.kind);});
+      V137.items=base.concat(v171Items()).sort(function(a,b){return String(b.at).localeCompare(String(a.at));});
+      return V137.items;
+    }catch(e){return r;}
+  };
+  const _t=v137ItemText;
+  v137ItemText=function(x){
+    if(x&&x.kind==='v171mail'){const who=v171Name(x.lead,x.email);
+      return {t:'Follow-up email: your '+x.st.name+' call with '+who+(v137D(x.at)?' on '+v137D(x.at):''),s:'Draft it from your '+x.st.name+' email template?',b:'Draft the email'};}
+    if(x&&x.kind==='v171onb')return {t:'Client update due: '+v171Name(x.lead,x.email)+' has '+nwPlural(x.n,'onboarding item')+' outstanding',s:'Draft the update email?',b:'Draft the update'};
+    if(x&&x.kind==='v171rev')return {t:'Client review: '+v171Name(x.lead,x.email)+' on '+v171Day(x.next),s:'Prepare the review brief from the earlier reviews?',b:'Prepare it'};
+    return _t.apply(this,arguments);
+  };
+  const _o=v137Open;
+  v137Open=function(key){
+    const x=(V137.items||[]).find(function(i){return i.key===key;});
+    if(/^v171:mail:/.test(key))return v171MailCall(key.slice(10),true);
+    if(/^v171:onb:/.test(key))return v171ObDraft(x?x.email:key.slice(9).replace(/:[^:]*$/,''),true);
+    if(/^v171:rev:/.test(key)){const e=x?x.email:key.slice(9).replace(/:[^:]*$/,'');if(!window._e1)try{window._e1=apE1Leads();}catch(z){}const l=v171Lead(e);return v136Ask(l?l.email:e,'review',false);}
+    return _o.apply(this,arguments);
+  };
+})();
+
+/* ---------- a transcript from another tool, from Calls ---------- */
+function v171AddTx(){V171.tx=true;v154AddDoc();}
+(function(){
+  const _u=v145WsUpload;
+  v145WsUpload=function(){
+    const r=_u.apply(this,arguments);
+    if(V171.tx){
+      V171.tx=false;
+      try{
+        const t=document.querySelector('#v145WU input[name=v145k][value=text]');if(t){t.checked=true;v145WsKind();}
+        const h=document.querySelector('#v145WU h2');if(h)h.textContent='Add a call transcript';
+        const nm=document.getElementById('v145WUName');
+        if(nm){const lab=document.createElement('label');lab.className='v145-f';
+          lab.innerHTML='<span>Recorded with</span><select class="nw-input" id="v171Tool" data-nofill="1">'+['Otter','Granola','Zoom','Microsoft Teams','Google Meet','Fireflies','Fathom','Another tool'].map(function(x){return '<option>'+esc(x)+'</option>';}).join('')+'</select>';
+          nm.closest('label').before(lab);}
+      }catch(e){}
+    }
+    return r;
+  };
+  const _g=v145WsUploadGo;
+  v145WsUploadGo=function(btn){
+    const t=document.getElementById('v171Tool'),d=document.getElementById('v145WUDesc');
+    if(t&&d&&!d.dataset.v171){d.dataset.v171='1';const v=String(d.value||'').trim();d.value=('Recorded with '+t.value+'.'+(v?' '+v:'')).slice(0,600);}
+    return _g.apply(this,arguments);
+  };
+})();
+/*@@v171end*/
+</script>
+
 
 
 
