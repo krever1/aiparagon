@@ -381,6 +381,76 @@ const ENG = 'eng-home@group.calendar.google.com', COH = 'cohort-2020@group.calen
     await ctx.close();
   }
 
+  // 8. v12.69.1: a phone photo of a binder's contents sheet (Kaeser, Dec 14). The reader read the table under the binder
+  //    as folders, nested the list under them, kept Word's "o" bullets and cut the names that run on to a second line.
+  {
+    ({ ctx, page } = await signedIn());
+    const out8 = [], body8 = [];
+    page.on('request', (r) => { const u = r.url(); if (!u.startsWith(env.BASE) && !u.startsWith('data:') && !u.startsWith('blob:')) { out8.push(r.method() + ' ' + u.split('?')[0]); const b = r.postData(); if (b) body8.push(b); } });
+    await page.evaluate(() => { closeAll(); go('home'); if (!el('askPanel').classList.contains('on')) toggleAsk(); });
+    const photo = await page.evaluate(() => {
+  const W = 1500, H = 2000, c = document.createElement('canvas'); c.width = W; c.height = H; const g = c.getContext('2d');
+  let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  g.fillStyle = '#2c2a2b'; g.fillRect(0, 0, W, H);                                     // a dark marble table
+  for (let i = 0; i < 70; i++) { g.strokeStyle = `rgba(230,225,220,${0.15 + rnd() * 0.5})`; g.lineWidth = 1 + rnd() * 5; g.beginPath(); let x = rnd() * W, y = rnd() * H; g.moveTo(x, y);
+    for (let k = 0; k < 4; k++) { x += (rnd() - 0.5) * 300; y += (rnd() - 0.3) * 260; g.quadraticCurveTo(x + (rnd() - 0.5) * 120, y + (rnd() - 0.5) * 120, x, y); } g.stroke(); }
+  g.fillStyle = 'rgba(235,230,225,0.55)'; g.font = 'bold 34px Arial';                  // veins the reader takes for letters
+  [['AS iy', 120, 90], ['Lat Kk', 60, 230], ['Fy', 70, 380], ['SRE', 190, 1960], ['Ae', 10, 320]].forEach(([t, x, y]) => { g.save(); g.translate(x, y); g.rotate((rnd() - 0.5) * 0.4); g.fillText(t, 0, 0); g.restore(); });
+  g.save(); g.translate(W / 2, H / 2); g.rotate(-0.012); g.transform(1, 0.008, 0, 1, 0, 0);   // the binder, a little askew
+  g.fillStyle = '#1b1b1b'; g.fillRect(-720, -650, 1440, 1310);
+  g.fillStyle = '#66c21f'; g.fillRect(-700, -640, 1380, 1290);
+  [['#d8f04a', 'Grievance', -480], ['#bfe85a', 'Personal rights', -300], ['#22d1a8', 'House rules', -120], ['#4fb0f0', 'Information', 40], ['#2f86e8', 'Property', 230], ['#ff2b4f', 'Quality of Life', 420]].forEach(([col, t, y]) => {
+    g.fillStyle = col; g.fillRect(678, y, 46, 170); g.save(); g.translate(708, y + 10); g.rotate(Math.PI / 2); g.fillStyle = '#1a1a1a'; g.font = '20px Arial'; g.fillText(t, 0, 0); g.restore(); });
+  const sx = -560, sy = -600, sw = 1120, sh = 1450;                                     // the sheet in the sleeve
+  const gr = g.createLinearGradient(sx, sy, sx + sw, sy + sh); gr.addColorStop(0, '#f4f4f2'); gr.addColorStop(1, '#dedede'); g.fillStyle = gr; g.fillRect(sx, sy, sw, sh);
+  const items = [['Face sheet'], ['Emergency Information'], ['Insurance'], ['Physical Report Community Care Facilities'], ['IPP'], ['Quarterly'], ['SIR'], ['Placement Packet'],
+    ['Grievance/ Grievance Acknowledgement'], ['Acknowledgement of Personal Rights/ Exit', 'Criteria/ House Rules'], ['HCBS Survey/ Acknowledgement'], ['Release of Information'],
+    ['Personal Property'], ['Quality of Life Questionnaire'], ['Rights of Individuals with Developmental', 'Disabilities']];
+  let y = sy + 170; g.fillStyle = '#2b2b2b';
+  items.forEach((lines) => { g.font = '26px "Courier New", monospace'; g.fillText('o', sx + 230, y - 2); g.font = '31px Arial';
+    lines.forEach((t, i) => { g.fillText(t, sx + 268, y); y += 48; }); });
+  g.restore();
+  const im = g.getImageData(0, 0, W, H), d = im.data;                                  // a camera's grain
+  for (let i = 0; i < d.length; i += 4) { const n = (rnd() - 0.5) * 18; d[i] += n; d[i + 1] += n; d[i + 2] += n; }
+  g.putImageData(im, 0, 0);
+  return c.toDataURL('image/jpeg', 0.86).split(',')[1];
+});
+    const shot = async (text) => {
+      await page.setInputFiles('#askPicIn', { name: 'IMG_4721.jpg', mimeType: 'image/jpeg', buffer: Buffer.from(photo, 'base64') }); await page.waitForTimeout(150);
+      if (text) await page.fill('#askInput', text); await page.click('.ask-in button[aria-label="Send"]');
+      await page.waitForFunction(() => !document.querySelector('#askLog [id^="v67w"]'), null, { timeout: 120000 }).catch(() => {}); await page.waitForTimeout(150);
+      return page.evaluate(() => { const b = [...document.querySelectorAll('#askLog .msg.bot')].slice(-1)[0]; const pid = Math.max(...Object.keys(V1267.props).map(Number));
+        const R = V1267.props[pid] || {}; return { t: b ? b.innerText.replace(/\s+/g, ' ').trim() : '', pid, items: (R.items || []).map((x) => (x.lvl ? '  ' : '') + x.n), title: R.title, dest: R.dest,
+          had: b ? b.querySelectorAll('.v12691-had').length : 0, btns: b ? [...b.querySelectorAll('.v1267-acts .btn')].map((x) => x.textContent.trim()) : [] }; });
+    };
+    const SHEET = ['Face sheet', 'Emergency Information', 'Insurance', 'Physical Report Community Care Facilities', 'IPP', 'Quarterly', 'SIR', 'Placement Packet',
+      'Grievance / Grievance Acknowledgement', 'Acknowledgement of Personal Rights / Exit Criteria / House Rules', 'HCBS Survey / Acknowledgement', 'Release of Information',
+      'Personal Property', 'Quality of Life Questionnaire', 'Rights of Individuals with Developmental Disabilities'];
+    const stock = await page.evaluate(() => subsOf('Agency').slice());
+    let r8 = await shot('call it agency and put in each entry as a sub binder for the image I sent');
+    check('8a a phone photo of a binder’s contents sheet: the 15 names on the sheet, in order, as folders, with no bullets, nothing from the table under it, and the names that run on to a second line whole', JSON.stringify(r8.items) === JSON.stringify(SHEET), JSON.stringify(r8.items));
+    check('8b "call it agency and put in each entry…" is the Agency binder (not a binder named after the rest of the sentence)', r8.dest === 'in:Agency' && /Where it goes Documents › Agency binder: more folders in a binder you have/i.test(r8.t), JSON.stringify({ dest: r8.dest, title: r8.title, t: r8.t }));
+    check('8c the Agency binder has them all: it says so, marks each one, and offers Open it instead of Add it', /I read 15 folders for Agency binder\. All of them are there already\./.test(r8.t) && r8.had === 14 && JSON.stringify(r8.btns) === JSON.stringify(['Open it', 'Change it first', 'Cancel']) && stock.length === 15, JSON.stringify({ t: r8.t, had: r8.had, btns: r8.btns, stock: stock.length }));
+    await page.evaluate(() => { SUB_BINDERS.Agency = subsOf('Agency').filter((x) => x !== 'SIR' && x !== 'Personal Property'); });
+    r8 = await shot('add these to the agency binder');
+    check('8d two of them taken off the binder: 13 there already, 2 new, and Add it is back', /I read 15 folders for Agency binder\. 13 are there already, so 2 are new\./.test(r8.t) && r8.had === 12 && r8.btns[0] === 'Add it', JSON.stringify({ t: r8.t, had: r8.had, btns: r8.btns }));
+    await page.click(`#v67c${r8.pid} button:has-text("Add it")`); await page.waitForTimeout(300);
+    const ag = await page.evaluate(() => subsOf('Agency').slice());
+    check('8e Add it puts back only the two that were missing', ag.length === 15 && ag.includes('SIR') && ag.includes('Personal Property') && /2 folders added to Agency binder \(13 already there\)/.test(await lastToast(page)), JSON.stringify({ ag, toast: await lastToast(page) }));
+    r8 = await shot('');
+    check('8f with nothing said: the same 15 folders for a new binder, which it asks you to name', JSON.stringify(r8.items) === JSON.stringify(SHEET) && r8.dest === 'team' && /I read 15 folders\. Give the binder a name, then add it\./.test(r8.t), JSON.stringify({ t: r8.t, items: r8.items }));
+    check('8g the photo never left the page (only the word reader is fetched, and the team’s settings saved)', out8.every((u) => /cdn\.jsdelivr\.net\/npm\/(tesseract|@tesseract)/.test(u) || /supabase\.co\/rest\/v1\/(np_demo_program|np_demo_audit_log|np_presence|np_demo_presence)/.test(u))
+      && !body8.some((b) => /\/9j\/|iVBORw0KGgo|data:image|blob:/.test(b)), JSON.stringify(out8.filter((u) => !/jsdelivr/.test(u))));
+    const u8 = await page.evaluate(() => ({
+      names: ['agency and put in each entry as a sub binder for the image I', 'Health and Safety binder', 'Dental, thanks', 'Intake then add the tabs', 'medical forms for the clients'].map(v12691Name),
+      clean: ['o Face sheet', 'Grievance/ Grievance Acknowledgement', 'Rights /Exit', 'Notes and/or plans', 'o', 'Ombudsman reports'].map(v1267Clean),
+      shot: (() => { const c = document.createElement('canvas'); c.width = 980; c.height = 460; const g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, 980, 460); g.fillStyle = '#202124'; g.font = '18px Arial'; g.fillText('Insurance', 60, 120); return v12691IsPhoto(c, { type: 'image/jpeg' }); })() }));
+    check('8h a name given stops where the sentence goes on ("…and put", ", thanks", "then", "for the"), keeps an "and" inside the name, and starts with a capital', JSON.stringify(u8.names) === JSON.stringify(['Agency', 'Health and Safety binder', 'Dental', 'Intake', 'Medical forms']), JSON.stringify(u8.names));
+    check('8i Word’s "o" bullet comes off and a slash with a space reads as " / " (as the binders write it); "and/or" and a name starting with O stay', JSON.stringify(u8.clean) === JSON.stringify(['Face sheet', 'Grievance / Grievance Acknowledgement', 'Rights / Exit', 'Notes and/or plans', '', 'Ombudsman reports']), JSON.stringify(u8.clean));
+    check('8j a screenshot, even saved as a JPEG, is read whole (only a camera photo is cut to its sheet)', u8.shot === false);
+    await ctx.close();
+  }
+
   check('no page errors', errors.length === 0, errors.join(' | '));
   console.log(`\n${pass} passed, ${fail} failed`);
   if (failures.length) console.log('Failures:\n - ' + failures.join('\n - '));
