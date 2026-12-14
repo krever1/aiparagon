@@ -102,7 +102,14 @@ const STF = { email: 'theo@lakeside.test', name: 'Theo Grant' };
     await Promise.all([page.waitForNavigation({ waitUntil: 'load' }), page.locator('#view button:has-text("Sign out")').first().click()]);
     await booted(page); await settle(page, 400);
     check('signed out, the sign-in page shows', await page.evaluate(() => getComputedStyle(el('login')).display !== 'none' && !el('app').classList.contains('on')));
-    await google(page); await inApp(page); await settle(page, 1200);
+    // v12.67.2: loading the team takes a few seconds on a real connection; slow it down here so the wait can be seen
+    const slow = async (r) => { await new Promise((z) => setTimeout(z, 1500)); return r.fallback(); };
+    await D.ctx.route(/\/rest\/v1\/rpc\/np_my_org/, slow);
+    await google(page);
+    const w = await page.evaluate(() => ({ on: el('login').classList.contains('np-signing'), say: el('lgWaitT').innerText, box: getComputedStyle(el('lgWait')).display, form: getComputedStyle(el('credBox')).display, gbtn: !!(el('liGoogle') && el('liGoogle').offsetParent), app: el('app').classList.contains('on') }));
+    check('back from Google, the card says it is signing you in while the team loads, not the form again (v12.67.2)', w.on && /Signing you in with Google/.test(w.say) && w.box === 'flex' && w.form === 'none' && !w.gbtn && !w.app, JSON.stringify(w));
+    await inApp(page); await D.ctx.unroute(/\/rest\/v1\/rpc\/np_my_org/, slow); await settle(page, 1200);
+    check('then the dashboard opens and the waiting line is gone', await page.evaluate(() => el('app').classList.contains('on') && !el('login').classList.contains('np-signing') && getComputedStyle(el('login')).display === 'none'));
     const s = await page.evaluate(() => ({ role: state.role, team: agencyName(), email: AUTH.email }));
     check('Continue with Google opens their team again, as its director', s.role === 'director' && /Lakeside Care/.test(s.team) && s.email === DIR.email, JSON.stringify(s));
     check('the sign-in is logged in the change log as a sign-in', await page.evaluate((em) => (typeof AUDIT !== 'undefined' ? AUDIT : []).some((a) => /Signed in/.test(a.a || a.action || JSON.stringify(a)) ), DIR.email));
@@ -124,6 +131,23 @@ const STF = { email: 'theo@lakeside.test', name: 'Theo Grant' };
     await ctx.close();
   }
 
+  // ---------------- 4b. v12.67.2: the same waiting line after Sign in with a password ----------------
+  {
+    const { ctx, page } = await open();
+    await page.goto(PORTAL, { waitUntil: 'load' }); await booted(page);
+    await page.fill('#liEmail', 'pat@harbor.test'); await page.fill('#liPw', 'not-the-password'); await page.click('#liGo'); await settle(page, 900);
+    const bad = await page.evaluate(() => ({ on: el('login').classList.contains('np-signing'), form: getComputedStyle(el('credBox')).display, err: getComputedStyle(el('liErr')).display !== 'none' }));
+    check('a wrong password puts the form back with the reason', !bad.on && bad.form !== 'none' && bad.err, JSON.stringify(bad));
+    const slow = async (r) => { await new Promise((z) => setTimeout(z, 1500)); return r.fallback(); };
+    await ctx.route(/\/rest\/v1\/rpc\/np_my_org/, slow);
+    await page.fill('#liPw', 'pat-pass-123'); await page.click('#liGo'); await settle(page, 400);
+    const w = await page.evaluate(() => ({ on: el('login').classList.contains('np-signing'), say: el('lgWaitT').innerText, form: getComputedStyle(el('credBox')).display }));
+    check('after Sign in the card says it is signing you in until the team opens', w.on && /^Signing you in/.test(w.say) && !/Google/.test(w.say) && w.form === 'none', JSON.stringify(w));
+    await inApp(page); await ctx.unroute(/\/rest\/v1\/rpc\/np_my_org/, slow);
+    check('and the dashboard opens', await page.evaluate(() => el('app').classList.contains('on') && !el('login').classList.contains('np-signing')));
+    await ctx.close();
+  }
+
   // ---------------- 5. a Google account with no portal login ----------------
   {
     const { ctx, page } = await open();
@@ -132,6 +156,8 @@ const STF = { email: 'theo@lakeside.test', name: 'Theo Grant' };
     await google(page); await settle(page, 1500);
     const r = await page.evaluate(() => ({ app: el('app').classList.contains('on'), tok: !!sbTok() }));
     check('signing in with a Google account the portal does not know does not open anything', !r.app && !r.tok, JSON.stringify(r));
+    const f = await page.evaluate(() => ({ on: el('login').classList.contains('np-signing'), form: getComputedStyle(el('credBox')).display, gbtn: !!(el('liGoogle') && el('liGoogle').offsetParent) }));
+    check('the form and the Google button come back with the reason (v12.67.2)', !f.on && f.form !== 'none' && f.gbtn, JSON.stringify(f));
     check('and says how to start a team or join one', /doesn.t have a portal login yet/.test(await err(page)), await err(page));
     await ctx.close();
   }

@@ -2456,6 +2456,13 @@ body{font-size:15px}
 #login #liGoogle:focus-visible{outline:none;border-color:#1F6B52;box-shadow:0 0 0 4px rgba(31,107,82,.14)}
 #login #liGoogle:disabled{opacity:.6;cursor:default}
 #login #liGoogle svg{width:18px;height:18px;flex:none}
+/* v12.67.2: while it signs you in (back from Google, or after Sign in) the card says so instead of showing the form again */
+#login .lg-wait{display:none;align-items:center;gap:12px;margin:10px 0 4px;padding:16px 18px;border:1px solid #DCE3DF;border-radius:12px;background:#F6F8F7;color:#14211C;font-size:16px;font-weight:600;line-height:1.35}
+#login.np-signing .lg-wait{display:flex}
+#login.np-signing #credBox,#login.np-signing #roleGrid{display:none!important}
+#login .lg-spin{width:18px;height:18px;flex:none;border-radius:50%;border:2px solid #CBD5D0;border-top-color:#1F6B52;animation:lgspin .8s linear infinite}
+@keyframes lgspin{to{transform:rotate(360deg)}}
+@media (prefers-reduced-motion:reduce){#login .lg-spin{animation-duration:2.4s}}
 #login .lg-other{margin-top:16px;font-size:14px;color:#5A6A63;text-align:left}
 #login #fpBack a{font-size:14px;font-weight:600;text-decoration:none}
 #login #regSwap{text-align:left!important;font-size:14px;color:#5A6A63;margin-top:20px!important}
@@ -4247,6 +4254,7 @@ body.v1260-dragging,body.v1260-dragging *{cursor:grabbing!important;user-select:
     <h1 id="loginTitle">Welcome back</h1>
     <p class="sub" id="loginSub"></p>
 
+    <div id="lgWait" class="lg-wait" role="status" aria-live="polite"><span class="lg-spin" aria-hidden="true"></span><span id="lgWaitT">Signing you in…</span></div>   <!-- v12.67.2 -->
     <div id="credBox" style="display:none">
       <div class="field"><label for="liEmail">Work email</label><div class="lg-inp"><svg class="lg-ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"></rect><path d="m3 7 9 6 9-6"></path></svg><input class="inp" id="liEmail" type="email" autocomplete="email" placeholder="you@example.org" onkeydown="if(event.key==='Enter')el('liPw').focus()"></div></div>
       <div class="field"><div class="lg-lrow"><label for="liPw">Password</label><a href="#" id="liForgotWrap" style="display:none" onclick="event.preventDefault();forgotOpen()">Forgot password?</a></div>
@@ -22685,7 +22693,7 @@ function saveTplAssign(tid){
    The director sets their own email + password — either on the welcome screen or later
    from Account settings. Real Supabase Auth when the project is configured;
    a clearly-labelled local credential otherwise so the pilot still works. */
-const APP_VERSION='v12.67.1 beta';                                     // v12.22: the one build label, on the sign-in screen and in the sidebar
+const APP_VERSION='v12.67.2 beta';                                     // v12.22: the one build label, on the sign-in screen and in the sidebar
 try{ const vs=document.getElementById('verStamp'); if(vs) vs.textContent=APP_VERSION; }catch(e){}
 let AUTH={ email:'', session:null, mode:'none' };   // mode: supabase | local | none
 /* ── v9.28: per-user layer ─────────────────────────────────────────────
@@ -23033,8 +23041,21 @@ async function resetSave(){
   }catch(e){ go.disabled=false; say('Could not reach the sign-in service. Try again in a moment.'); }
 }
 /* v12.16: messages on the sign-in card stay until the next try (a toast is gone in two seconds) */
-function regSay(msg){ toast(msg); const m=el('liErr'); if(m){ m.textContent=msg; m.style.display='block'; } }
+function regSay(msg){ lgWait(false); toast(msg); const m=el('liErr'); if(m){ m.textContent=msg; m.style.display='block'; } }
+/* v12.67.2: a signed-in page can take several seconds to load the team. Until it opens, the card says it is signing
+   you in (the form and the Google button go, so nothing looks stuck and nobody starts again); an error puts the form back. */
+let LG_WAIT_T=null;
+function lgWait(on,msg){
+  const lg=el('login'); if(!lg) return;
+  clearTimeout(LG_WAIT_T); LG_WAIT_T=null;
+  lg.classList.toggle('np-signing',!!on);
+  if(!on) return;
+  const t=el('lgWaitT'); if(t) t.textContent=msg||'Signing you in\u2026';
+  LG_WAIT_T=setTimeout(()=>{ const x=el('lgWaitT'); if(x&&lg.classList.contains('np-signing')) x.textContent='Still opening your team\u2019s workspace\u2026'; },7000);
+}
+function lgWaitEnd(){ let nav=false; try{ nav=!!sessionStorage.getItem('np_stay'); }catch(e){} if(!nav) lgWait(false); }   // not while the page is about to load again
 function loginErr(msg,offerAgency){
+  lgWait(false);
   const m=el('liErr'); if(!m) return;
   m.innerHTML=esc(msg)+(offerAgency?'<br><a href="#" onclick="event.preventDefault();agencyFromLogin()" style="color:var(--navy);font-weight:700">Set up a new team with this login</a>':'');
   m.style.display='block';
@@ -23384,6 +23405,7 @@ function showRolePicker(){
 async function doLogin(){
   if(window._regMode) return finishRegister();
   const g=window.__npgIn; window.__npgIn=null;                      // v12.58: signed in with Google already (npgReturn)
+  lgWait(true,g?'Signing you in with Google\u2026':'Signing you in\u2026');   // v12.67.2
   const r=g?await npgLoginCheck(g):await authLogin(el('liEmail').value, el('liPw').value);
   if(!r.ok){ loginErr(r.msg,r.noAgency); return; }
   el('liErr').style.display='none';
@@ -23393,7 +23415,7 @@ async function doLogin(){
      from a clean page, so nothing of one agency can show in, or be saved into, another. */
   if(NP_ACCT!==BOOT_ACCT){ npStay(); location.replace(location.pathname+location.search); return; }   // v12.63: npStay keeps the sign-in
   if(iso(zNow())!==T){ npStay(); location.replace(location.pathname+location.search); return; }   // v12.19: the sign-in page was opened on an earlier day; open today's dashboard
-  if(lsGet('np_setup_pending')) return newAgencyContinue();
+  if(lsGet('np_setup_pending')){ lgWait(false); return newAgencyContinue(); }
   SB_DEAD=false;                                                     // v12.37: what waited for this sign-in goes first
   if(SB_HELD.length){ try{ await sbHeldFlush(); }catch(e){} }
   logAudit('Signed in',AUTH.email);
@@ -23405,7 +23427,7 @@ async function doLogin(){
   /* v12.13: if the role is not known yet, open the staff view (never the director's) and move to
      the right one as soon as the workspace says what it is */
   const r0=roleFor();
-  signIn(r0||(ORG_ID?'staff':'director'));
+  signIn(r0||(ORG_ID?'staff':'director')); lgWait(false);           // v12.67.2
   if(!r0) whenHydrated(()=>{ const r=roleFor(); if(r&&r!==state.role) signIn(r); },8000);
 }
 
@@ -23477,6 +23499,7 @@ async function npgReturn(rec){
     bootReveal();
   };
   if(rec.err||!rec.code){ await screen(); return npgSay(rec.mode,npgErrText(rec.err,rec.desc)); }
+  lgWait(true,'Signing you in with Google\u2026');                // v12.67.2: not the form again while it works
   let d={}, ok=false;
   try{ const r=await fetch(BACKEND.url+'/auth/v1/token?grant_type=pkce',{method:'POST',
       headers:{'Content-Type':'application/json',apikey:BACKEND.anon},body:JSON.stringify({auth_code:rec.code,code_verifier:rec.v})});
@@ -23489,17 +23512,17 @@ async function npgReturn(rec){
   const em=el('liEmail'); if(em) em.value=email;
   if(rec.mode==='signin'){
     const rb=el('liRemember'); if(rb) rb.checked=rec.rem!==false;
-    window.__npgIn={isNew}; return doLogin();
+    window.__npgIn={isNew}; try{ return await doLogin(); } finally{ lgWaitEnd(); }
   }
   if(rec.mode==='join'){
     const inv=window._joinInvite;
-    if(!inv) return npgSignOut();                                    // the invite was used or is not valid: joinBoot said so
+    if(!inv){ lgWait(false); return npgSignOut(); }                  // the invite was used or is not valid: joinBoot said so
     if(inv.email&&String(inv.email).toLowerCase()!==email){
       npgSignOut();
       return regSay('This invite was sent to '+inv.email+'. Continue with Google using that account, or set a password below.');
     }
   }
-  window.__npg={isNew}; return finishRegister();
+  window.__npg={isNew}; try{ return await finishRegister(); } finally{ lgWaitEnd(); }
 }
 /* a Google sign-in on the sign-in page: the same checks as a password, and a login Google has only just made
    (no team of its own yet) is sent to start a team or open its invite, as an unknown email would be */
