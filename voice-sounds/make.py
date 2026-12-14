@@ -1,8 +1,8 @@
 # Sounds for the voice agent (#4): the ringing heard during a live transfer (ring.mp3), the old hold music (hold.mp3), and
 # two background loops, synthesized, no recordings: light ambient (room tone) and quiet office
-# (room tone, distant typing, a faint murmur nobody can make words out of). 60 s, seamless, mono, phone band.
+# (room tone and distant typing; the faint murmur it had was taken out on Dec 14). 60 s, seamless, mono, phone band.
 # Vapi plays a background sound file at the loudness it has (there is no volume setting), so the levels below are the
-# volume callers hear: light ambient about -42 dBFS, quiet office about -39 dBFS, both well under the agent's voice.
+# volume callers hear: light ambient about -42 dBFS, quiet office about -42 dBFS (-39 with the murmur it had), both well under the agent's voice.
 # Run from the repo root: python3 voice-sounds/make.py voice-sounds   (needs numpy, scipy and ffmpeg with libmp3lame)
 # The seed is fixed, so the same levels give the same files. Kept off the live site by .vercelignore.
 import sys, subprocess, numpy as np
@@ -126,7 +126,10 @@ def ringback():
 
 out_dir = sys.argv[1]
 light = seamless(norm_rms(room_tone(), -42))
-office = seamless(norm_rms(room_tone(), -44) + norm_rms(typing(), -45) + norm_rms(murmur(), -43))
+# Dec 14: no murmur in the office. On Alpine Ridge's calls (Erica, Dec 11) it read as a voice under Ava's. It is still
+# made, and thrown away, so the seed's sequence and the other three files stay exactly as they were.
+office_parts = (norm_rms(room_tone(), -44), norm_rms(typing(), -45)); murmur()
+office = seamless(office_parts[0] + office_parts[1])
 write(light, out_dir + '/light-ambient.mp3'); write(office, out_dir + '/quiet-office.mp3')
 hold = norm_rms(hold_music(), -24); write(hold, out_dir + '/hold.mp3')
 ring = ringback(); ring = ring * (10 ** (-20 / 20) / np.sqrt(np.mean(ring[: SR * 2] ** 2))); write(ring, out_dir + '/ring.mp3')
