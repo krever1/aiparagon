@@ -22,7 +22,7 @@ const NOW = new Date(2026, 10, 11, 9, 0, 0);
   const env = await H.start(process.argv[2]);
   const errors = [];
   const dir = 'dana@maple.test';
-  const S = { email: dir, password: 'qa-pass-1234', role: 'director',
+  const S = { email: dir, password: 'Qa-pass-1234', role: 'director',
     program: [{ key: 'users', value: { map: { [dir]: { name: 'Dana Director', role: 'director', title: 'Executive Director' } } } },
       { key: 'org', value: { name: 'Maple Care' } },
       { key: 'pilot', value: { signatures: { ['u:' + dir]: { by: 'Dana Director', at: 'Oct 1, 2026', role: 'Director' } } } }] };

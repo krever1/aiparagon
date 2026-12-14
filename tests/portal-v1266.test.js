@@ -24,7 +24,7 @@ const IC1 = 'i0123456789ab', IC2 = 'iba9876543210';
   const env = await H.start(process.argv[2]);
   const errors = [];
   const dir = 'ezra@maple.test';
-  const S = { email: dir, password: 'qa-pass-1234', role: 'director',
+  const S = { email: dir, password: 'Qa-pass-1234', role: 'director',
     program: [{ key: 'users', value: { map: { [dir]: { name: 'Ezra Director', role: 'director', title: 'Executive Director' } } } },
       { key: 'hidesample', value: { v: true } },
       { key: 'pilot', value: { signatures: { ['u:' + dir]: { by: 'Ezra Director', at: 'Oct 1, 2026', role: 'Director' } } } }] };

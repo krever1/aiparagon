@@ -18617,7 +18617,7 @@ async function orgJoinByToken(token){
       body:JSON.stringify({p_token:token})});
     if(!r.ok) return null;
     const v=await r.json().catch(()=>null);
-    if(v&&typeof v==='string'){ ORG_ID=v; ORG_READY=true; lsSet('np_org_id',v); MEMBER_ROLE=await memberRoleFetch(); return v; }   // v12.13: the role in the agency just joined
+    if(v&&typeof v==='string'){ ORG_ID=v; ORG_READY=true; lsSet('np_org_id',v); MEMBER_ROLE=await memberRoleFetch(); await teamStatusFetch(); return v; }   // v12.13: the role in the agency just joined (v12.70: and whether it is approved; the spare team the sign-up made waited)
   }catch(e){}
   return null;
 }
@@ -23382,13 +23382,17 @@ function teamGateView(){
         <button class="btn ghost" type="button" onclick="signOut()">Sign out</button></div>
       <p class="np-gate-help">Questions? Email ${help}.</p></div></div>`;
 }
-let TEAM_POLL=null, TEAM_TOLD=false;
+let TEAM_POLL=null, TEAM_TOLD=false, PILOT_SAVE=null;
 function teamGateAfter(){
   if(!TEAM_POLL) TEAM_POLL=setInterval(()=>{ if(document.visibilityState!=='hidden') teamGateCheck(false); },30000);
   if(TEAM_GATE==='pending'&&PILOT_AGREED&&!TEAM_TOLD){ TEAM_TOLD=true; teamGateNotify(); }
 }
-async function teamGateNotify(){                                     // tells AI Paragon once; the server sends one email per team
-  try{ await fetch(String(BACKEND.url).replace(/\/+$/,'')+'/functions/v1/np-team',{method:'POST',headers:relayHeaders(),body:JSON.stringify({action:'notify'})}); }catch(e){}
+async function teamGateNotify(again){                                // tells AI Paragon once; the server sends one email per team
+  try{ if(PILOT_SAVE) await PILOT_SAVE; }catch(e){}                  // the signed agreement is saved first: the server checks for it
+  let d=null;
+  try{ const r=await fetch(String(BACKEND.url).replace(/\/+$/,'')+'/functions/v1/np-team',{method:'POST',headers:relayHeaders(),body:JSON.stringify({action:'notify'})});
+    d=await r.json().catch(()=>null); }catch(e){}
+  if(!again&&TEAM_GATE==='pending'&&(!d||(d.sent===false&&d.state==='pending'&&PILOT_SAVE))) setTimeout(()=>teamGateNotify(true),5000);   // one more try
 }
 async function teamGateCheck(manual){
   const was=TEAM_GATE;
@@ -25195,7 +25199,7 @@ function pilotGateSign(){
   PILOT_SIGNED[pilotKey()]=PILOT_AGREED;
   lsSet('np_pilot_agreed',JSON.stringify(PILOT_SIGNED));
   pilotRecordSigned();
-  pilotPersist(nm);
+  PILOT_SAVE=pilotPersist(nm);                                       // v12.70: the email to AI Paragon waits for it
   n8nHook('reminders',{event:'pilot.signed',by:nm,agency,at:new Date().toISOString()});
   logAudit('Signed pilot agreement',`${agency} · ${nm}`);
   if(realSession()&&PERSON&&!PERSON.named) personSave(nm,title).catch(()=>{});   // the name you sign with is the name on your records
@@ -25246,7 +25250,7 @@ function signPilot(){
   PILOT_SIGNED[pilotKey()]=PILOT_AGREED;
   lsSet('np_pilot_agreed',JSON.stringify(PILOT_SIGNED));
   pilotRecordSigned();
-  pilotPersist(nm);
+  PILOT_SAVE=pilotPersist(nm);                                       // v12.70: the email to AI Paragon waits for it
   n8nHook('reminders',{event:'pilot.signed',by:nm,role:state.role,at:new Date().toISOString()});
   logAudit('Signed pilot agreement',nm);
   closeAll(); render(); toast('Agreement signed — a copy has been sent to AI Paragon Consulting.');

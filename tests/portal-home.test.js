@@ -253,7 +253,7 @@ const at = (hm) => new Date(DAY + 'T' + hm + ':00');
       { key: 'pilot', value: { signatures: { ['u:' + dir]: { by: 'Dana Director', at: 'Oct 1, 2026', role: 'Director' }, ['u:' + stf]: { by: 'Sam Staff', at: 'Oct 2, 2026', role: 'Staff' } } } },
       { key: 'usersettings', value: { map: { [dir]: { home: { director: { look: 'b', sched: 'timeline', next: true, tiles: ['tasks', 'certs'], order: ['week', 'attention', 'working', 'coming', 'ask'], hidden: ['ask', 'coming'] } } }, [stf]: { tourSeen: { staff: 1 } } } } },
     ];
-    const D = { email: dir, password: 'qa-pass-1234', role: 'director', program };
+    const D = { email: dir, password: 'Qa-pass-1234', role: 'director', program };
     const signin = async (S) => {
       const { ctx, page } = await H.newPage(env, { session: S, bucket: errors });
       await page.clock.setFixedTime(at('10:00'));
@@ -299,7 +299,7 @@ const at = (hm) => new Date(DAY + 'T' + hm + ':00');
     check('account: on another device the home page is the one saved last', /\bhm-a\b/.test(s.look) && s.sched === 'month', s.look + ' ' + s.sched);
     await ctx.close();
     // a staff member who never set up their own gets the agency default
-    const St = { email: stf, password: 'qa-pass-5678', role: 'staff', program };
+    const St = { email: stf, password: 'Qa-pass-5678', role: 'staff', program };
     ({ ctx, page } = await signin(St));
     s = await home(page);
     check('default: staff with no home page of their own get the agency default', await page.evaluate(() => state.role) === 'staff' && /\bhm-b\b/.test(s.look) && s.sched === 'timeline', s.look + ' ' + s.sched);
@@ -321,7 +321,7 @@ const at = (hm) => new Date(DAY + 'T' + hm + ':00');
   // ---------------- 7. a new agency with nothing in it yet ----------------
   {
     const email = 'nia@new-agency.test';
-    const S = { email, password: 'qa-pass-0000', role: 'director', program: [
+    const S = { email, password: 'Qa-pass-0000', role: 'director', program: [
       { key: 'users', value: { map: { [email]: { name: 'Nia New', role: 'director' } } } },
       { key: 'pilot', value: { signatures: { ['u:' + email]: { by: 'Nia New', at: 'Oct 1, 2026', role: 'Director' } } } },
       { key: 'hidesample', value: { v: true } }] };

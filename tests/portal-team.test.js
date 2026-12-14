@@ -79,7 +79,7 @@ const relay = (db) => async ({ action, payload }) => { if (action === 'email') d
   // ---------------- 1. Demo vs. Development, as a director ----------------
   {
     const db = makeDb();
-    const S = { email: DIR, password: 'qa-pass-1234', role: 'director', program: program().concat([{ key: 'hidesample', value: { v: false } }]) };
+    const S = { email: DIR, password: 'Qa-pass-1234', role: 'director', program: program().concat([{ key: 'hidesample', value: { v: false } }]) };
     const { ctx, page } = await signin(S, db);
     let b = await banner(page);
     check('Demo: a banner across the top says the records are sample data, not real', b.shown && /Demo mode: the clients, staff and records here are sample data, not real\./.test(b.text), b.text);
@@ -111,7 +111,7 @@ const relay = (db) => async ({ action, payload }) => { if (action === 'email') d
   {
     const db = makeDb();
     db.staff.push({ id: 'st-sam', name: 'Sam Staff', init: 'S.S.', role: 'Direct Support Professional', home: '', hired: '2026-09-01', email: STF });
-    const S = { email: STF, password: 'qa-pass-1234', role: 'staff', program: program({ [STF]: { name: 'Sam Staff', role: 'staff', title: 'Direct Support Professional', sid: 'st-sam' } }).concat([{ key: 'hidesample', value: { v: false } }]) };
+    const S = { email: STF, password: 'Qa-pass-1234', role: 'staff', program: program({ [STF]: { name: 'Sam Staff', role: 'staff', title: 'Direct Support Professional', sid: 'st-sam' } }).concat([{ key: 'hidesample', value: { v: false } }]) };
     const { ctx, page } = await signin(S, db);
     const b = await banner(page);
     check('staff: the Demo banner shows, saying a director can switch', b.shown && /A director can switch to Development in Settings\./.test(b.text) && !/Switch to Development/.test(b.text), b.text);
@@ -162,7 +162,7 @@ const relay = (db) => async ({ action, payload }) => { if (action === 'email') d
 
   // ---------------- 5. add a staff member and invite them in one step ----------------
   const db5 = makeDb();
-  const S5 = { email: DIR, password: 'qa-pass-1234', role: 'director', program: program().concat([{ key: 'hidesample', value: { v: true } }]) };
+  const S5 = { email: DIR, password: 'Qa-pass-1234', role: 'director', program: program().concat([{ key: 'hidesample', value: { v: true } }]) };
   {
     const { ctx, page } = await signin(S5, db5);
     await page.evaluate(() => openStaffForm()); await page.waitForTimeout(300);
@@ -209,7 +209,7 @@ const relay = (db) => async ({ action, payload }) => { if (action === 'email') d
   // ---------------- 6. they open the invite, set a password and land in the staff view ----------------
   {
     db5.joinEmail = NEW;
-    const S6 = { email: NEW, password: 'qa-pass-5678', role: 'staff', program: S5.program };   // the same team settings rows
+    const S6 = { email: NEW, password: 'Qa-pass-5678', role: 'staff', program: S5.program };   // the same team settings rows
     const { ctx, page } = await H.newPage(env, { session: S6, rest: rest(db5), relay: relay(db5), bucket: errors });
     const link = db5.emails.find((e) => e.kind === 'invite').link;
     await page.goto(link, { waitUntil: 'load' });
@@ -236,7 +236,7 @@ const relay = (db) => async ({ action, payload }) => { if (action === 'email') d
     db.staff.push({ id: 'st-sam', name: 'Sam Staff', init: 'S.S.', role: 'Direct Support Professional', home: '', hired: '2026-08-01', email: STF });
     db.staff.push({ id: 'st-pat', name: 'Pat Quiet', init: 'P.Q.', role: 'House Lead', home: '', hired: '2026-08-02', email: 'pat@maple.test' });
     db.age = { [STF]: 30, [DIR2]: 7200, [DIR]: 5 };
-    const S = { email: DIR, password: 'qa-pass-1234', role: 'director', program: program({ [STF]: { name: 'Sam Staff', role: 'staff', title: 'Direct Support Professional', sid: 'st-sam' }, [DIR2]: { name: 'Dee Deputy', role: 'director', title: 'Program Director' } }).concat([{ key: 'hidesample', value: { v: true } }]) };
+    const S = { email: DIR, password: 'Qa-pass-1234', role: 'director', program: program({ [STF]: { name: 'Sam Staff', role: 'staff', title: 'Direct Support Professional', sid: 'st-sam' }, [DIR2]: { name: 'Dee Deputy', role: 'director', title: 'Program Director' } }).concat([{ key: 'hidesample', value: { v: true } }]) };
     const { ctx, page } = await signin(S, db);
     await page.evaluate(() => go('messages'));
     await page.waitForFunction(() => /online/.test((el('msgTeam') || {}).innerText || '') && document.querySelector('#msgTeam .pres-dot.on'), null, { timeout: 8000 }).catch(() => {});

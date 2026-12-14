@@ -28,7 +28,7 @@ const ENG = 'eng-home@group.calendar.google.com', COH = 'cohort-2020@group.calen
   const env = await H.start(process.argv[2]);
   const errors = [];
   const dir = 'erica@maple.test';
-  const S = { email: dir, password: 'qa-pass-1234', role: 'director',
+  const S = { email: dir, password: 'Qa-pass-1234', role: 'director',
     program: [{ key: 'users', value: { map: { [dir]: { name: 'Erica Director', role: 'director', title: 'Executive Director' } } } },
       { key: 'hidesample', value: { v: true } },
       { key: 'pilot', value: { signatures: { ['u:' + dir]: { by: 'Erica Director', at: 'Oct 1, 2026', role: 'Director' } } } }] };

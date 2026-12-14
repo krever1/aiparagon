@@ -184,7 +184,7 @@ const PDF = Buffer.from('%PDF-1.4\n1 0 obj<</Type/Catalog>>endobj\ntrailer<</Roo
       return { ctx, page, reload };
     };
     const course = () => ((PROG.find((r) => r.key === 'training') || { value: {} }).value.courses || []).find((c) => c.n === 'Medication passes');
-    const SD = { email: DIR, password: 'qa-pass-1234', role: 'director', program: PROG };
+    const SD = { email: DIR, password: 'Qa-pass-1234', role: 'director', program: PROG };
     const d1 = await login(SD);
     await run(d1.page, () => go('trainhub'), null, 300);
     await d1.page.locator('#view button:has-text("Add training")').first().click(); await d1.page.waitForTimeout(300);
@@ -198,7 +198,7 @@ const PDF = Buffer.from('%PDF-1.4\n1 0 obj<</Type/Catalog>>endobj\ntrailer<</Roo
     check('signed in: the training is saved for the team, with its question, signature and the file uploaded to storage', c1 && c1.sign && c1.questions.length === 1 && c1.docs.length === 1 && /^training\//.test(String(c1.docs[0].path).replace(/^[^/]*\/(?=training\/)/, '')) && Object.keys(store.files).some((k) => /Med_pass_steps\.pdf$/.test(k)), JSON.stringify(c1));
     await d1.reload();
     check('signed in: it is all still there after a reload', await d1.page.evaluate(() => { const t = TRAINING.find((x) => x.n === 'Medication passes'); return !!t && t.sign && t.questions.length === 1 && t.docs.length === 1 && (t.asg || []).includes('st-a'); }));
-    const s1 = await login({ email: STF, password: 'qa-pass-5678', role: 'staff', program: PROG });
+    const s1 = await login({ email: STF, password: 'Qa-pass-5678', role: 'staff', program: PROG });
     const tid = await s1.page.evaluate(() => (TRAINING.find((x) => x.n === 'Medication passes') || {}).id);
     check('signed in as staff: Sam sees it to finish', await s1.page.evaluate(() => meSid() === 'st-a' && /Medication passes/.test(trainCard('st-a'))));
     await run(s1.page, (id) => courseSelfDone(id), tid, 350);

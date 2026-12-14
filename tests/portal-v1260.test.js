@@ -385,7 +385,7 @@ const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAQAAAAFCAIAAADtz9qMAAAAGklEQVR
   {
     const DIR = 'jordan@example.org';
     const store = makeStore({ np_demo_clients: [{ id: 'cl-a', uci: '1234567', init: 'A.B.', home: 'Maple House' }] });
-    const S = { email: DIR, password: 'qa-pass-1234', role: 'director', program: [
+    const S = { email: DIR, password: 'Qa-pass-1234', role: 'director', program: [
       { key: 'users', value: { map: { [DIR]: { name: 'Jordan Lee', role: 'director', title: 'Executive Director' } } } },
       { key: 'pilot', value: { signatures: { ['u:' + DIR]: { by: 'Jordan Lee', at: 'Oct 1, 2026', role: 'Director' } } } },
       { key: 'hidesample', value: { v: true } }] };

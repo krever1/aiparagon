@@ -34,8 +34,8 @@ const flat = (h) => String(h || '').replace(/<style[\s\S]*?<\/style>/g, '').repl
 
 // the made-up signed-in team
 const ORG = 'org_birchqa';
-const DIR = { email: 'dana@birch.test', pw: 'birch-pass-1', name: 'Dana Moss' };
-const STF = { email: 'sam@birch.test', pw: 'sam-pass-123', name: 'Sam Rivera', sid: 'st-sam' };
+const DIR = { email: 'dana@birch.test', pw: 'Birch-pass-1', name: 'Dana Moss' };
+const STF = { email: 'sam@birch.test', pw: 'Sam-pass-123', name: 'Sam Rivera', sid: 'st-sam' };
 const CLIENTS = [{ id: 'cl-1', uci: '7310452', name: 'Maria Gonzalez', init: 'MG', home: 'Elm House', dx: 'Supported living' },
   { id: 'cl-2', uci: '8840217', name: 'Client T.K.', init: 'T.K.', home: 'Elm House', dx: 'Supported living' },
   { id: 'cl-3', uci: '6123498', name: 'Client R.P.', init: 'R.P.', home: 'Oak House', dx: 'Day program' }];

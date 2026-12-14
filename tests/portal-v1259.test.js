@@ -189,7 +189,7 @@ function check(label, ok, detail) {
   // ---------------- 4. signed in: saved for the person, kept after a reload, the team's row untouched ----------------
   {
     const DIR = 'jordan@example.org';
-    const S = { email: DIR, password: 'qa-pass-1234', role: 'director', program: [
+    const S = { email: DIR, password: 'Qa-pass-1234', role: 'director', program: [
       { key: 'users', value: { map: { [DIR]: { name: 'Jordan Lee', role: 'director', title: 'Executive Director' } } } },
       { key: 'pilot', value: { signatures: { ['u:' + DIR]: { by: 'Jordan Lee', at: 'Oct 1, 2026', role: 'Director' } } } },
       { key: 'calcolorby', value: { v: 'calendar' } }, { key: 'callook', value: { soft: 42, text: 'auto' } },

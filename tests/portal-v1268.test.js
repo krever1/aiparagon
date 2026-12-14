@@ -19,7 +19,7 @@ function check(label, ok, detail) {
 }
 const ROOT = path.resolve(__dirname, '..');
 const STD = ['Missing person', 'Suspected abuse', 'Suspected neglect', 'Serious injury or accident', 'Medication error', 'Unplanned hospitalization', 'Death', 'Victim of a crime'];
-const T1 = { org: 'Cedar Lane Homes', name: 'Iris Bell', title: 'Executive Director', email: 'iris@cedarlane.test', pw: 'cedar-pass-12' };
+const T1 = { org: 'Cedar Lane Homes', name: 'Iris Bell', title: 'Executive Director', email: 'iris@cedarlane.test', pw: 'Cedar-pass-12' };
 const pngSize = (f) => { const b = fs.readFileSync(f); return b.slice(1, 4).toString() === 'PNG' ? [b.readUInt32BE(16), b.readUInt32BE(20)] : null; };
 
 (async () => {
@@ -123,13 +123,13 @@ const pngSize = (f) => { const b = fs.readFileSync(f); return b.slice(1, 4).toSt
   // ---------------- 2. a team with types of its own keeps them ----------------
   {
     const org = 'org_own_types';
-    B.addUser('omar@birch.test', 'birch-pass-12', org, 'director');
+    B.addUser('omar@birch.test', 'Birch-pass-12', org, 'director');
     const now = new Date().toISOString();
     B.program.push({ org_id: org, key: 'org', value: { name: 'Birch Street Care' }, updated_by: 'qa', updated_at: now });
     B.program.push({ org_id: org, key: 'hidesample', value: { v: true }, updated_by: 'qa', updated_at: now });
     B.program.push({ org_id: org, key: 'protocols', value: { map: { Elopement: { hours: 24, first: ['Search the grounds'], call: [], own: 1 } } }, updated_by: 'qa', updated_at: now });
     const P = await open(), page = P.page;
-    await passwordIn(page, 'omar@birch.test', 'birch-pass-12', { org: 'Birch Street Care', name: 'Omar Reyes', title: 'Director' });
+    await passwordIn(page, 'omar@birch.test', 'Birch-pass-12', { org: 'Birch Street Care', name: 'Omar Reyes', title: 'Director' });
     const types = await formTypes(page);
     check('a team with its own incident types gets nothing added on its own', JSON.stringify(types) === JSON.stringify(['Elopement']) && !(B.prog(org, 'protocols') || {}).std, JSON.stringify(types));
     await page.evaluate(() => { closeAll(); protoHub(); }); await settle(page, 300);
@@ -143,10 +143,10 @@ const pngSize = (f) => { const b = fs.readFileSync(f); return b.slice(1, 4).toSt
   // ---------------- 3. nothing is added when the team's settings could not be read ----------------
   {
     const org = 'org_read_fails';
-    B.addUser('kim@aspen.test', 'aspen-pass-12', org, 'director');
+    B.addUser('kim@aspen.test', 'Aspen-pass-12', org, 'director');
     const P = await open(), page = P.page;
     await P.ctx.route(/\/rest\/v1\/np_demo_program\?select=\*(&|$)/, (r) => r.fulfill({ status: 500, contentType: 'application/json', body: '{"message":"down"}' }));
-    await passwordIn(page, 'kim@aspen.test', 'aspen-pass-12', { org: 'Aspen Homes', name: 'Kim Lee', title: 'Director' });
+    await passwordIn(page, 'kim@aspen.test', 'Aspen-pass-12', { org: 'Aspen Homes', name: 'Kim Lee', title: 'Director' });
     const types = await formTypes(page);
     check('when the team’s settings did not load, no types are added and nothing is saved over them', !STD.some((k) => types.includes(k)) && !B.prog(org, 'protocols'), JSON.stringify(types));
     await P.ctx.close();
@@ -194,7 +194,7 @@ const pngSize = (f) => { const b = fs.readFileSync(f); return b.slice(1, 4).toSt
     const sw = fs.readFileSync(path.join(ROOT, 'np-sw.js'), 'utf8');
     check('the service worker caches nothing (no Cache API) and answers only page loads', !/caches\.|indexedDB|localStorage/.test(sw) && /mode !== 'navigate'/.test(sw));
   }
-  const D = await newTeam({ org: 'Dune Road Care', name: 'Lena Ortiz', title: 'Director', email: 'lena@dune.test', pw: 'dune-pass-123' });
+  const D = await newTeam({ org: 'Dune Road Care', name: 'Lena Ortiz', title: 'Director', email: 'lena@dune.test', pw: 'Dune-pass-123' });
   {
     const page = D.page;
     await serveApp(D.ctx);
@@ -240,7 +240,7 @@ const pngSize = (f) => { const b = fs.readFileSync(f); return b.slice(1, 4).toSt
       userAgent: 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.1 Mobile/15E148 Safari/604.1' });
     const page = P.page;
     await serveApp(P.ctx);
-    await passwordIn(page, 'lena@dune.test', 'dune-pass-123', { org: 'Dune Road Care', name: 'Lena Ortiz', title: 'Director' });
+    await passwordIn(page, 'lena@dune.test', 'Dune-pass-123', { org: 'Dune Road Care', name: 'Lena Ortiz', title: 'Director' });
     await page.evaluate(() => { closeAll(); go('home'); }); await settle(page, 500);
     const bar = await page.evaluate(() => { const b = el('npAppBar'); if (!b) return null; const r = b.getBoundingClientRect(); return { t: b.innerText, w: r.width, vw: innerWidth, sx: document.documentElement.scrollWidth }; });
     check('on an iPhone, Home offers Get the app, fitting the screen', !!bar && /Get the app/.test(bar.t) && /Add to Home Screen/.test(bar.t) && bar.w <= bar.vw && bar.sx <= bar.vw, JSON.stringify(bar));
@@ -263,7 +263,7 @@ const pngSize = (f) => { const b = fs.readFileSync(f); return b.slice(1, 4).toSt
     await P.ctx.addInitScript(() => { const mm = window.matchMedia.bind(window); window.matchMedia = (q) => /display-mode:\s*standalone/.test(q) ? mm('(min-width: 0px)') : mm(q); });
     const page = P.page;
     await serveApp(P.ctx);
-    await passwordIn(page, 'lena@dune.test', 'dune-pass-123', { org: 'Dune Road Care', name: 'Lena Ortiz', title: 'Director' });
+    await passwordIn(page, 'lena@dune.test', 'Dune-pass-123', { org: 'Dune Road Care', name: 'Lena Ortiz', title: 'Director' });
     await page.evaluate(() => { closeAll(); go('home'); }); await settle(page, 400);
     const r = await page.evaluate(() => { closeAll(); openSettings(); return { bar: !!el('npAppBar'), card: el('npAppCard') ? el('npAppCard').innerText : '' }; });
     check('opened from its icon, Home offers nothing and Account says you are using the app', !r.bar && /You are using the app/.test(r.card), JSON.stringify(r));

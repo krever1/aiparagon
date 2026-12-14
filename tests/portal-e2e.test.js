@@ -17,8 +17,8 @@ function check(label, ok, detail) {
   console.log((ok ? 'PASS ' : 'FAIL ') + label + (ok || !detail ? '' : '   [' + detail + ']'));
 }
 const today = new Date().toISOString().slice(0, 10);
-const DIR = { email: 'hana@harbor.test', pw: 'harbor-pass-1', org: 'Harbor Care', name: 'Hana Lead', title: 'Executive Director' };
-const STF = { email: 'sam@harbor.test', pw: 'sam-pass-12', name: 'Sam Rivera' };
+const DIR = { email: 'hana@harbor.test', pw: 'Harbor-pass-1', org: 'Harbor Care', name: 'Hana Lead', title: 'Executive Director' };
+const STF = { email: 'sam@harbor.test', pw: 'Sam-pass-12', name: 'Sam Rivera' };
 const UCI = '7350214';
 
 (async () => {
@@ -510,7 +510,7 @@ const UCI = '7350214';
     await page.click('text=Get your team started');
     await page.waitForFunction(() => document.activeElement && document.activeElement.id === 'regOrg');   // the form puts the cursor in Team name a moment after it opens
     await page.fill('#regOrg', 'Cove Care'); await page.fill('#regName', 'Kai Moss'); await page.fill('#regRole', 'Program Director');
-    await page.fill('#liEmail', 'kai@cove.test'); await page.fill('#liPw', 'cove-pass-12'); await page.click('#liGo');
+    await page.fill('#liEmail', 'kai@cove.test'); await page.fill('#liPw', 'Cove-pass-12'); await page.click('#liGo');
     await page.waitForFunction(() => el('onbRoot') && el('onbRoot').classList.contains('on'), null, { timeout: 20000 });
     const pre = await page.evaluate(() => el('onbRoot').innerText);
     check('the new team’s setup carries nothing of Harbor Care', !/Harbor Care|Hana/.test(pre), pre.slice(0, 120));

@@ -16,16 +16,16 @@ function check(label, ok, detail) {
   console.log((ok ? 'PASS ' : 'FAIL ') + label + (ok || !detail ? '' : '   [' + detail + ']'));
 }
 const today = new Date().toISOString().slice(0, 10);
-const T1 = { org: 'Willow Grove Care', name: 'Marcus Hale', title: 'Executive Director', email: 'marcus@willowgrove.test', pw: 'willow-pass-1' };
-const T2 = { org: 'Pine Ridge Homes', name: 'Nora Vance', title: 'Program Director', email: 'nora@pineridge.test', pw: 'pine-pass-12' };
+const T1 = { org: 'Willow Grove Care', name: 'Marcus Hale', title: 'Executive Director', email: 'marcus@willowgrove.test', pw: 'Willow-pass-1' };
+const T2 = { org: 'Pine Ridge Homes', name: 'Nora Vance', title: 'Program Director', email: 'nora@pineridge.test', pw: 'Pine-pass-12' };
 const STAFF = [
-  { k: 'ana', name: 'Ana Ruiz', init: 'A.R.', home: 'Elm House', email: 'ana@willowgrove.test', pw: 'ana-pass-123' },
-  { k: 'ben', name: 'Ben Cole', init: 'B.C.', home: 'Elm House', email: 'ben@willowgrove.test', pw: 'ben-pass-123' },
-  { k: 'cara', name: 'Cara Diaz', init: 'C.D.', home: 'Oak House', email: 'cara@willowgrove.test', pw: 'cara-pass-123' },
-  { k: 'dev', name: 'Dev Shah', init: 'D.S.', home: 'Oak House', email: 'dev@willowgrove.test', pw: 'dev-pass-1234' },
-  { k: 'eli', name: 'Eli Moss', init: 'E.M.', home: 'All homes', email: 'eli@willowgrove.test', pw: 'eli-pass-1234' },
+  { k: 'ana', name: 'Ana Ruiz', init: 'A.R.', home: 'Elm House', email: 'ana@willowgrove.test', pw: 'Ana-pass-123' },
+  { k: 'ben', name: 'Ben Cole', init: 'B.C.', home: 'Elm House', email: 'ben@willowgrove.test', pw: 'Ben-pass-123' },
+  { k: 'cara', name: 'Cara Diaz', init: 'C.D.', home: 'Oak House', email: 'cara@willowgrove.test', pw: 'Cara-pass-123' },
+  { k: 'dev', name: 'Dev Shah', init: 'D.S.', home: 'Oak House', email: 'dev@willowgrove.test', pw: 'Dev-pass-1234' },
+  { k: 'eli', name: 'Eli Moss', init: 'E.M.', home: 'All homes', email: 'eli@willowgrove.test', pw: 'Eli-pass-1234' },
 ];
-const FINN = { k: 'finn', name: 'Finn Lowe', init: 'F.L.', home: 'Pine House', email: 'finn@pineridge.test', pw: 'finn-pass-123' };
+const FINN = { k: 'finn', name: 'Finn Lowe', init: 'F.L.', home: 'Pine House', email: 'finn@pineridge.test', pw: 'Finn-pass-123' };
 const UCI = { elm: '7350111', oak: '7350222', birch: '7350333', pine: '7350999' };
 const TABLES = ['np_demo_clients', 'np_demo_staff', 'np_demo_threads', 'np_demo_messages', 'np_demo_notifications', 'np_demo_tasks',
   'np_demo_incidents', 'np_demo_client_notes', 'np_demo_credentials', 'np_demo_agreements', 'np_demo_audit_log', 'np_demo_shifts',
