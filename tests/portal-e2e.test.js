@@ -400,7 +400,7 @@ const UCI = '7350214';
   {
     const page = D.page, sp = S.page;
     await go(sp, 'clients'); await sp.locator('#view :text("' + UCI + '")').first().click(); await settle(sp, 400);
-    await btn(sp, '#view', 'Files').click(); await settle(sp, 300);
+    await sp.locator('#view .tabs button[data-btab="Agency"]').click(); await settle(sp, 300);   // v12.71: a tab per binder, in place of Files
     await btn(sp, '#view', 'New from template').click(); await settle(sp, 400);
     await sp.locator('#modal .docrow:has-text("Face sheet") button:has-text("Start"), #modal div:has(> .dt:has-text("Face sheet")) button:has-text("Start")').first().click().catch(async () => { await sp.locator('#modal button:has-text("Start")').first().click(); });
     await settle(sp, 800);
@@ -421,10 +421,10 @@ const UCI = '7350214';
     await reload(page);
     const f = await page.evaluate((n) => { const d = DOCS.find((x) => x.n === n); const fid = d && d.fid; const fd = fid && FILED_DOCS[fid]; return { has: !!d, st: fd && fd.status, sig: fd && Object.values(fd.values || {}).includes(window.__nope || 'Sam Rivera'), allergy: fd && fd.values && fd.values.Allergies, binder: d && docBinderOf(d), tab: d && docSubOf(d, docBinderOf(d)) }; }, docName);
     check('the director sees it after a reload: final, signed by Sam, with his answers, under Agency / Face Sheet', f.has && f.st === 'final' && f.sig && f.allergy === 'Latex' && f.binder === 'Agency' && f.tab === 'Face Sheet', JSON.stringify(f));
-    await go(page, 'clients'); await page.locator('#view :text("' + UCI + '")').first().click(); await settle(page, 400); await btn(page, '#view', 'Files').click(); await settle(page, 300);
-    // v12.60: the client's Files are a shelf of binder cards; the Agency card counts its documents
-    const ft = await page.evaluate(() => ((document.querySelector('#view .v1260-files [data-fbin="Agency"]') || {}).innerText || el('view').innerText).replace(/\s+/g, ' '));
-    check('the client’s Files count it in the Agency binder (with the incident report from 9)', /Agency binder[\s\S]*2 documents/i.test(ft), ft.slice(0, 200));
+    await go(page, 'clients'); await page.locator('#view :text("' + UCI + '")').first().click(); await settle(page, 400); await page.locator('#view .tabs button[data-btab="Agency"]').click(); await settle(page, 300);
+    // v12.71: each of the client's binders is a tab of their page (Files went); the Agency binder tab counts its documents
+    const ft = await page.evaluate(() => ((document.querySelector('#view .v1260-files .card-h') || {}).innerText || el('view').innerText).replace(/\s+/g, ' '));
+    check('the client’s Agency binder tab counts it (with the incident report from 9)', /2 documents in .*Agency binder/i.test(ft), ft.slice(0, 200));
   }
 
   // ---------------- 13. Ask Spectrum’s links to a document and to pages ----------------

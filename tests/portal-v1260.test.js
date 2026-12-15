@@ -34,6 +34,8 @@ const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAQAAAAFCAIAAADtz9qMAAAAGklEQVR
     await page.goto(env.BASE + '/portal.html?demo=1', { waitUntil: 'load' });
     await page.waitForFunction(() => typeof state !== 'undefined' && el('app').classList.contains('on'), null, { timeout: 15000 });
     if (role) { await page.evaluate((r) => signIn(r), role); await page.waitForFunction((r) => state.role === r, role); }
+    // v12.71: Medical is every client's binder now, so the team's documents here go in a made-up team binder with Medical's folders
+    await page.evaluate(() => { if (!CUSTOM_BINDERS.some((b) => b.key === 'tmM')) { CUSTOM_BINDERS.push({ key: 'tmM', name: 'Medical records binder', sub: 'Team medical records', section: false }); FOLDER_NAMES.tmM = 'Medical records binder'; SUB_BINDERS.tmM = subsOf('Medical'); render(); } });
     await page.waitForTimeout(300);
     return { ctx, page };
   }
@@ -111,42 +113,42 @@ const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAQAAAAFCAIAAADtz9qMAAAAGklEQVR
   // ---------------- 4. Documents and Templates: folders and subfolders, rename, Back ----------------
   {
     const { ctx, page } = await demo();
-    await run(page, () => { go('templates'); v1256DocGo('Medical'); }, null, 350);
+    await run(page, () => { go('templates'); v1256DocGo('tmM'); }, null, 350);
     let t = await view(page);
     check('a binder’s page lists Folders and says nothing of tabs', /Folders/.test(t) && !/\btabs?\b/i.test(t), (t.match(/.{30}\btabs?\b.{30}/i) || [''])[0]);
     await page.click('#view .v1260-fadd'); await page.waitForTimeout(250);
-    check('＋ Add a folder makes one and puts the cursor in its name', await page.evaluate(() => !!document.querySelector('#view .rn-inp') && subsOf('Medical').includes('New folder')));
+    check('＋ Add a folder makes one and puts the cursor in its name', await page.evaluate(() => !!document.querySelector('#view .rn-inp') && subsOf('tmM').includes('New folder')));
     await page.keyboard.type('Labs'); await page.keyboard.press('Enter'); await page.waitForTimeout(250);
-    check('...typing names it', await page.evaluate(() => subsOf('Medical').includes('Labs') && !subsOf('Medical').includes('New folder')));
-    await run(page, () => v1256DocGo('Medical', 'Labs'), null, 300);
+    check('...typing names it', await page.evaluate(() => subsOf('tmM').includes('Labs') && !subsOf('tmM').includes('New folder')));
+    await run(page, () => v1256DocGo('tmM', 'Labs'), null, 300);
     t = await view(page);
     check('a folder’s page offers subfolders', /Add a subfolder/.test(t) && await page.evaluate(() => document.querySelector('#view h1').textContent === 'Labs'));
     await page.click('#view .v1260-fadd'); await page.waitForTimeout(250); await page.keyboard.type('Blood work'); await page.keyboard.press('Enter'); await page.waitForTimeout(250);
-    check('...a subfolder lives inside it (Labs › Blood work) and shows as a card there', await page.evaluate(() => subsOf('Medical').includes('Labs › Blood work') && [...document.querySelectorAll('#view .v1256-fc b')].some((b) => b.textContent === 'Blood work')));
-    await run(page, () => { autoFileLog('Medical', 'CBC result.pdf', 't', null, 'Labs › Blood work', { html: '<p>cbc</p>' }); v1256DocGo('Medical', 'Labs › Blood work'); }, null, 300);
+    check('...a subfolder lives inside it (Labs › Blood work) and shows as a card there', await page.evaluate(() => subsOf('tmM').includes('Labs › Blood work') && [...document.querySelectorAll('#view .v1256-fc b')].some((b) => b.textContent === 'Blood work')));
+    await run(page, () => { autoFileLog('tmM', 'CBC result.pdf', 't', null, 'Labs › Blood work', { html: '<p>cbc</p>' }); v1256DocGo('tmM', 'Labs › Blood work'); }, null, 300);
     const crumb = await page.evaluate(() => document.querySelector('#view .v1256-crumb').innerText.replace(/\s+/g, ' '));
-    check('the subfolder’s page: All binders › Medical binder › Labs › Blood work, with its document', /All binders.*Medical binder.*Labs.*Blood work/.test(crumb) && /CBC result/.test(await view(page)), crumb);
-    await run(page, () => navBack()); check('Back goes up to the folder', await page.evaluate(() => state.openBinder === 'Medical' && state.docSub === 'Labs'));
-    await run(page, () => navBack()); check('...then the binder', await page.evaluate(() => state.openBinder === 'Medical' && state.docSub == null));
+    check('the subfolder’s page: All binders › Medical records binder › Labs › Blood work, with its document', /All binders.*Medical records binder.*Labs.*Blood work/.test(crumb) && /CBC result/.test(await view(page)), crumb);
+    await run(page, () => navBack()); check('Back goes up to the folder', await page.evaluate(() => state.openBinder === 'tmM' && state.docSub === 'Labs'));
+    await run(page, () => navBack()); check('...then the binder', await page.evaluate(() => state.openBinder === 'tmM' && state.docSub == null));
     await run(page, () => navBack()); check('...then the shelf, still on Documents', await page.evaluate(() => state.view === 'templates' && !state.openBinder));
-    await run(page, () => folderRename('Medical', 'Labs', 'Lab results'));
-    const R = await page.evaluate(() => ({ subs: subsOf('Medical').filter((x) => /^Lab results/.test(x)), sb: (COMPLETED.Medical || []).find((x) => x.n === 'CBC result.pdf').sb }));
+    await run(page, () => folderRename('tmM', 'Labs', 'Lab results'));
+    const R = await page.evaluate(() => ({ subs: subsOf('tmM').filter((x) => /^Lab results/.test(x)), sb: (COMPLETED.tmM || []).find((x) => x.n === 'CBC result.pdf').sb }));
     check('renaming a folder takes its subfolders and their documents with it', JSON.stringify(R.subs) === '["Lab results","Lab results › Blood work"]' && R.sb === 'Lab results › Blood work', JSON.stringify(R));
-    await run(page, () => { folderDelete('Medical', 'Lab results › Blood work'); }, null, 300);
+    await run(page, () => { folderDelete('tmM', 'Lab results › Blood work'); }, null, 300);
     await page.click('#modal .btn.danger'); await page.waitForTimeout(300);
-    const R2 = await page.evaluate(() => ({ subs: subsOf('Medical').filter((x) => /^Lab results/.test(x)), sb: (COMPLETED.Medical || []).find((x) => x.n === 'CBC result.pdf').sb }));
+    const R2 = await page.evaluate(() => ({ subs: subsOf('tmM').filter((x) => /^Lab results/.test(x)), sb: (COMPLETED.tmM || []).find((x) => x.n === 'CBC result.pdf').sb }));
     check('deleting a subfolder keeps its documents, in the folder above', JSON.stringify(R2.subs) === '["Lab results"]' && R2.sb === 'Lab results', JSON.stringify(R2));
     // Templates
-    await run(page, () => { go('forms'); v1256TplGo('Medical', ''); }, null, 300);
+    await run(page, () => { go('forms'); v1256TplGo('tmM', ''); }, null, 300);
     await page.click('#layGear'); await page.waitForTimeout(250);
     const T1 = await page.evaluate(() => ({ h1: !!document.querySelector('#view h1 .rn-live'), cards: document.querySelectorAll('#view .v1256-fc .rn-live').length, menus: document.querySelectorAll('#view .v1256-fc .rm-dot').length }));
     check('Templates with the gear on: the binder name and every folder name rename in place, every folder has a menu', T1.h1 && T1.cards >= 5 && T1.menus >= 5, JSON.stringify(T1));
     await page.click('#view .v1256-fc .rn-live >> nth=0'); await page.waitForTimeout(150);
     check('...a click on a folder name types over it', await page.evaluate(() => !!document.querySelector('#view .rn-inp')));
     await page.keyboard.press('Escape'); await page.waitForTimeout(200);
-    await run(page, () => v1256TplGo('Medical', 'Lab results'), null, 300);
+    await run(page, () => v1256TplGo('tmM', 'Lab results'), null, 300);
     check('a Templates folder page shows Subfolders and ＋ Add a subfolder', /Add a subfolder/.test(await view(page)));
-    await run(page, () => navBack()); check('Back on Templates goes up to the binder, not to Documents', await page.evaluate(() => state.view === 'forms' && state.tplLoc && state.tplLoc.b === 'Medical' && !state.tplLoc.sub));
+    await run(page, () => navBack()); check('Back on Templates goes up to the binder, not to Documents', await page.evaluate(() => state.view === 'forms' && state.tplLoc && state.tplLoc.b === 'tmM' && !state.tplLoc.sub));
     await run(page, () => navBack()); check('...then to the Templates shelf', await page.evaluate(() => state.view === 'forms' && !state.tplLoc));
     await ctx.close();
   }
@@ -155,14 +157,14 @@ const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAQAAAAFCAIAAADtz9qMAAAAGklEQVR
   {
     const { ctx, page } = await demo();
     const cid = await page.evaluate(() => visibleClients()[0].id);
-    await run(page, (c) => openClient(c, 'documents'), cid, 400);
+    await run(page, (c) => { go('templates'); docFocusOpen('client', c); }, cid, 400);   // v12.71: on the client’s page each binder is a tab; Documents › Client binders keeps the shelf
     let F = await page.evaluate(() => ({ sec: !!document.querySelector('.v1260-files'), cards: [...document.querySelectorAll('.v1260-files .v1256-shelf [data-fbin]')].map((x) => x.dataset.fbin), newb: !!document.querySelector('.v1260-newb'), rows: document.querySelectorAll('.v1260-files .v1260-dr').length, photo: !!document.querySelector('.v1260-files .v1260-photo') }));
-    check('a client’s Files tab is the Binder Shelf: binder cards, a New client binder card, every document (v12.62: no Take a photo)', F.sec && F.cards.includes('Medical') && F.newb && F.rows > 0 && !F.photo, JSON.stringify(F));
+    check('Documents › a client’s binders is the Binder Shelf: binder cards, a New client binder card, every document (v12.62: no Take a photo)', F.sec && F.cards.includes('Medical') && F.newb && F.rows > 0 && !F.photo, JSON.stringify(F));
     await run(page, (c) => v1260FGo('client', c, 'Medical'), cid, 300);
     F = await page.evaluate(() => ({ h2: document.querySelector('.v1260-files h2').textContent, crumb: document.querySelector('.v1260-files .v1256-crumb').innerText.replace(/\s+/g, ' '), folders: document.querySelectorAll('.v1260-files .v1256-fc').length }));
-    check('a binder opens on its own page with its folders (Files › Medical binder)', /Medical/.test(F.h2) && /Files.*Medical/.test(F.crumb) && F.folders > 3, JSON.stringify(F));
+    check('a binder opens on its own page with its folders (Binders › Medical binder)', /Medical/.test(F.h2) && /Binders.*Medical/.test(F.crumb) && F.folders > 3, JSON.stringify(F));
     await run(page, () => navBack());
-    check('Back goes up to the client’s shelf', await page.evaluate(() => state.client && state.fLoc && !state.fLoc.b));
+    check('Back goes up to the client’s shelf', await page.evaluate(() => state.fLoc && !state.fLoc.b && !!document.querySelector('.v1260-files .v1256-shelf')));
     await page.click('.v1260-files .v1260-dr .v1256-ck >> nth=0'); await page.waitForTimeout(200);
     const bar = await page.evaluate(() => el('v1260DBar').innerText);
     check('picking a document shows Move to…, Print or save as PDF, Download files and Delete', /Move to/.test(bar) && /Print or save as PDF/.test(bar) && /Download files/.test(bar) && /Delete/.test(bar), bar);
@@ -171,7 +173,7 @@ const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAQAAAAFCAIAAADtz9qMAAAAGklEQVR
     await run(page, () => v1260BinderAdd(), null, 300);
     F = await page.evaluate(() => { const k = CUSTOM_BINDERS.find((b) => b.name === 'Behavior binder').key; return { k, forC: BINDER_FOR(k), inClient: v1260Keys('client').includes(k), inStaff: v1260Keys('staff').includes(k), inAgency: v1260AgencyKeys().includes(k), card: !!document.querySelector(`.v1260-files [data-fbin="${k}"]`), sub: subsOf(k) }; });
     check('＋ New client binder: every client gets it (with its first folder), staff and the agency shelf do not', F.forC === 'clients' && F.inClient && !F.inStaff && !F.inAgency && F.card && F.sub[0] === 'Behavior plans', JSON.stringify(F));
-    await run(page, () => { go('templates'); }, null, 300);
+    await run(page, () => { state.docFocus = null; go('templates'); }, null, 300);
     const D = await page.evaluate(() => ({ t: el('view').innerText, b: !!document.querySelector('#view .v1260-shacts'), agency: [...document.querySelectorAll('#view [data-dbin]')].map((x) => x.dataset.dbin) }));
     check('Documents › Client binders has ＋ New client binder and ＋ Add a client, and the agency shelf leaves the client binder out', D.b && /Add a client/.test(D.t) && !D.agency.some((k) => /^cb_/.test(k) && D.t.includes('Behavior binder') && false), JSON.stringify(D.agency));
     await run(page, (c) => docFocusOpen('client', c), cid, 300);
@@ -186,11 +188,11 @@ const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAQAAAAFCAIAAADtz9qMAAAAGklEQVR
   // ---------------- 6. Take a photo ----------------
   {
     const { ctx, page } = await demo();
-    await run(page, () => { go('templates'); v1256DocGo('Medical'); }, null, 300);
+    await run(page, () => { go('templates'); v1256DocGo('tmM'); }, null, 300);
     await page.locator('#view .page-h button:has-text("Add a document")').first().click(); await page.waitForTimeout(250);   // v12.62: Take a photo is in Upload document
     await page.click('#mdBody .v1262-ph button'); await page.waitForTimeout(250);
     const M = await page.evaluate(() => ({ t: el('mdTitle').textContent, cap: el('v1260Cam').getAttribute('capture'), b: el('fpBinder').value }));
-    check('Take a photo opens the camera (capture) and files to this binder', M.t === 'Take a photo of a document' && M.cap === 'environment' && M.b === 'Medical', JSON.stringify(M));
+    check('Take a photo opens the camera (capture) and files to this binder', M.t === 'Take a photo of a document' && M.cap === 'environment' && M.b === 'tmM', JSON.stringify(M));
     await page.setInputFiles('#v1260Pick', [{ name: 'p1.png', mimeType: 'image/png', buffer: PNG }, { name: 'p2.png', mimeType: 'image/png', buffer: PNG }]);
     await page.waitForFunction(() => V1260_PH && V1260_PH.pages.length === 2, null, { timeout: 5000 }).catch(() => {});
     check('two photos are two pages', await page.evaluate(() => document.querySelectorAll('#v1260Pages .v1260-pgc').length === 2));
@@ -198,7 +200,7 @@ const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAQAAAAFCAIAAADtz9qMAAAAGklEQVR
     await page.fill('#v1260PhN', 'Signed consent');
     await run(page, () => v1260PhotoSave(), null, 800);
     const P = await page.evaluate(async () => { const b = window.__v1260LastPdf; const head = new TextDecoder().decode(b.slice(0, 8)); const lib = await loadPdfjs(); const d = await lib.getDocument({ data: b.slice(0) }).promise;
-      return { head, pages: d.numPages, doc: !!DOCS.find((x) => x.n === 'Signed consent.pdf'), comp: (COMPLETED.Medical || []).some((x) => x.n === 'Signed consent.pdf') }; });
+      return { head, pages: d.numPages, doc: !!DOCS.find((x) => x.n === 'Signed consent.pdf'), comp: (COMPLETED.tmM || []).some((x) => x.n === 'Signed consent.pdf') }; });
     check('Save makes one PDF (a real one, two pages) and files it in the binder', P.head.startsWith('%PDF-1.4') && P.pages === 2 && P.doc && P.comp, JSON.stringify(P));
     await ctx.close();
   }
@@ -207,16 +209,16 @@ const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAQAAAAFCAIAAADtz9qMAAAAGklEQVR
   {
     const { ctx, page } = await demo();
     await run(page, () => {
-      autoFileLog('Medical', 'Fire drill report.pdf', 't', null, 'Dental', { html: '<p>Drill went fine</p>' });
+      autoFileLog('tmM', 'Fire drill report.pdf', 't', null, 'Dental', { html: '<p>Drill went fine</p>' });
       const c = document.createElement('canvas'); c.width = 40; c.height = 30; const x = c.getContext('2d'); x.fillStyle = '#c00'; x.fillRect(0, 0, 40, 30);
-      COMPLETED.Medical.push({ n: 'Photo of form.png', sub: 't', at: T, sb: 'Dental', url: c.toDataURL('image/png') });
+      COMPLETED.tmM.push({ n: 'Photo of form.png', sub: 't', at: T, sb: 'Dental', url: c.toDataURL('image/png') });
       window.print = () => { window.__printed = (window.__printed || 0) + 1; };
-      go('templates'); v1256DocGo('Medical');
+      go('templates'); v1256DocGo('tmM');
     }, null, 300);
-    await run(page, () => v1260ExportBinder('Medical', 'zip'), null, 300);
+    await run(page, () => v1260ExportBinder('tmM', 'zip'), null, 300);
     await page.click('#mdFoot button:has-text("Download")'); await page.waitForTimeout(2500);   // v12.62: the window first
     const Z = await page.evaluate(() => window.__v1260Zip);
-    check('Download files: a zip with the filled-in form as a page and the photo as it was uploaded, by binder and folder', Z && Z.files.includes('Medical binder/Dental/Fire drill report.html') && Z.files.includes('Medical binder/Dental/Photo of form.png'), JSON.stringify(Z));
+    check('Download files: a zip with the filled-in form as a page and the photo as it was uploaded, by binder and folder', Z && Z.files.includes('Medical records binder/Dental/Fire drill report.html') && Z.files.includes('Medical records binder/Dental/Photo of form.png'), JSON.stringify(Z));
     await page.check('#view [data-fold="Dental"] .v1260-cck input'); await page.waitForTimeout(150);
     const bar = await page.evaluate(() => el('v1257Bar').innerText);
     check('a folder picked by its tick: the bar offers Print or save as PDF and Download files', /1 folder or binder picked/.test(bar) && /Print or save as PDF/.test(bar), bar);
@@ -224,11 +226,11 @@ const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAQAAAAFCAIAAADtz9qMAAAAGklEQVR
     await page.click('#mdFoot button:has-text("Print or save as PDF")'); await page.waitForTimeout(2500);
     const PR = await page.evaluate(() => ({ p: window.__printed, docs: document.querySelectorAll('#printArea .v1260-doc').length, toc: document.querySelectorAll('#printArea .v1260-toc li').length, img: !!document.querySelector('#printArea .v1260-img'), form: /Drill went fine/.test(el('printArea').innerHTML) }));
     check('Print or save as PDF: a contents page, then each document (the form, the photo) on its own pages', PR.p === 1 && PR.docs === 2 && PR.toc === 2 && PR.img && PR.form, JSON.stringify(PR));
-    await run(page, () => { V1260_FSEL.clear(); v1256DocGo('Medical', 'Dental'); }, null, 300);
+    await run(page, () => { V1260_FSEL.clear(); v1256DocGo('tmM', 'Dental'); }, null, 300);
     check('a binder’s or folder’s own page has no unlabeled tick box in its header (its ⋯ prints and downloads)', await page.evaluate(() => !document.querySelector('#view .page-h .right .v1260-cck')));
     await run(page, () => v1256DocGo(''), null, 300);
-    await page.check('#view [data-binder-row="Medical"] .v1260-cck input'); await page.waitForTimeout(150);
-    const bb = await page.evaluate(() => ({ bar: el('v1257Bar').innerText, label: document.querySelector('#view [data-binder-row="Medical"] .v1260-cck input').getAttribute('aria-label') }));
+    await page.check('#view [data-binder-row="tmM"] .v1260-cck input'); await page.waitForTimeout(150);
+    const bb = await page.evaluate(() => ({ bar: el('v1257Bar').innerText, label: document.querySelector('#view [data-binder-row="tmM"] .v1260-cck input').getAttribute('aria-label') }));
     check('a whole binder is picked by the tick on its card on the shelf', /1 folder or binder picked/.test(bb.bar) && /Pick Medical/.test(bb.label), JSON.stringify(bb));
     await ctx.close();
   }
@@ -357,27 +359,27 @@ const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAQAAAAFCAIAAADtz9qMAAAAGklEQVR
     await run(page, () => v1260LPrint(), null, 400);
     check('...Print puts both logs in one printout with a contents page', await page.evaluate(() => window.__printed === 1 && document.querySelectorAll('#printArea .v1260-doc').length === 2 && document.querySelectorAll('#printArea .v1260-toc li').length === 2));
     await run(page, () => v1260LFileAsk(), null, 200);
-    await page.selectOption('#fpBinder', 'Agency'); await page.waitForTimeout(100);
+    await page.selectOption('#fpBinder', 'Facility'); await page.waitForTimeout(100);
     await run(page, () => v1260LFileGo(), null, 300);
-    check('...File to a binder files each one as its own document', await page.evaluate(() => (COMPLETED.Agency || []).filter((x) => /— /.test(x.n) && x.fid).length >= 2 && V1260_LSEL.size === 0));
+    check('...File to a binder files each one as its own document', await page.evaluate(() => (COMPLETED.Facility || []).filter((x) => /— /.test(x.n) && x.fid).length >= 2 && V1260_LSEL.size === 0));
     await ctx.close();
   }
 
   // ---------------- 11. dragging a document onto a folder follows the pointer ----------------
   {
     const { ctx, page } = await demo(null, { width: 1440, height: 2200 });
-    await run(page, () => { go('templates'); autoFileLog('Medical', 'Drill A.pdf', 't', null, '', { html: '<p>a</p>' }); autoFileLog('Medical', 'Drill B.pdf', 't', null, '', { html: '<p>b</p>' }); v1256DocGo('Medical'); }, null, 350);
-    const row = await page.locator('#view [data-ddn="Drill A.pdf"]').first().boundingBox(), card = await page.locator('#view [data-dtab="Medical::Dental"]').first().boundingBox();
+    await run(page, () => { go('templates'); autoFileLog('tmM', 'Drill A.pdf', 't', null, '', { html: '<p>a</p>' }); autoFileLog('tmM', 'Drill B.pdf', 't', null, '', { html: '<p>b</p>' }); v1256DocGo('tmM'); }, null, 350);
+    const row = await page.locator('#view [data-ddn="Drill A.pdf"]').first().boundingBox(), card = await page.locator('#view [data-dtab="tmM::Dental"]').first().boundingBox();
     await page.mouse.move(row.x + 220, row.y + row.height / 2); await page.mouse.down(); await page.mouse.move(row.x + 240, row.y + row.height / 2 + 14, { steps: 4 });
     const gh = await page.evaluate(() => (el('v1260Ghost') || {}).textContent || '');
     check('moving a row a few pixels starts the drag: a chip under the pointer names it', gh === 'Moving Drill A.pdf', gh);
     await page.mouse.move(card.x + card.width / 2, card.y + card.height / 2, { steps: 12 });
-    check('...the folder under the pointer lights up', await page.evaluate(() => !!document.querySelector('#view [data-dtab="Medical::Dental"].v1247-over')));
+    check('...the folder under the pointer lights up', await page.evaluate(() => !!document.querySelector('#view [data-dtab="tmM::Dental"].v1247-over')));
     await page.mouse.up(); await page.waitForTimeout(300);
-    check('...and letting go moves it there', await page.evaluate(() => (COMPLETED.Medical || []).find((x) => x.n === 'Drill A.pdf').sb === 'Dental'));
+    check('...and letting go moves it there', await page.evaluate(() => (COMPLETED.tmM || []).find((x) => x.n === 'Drill A.pdf').sb === 'Dental'));
     const b2 = await page.locator('#view [data-ddn="Drill B.pdf"]').first().boundingBox();
     await page.mouse.move(b2.x + 220, b2.y + b2.height / 2); await page.mouse.down(); await page.mouse.move(b2.x + 260, b2.y + 40, { steps: 4 }); await page.keyboard.press('Escape'); await page.mouse.up(); await page.waitForTimeout(200);
-    check('Esc puts a drag back (nothing moves, no chip left)', await page.evaluate(() => (COMPLETED.Medical || []).find((x) => x.n === 'Drill B.pdf').sb === '' && !el('v1260Ghost')));
+    check('Esc puts a drag back (nothing moves, no chip left)', await page.evaluate(() => (COMPLETED.tmM || []).find((x) => x.n === 'Drill B.pdf').sb === '' && !el('v1260Ghost')));
     await ctx.close();
   }
 
@@ -414,16 +416,16 @@ const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAQAAAAFCAIAAADtz9qMAAAAGklEQVR
     const { ctx, page } = await demo('director');
     await run(page, () => { window.print = () => { window.__printed = (window.__printed || 0) + 1; }; go('templates'); }, null, 300);
     check('the Documents shelf says folders, not tabs', !/\btabs?\b/i.test(await view(page)));
-    await run(page, () => { folderAdd('Medical', '', true); folderRename('Medical', 'New folder', 'Labs'); v1256DocGo('Medical', 'Labs'); }, null, 300);
-    await run(page, () => folderRename('Medical', 'Labs', 'Lab results'), null, 300);
-    check('renaming the folder whose page is open keeps that page open, under its new name', await page.evaluate(() => state.openBinder === 'Medical' && state.docSub === 'Lab results' && document.querySelector('#view h1').textContent.trim() === 'Lab results'));
-    await run(page, () => { go('forms'); v1256TplGo('Medical', 'Lab results'); folderRename('Medical', 'Lab results', 'Labs'); }, null, 300);
+    await run(page, () => { folderAdd('tmM', '', true); folderRename('tmM', 'New folder', 'Labs'); v1256DocGo('tmM', 'Labs'); }, null, 300);
+    await run(page, () => folderRename('tmM', 'Labs', 'Lab results'), null, 300);
+    check('renaming the folder whose page is open keeps that page open, under its new name', await page.evaluate(() => state.openBinder === 'tmM' && state.docSub === 'Lab results' && document.querySelector('#view h1').textContent.trim() === 'Lab results'));
+    await run(page, () => { go('forms'); v1256TplGo('tmM', 'Lab results'); folderRename('tmM', 'Lab results', 'Labs'); }, null, 300);
     check('...on Templates too', await page.evaluate(() => state.view === 'forms' && state.tplLoc && state.tplLoc.sub === 'Labs'));
     // a signed form exported says who signed it
     await run(page, () => {
-      const id = 'fd-qa-sig'; FILED_DOCS[id] = { id, name: 'Face sheet', file: 'Face sheet — signed.pdf', status: 'final', signedBy: 'Dana Ortiz', signedAt: 'Dec 9, 9:00 AM', by: 'Dana Ortiz', at: 'Dec 9', date: T, fields: [], values: {}, kind: 'sheet', html: '<p>sheet</p>', refs: [{ b: 'Medical' }] };
-      COMPLETED.Medical = COMPLETED.Medical || []; COMPLETED.Medical.push({ n: 'Face sheet — signed.pdf', sub: 't', at: T, sb: '', fid: id });
-      v1260Print([v1260ItemComp('Medical', COMPLETED.Medical[COMPLETED.Medical.length - 1])], 'QA');
+      const id = 'fd-qa-sig'; FILED_DOCS[id] = { id, name: 'Face sheet', file: 'Face sheet — signed.pdf', status: 'final', signedBy: 'Dana Ortiz', signedAt: 'Dec 9, 9:00 AM', by: 'Dana Ortiz', at: 'Dec 9', date: T, fields: [], values: {}, kind: 'sheet', html: '<p>sheet</p>', refs: [{ b: 'tmM' }] };
+      COMPLETED.tmM = COMPLETED.tmM || []; COMPLETED.tmM.push({ n: 'Face sheet — signed.pdf', sub: 't', at: T, sb: '', fid: id });
+      v1260Print([v1260ItemComp('tmM', COMPLETED.tmM[COMPLETED.tmM.length - 1])], 'QA');
     }, null, 600);
     check('a signed form in a printout says who signed it and when (its own record, not only a signature put on the file)', await page.evaluate(() => /Signed by Dana Ortiz/.test(el('printArea').innerText) && /signed by Dana Ortiz/.test(document.querySelector('#printArea .v1260-toc').innerText)));
     // links typed outside the builder: training and checklist steps

@@ -109,26 +109,28 @@ const SECRET = [/Maria/, /Gonzalez/, /\bMG\b/, /T\.K\./, /R\.P\./, /(?<!\d)\d{7}
 
   // ---------------- 2. Documents: tabs, export, sign, move, delete ----------------
   await section('documents', async () => {
+    // v12.71: Medical and Daily Logs are every client's binders now; the team's documents here go in the Facility binder and a made-up team binder
+    await p.evaluate(() => { if (!CUSTOM_BINDERS.some((b) => b.key === 'tmD')) { CUSTOM_BINDERS.push({ key: 'tmD', name: 'QA logs binder', sub: 'Team logs', section: false }); FOLDER_NAMES.tmD = 'QA logs binder'; SUB_BINDERS.tmD = ['Vital Signs', 'Rounds']; try { bindersSave(); subBindersSave(); } catch (e) {} render(); } });
     await goView(p, 'templates');
     await p.locator('#view .page-h button', { hasText: 'Upload document' }).click(); await p.waitForTimeout(200);
     const secOpts = await p.evaluate(() => [...el('libSec').options].map((o) => o.textContent));
     check('Upload document: the Subfolder choice offers Blank forms (the Templates page), Resources & guidelines and the binder’s tabs (guide)', secOpts[0] === 'Blank forms (the Templates page)' && secOpts[1] === 'Resources & guidelines' && secOpts.length > 3, secOpts.join(' | '));
     await p.setInputFiles('#libFile', { name: 'cbc.pdf', mimeType: 'application/pdf', buffer: PDF('cbc') });
     check('choosing the file fills in the title', await p.evaluate(() => el('libTitle').value) === 'cbc');
-    await p.selectOption('#libKey', 'Medical'); await p.waitForTimeout(100); await p.selectOption('#libSec', 'tab:Lab Works');
-    check('...and it says a tab means a filed document', /A filed document: it goes in the Lab Works subfolder of Medical binder/.test(await p.evaluate(() => el('libWhere').textContent)));
+    await p.selectOption('#libKey', 'Facility'); await p.waitForTimeout(100); await p.selectOption('#libSec', 'tab:Licensing');
+    check('...and it says a tab means a filed document', /A filed document: it goes in the Licensing subfolder of Facility binder/.test(await p.evaluate(() => el('libWhere').textContent)));
     await p.locator('#libGo').click(); await p.waitForTimeout(700);
     const tabRow = (n) => p.locator('#view .v1256-fc', { hasText: n }).first();   // v12.56: a binder's tabs are folder cards on its own page
-    { const tt = await p.evaluate(() => el('toastTxt').textContent), tr = (await tabRow('Lab Works').count()) ? await tabRow('Lab Works').innerText() : '(no card) ' + (await p.evaluate(() => el('view').innerText.slice(0, 300)));
-      check('it is filed in Medical binder / Lab Works, opened on the page', tt === 'Uploaded and filed in Medical binder / Lab Works.' && /1 document/.test(tr), tt + ' | ' + tr.replace(/\s+/g, ' ')); }
+    { const tt = await p.evaluate(() => el('toastTxt').textContent), tr = (await tabRow('Licensing').count()) ? await tabRow('Licensing').innerText() : '(no card) ' + (await p.evaluate(() => el('view').innerText.slice(0, 300)));
+      check('it is filed in Facility binder / Licensing, opened on the page', tt === 'Uploaded and filed in Facility binder / Licensing.' && /1 document/.test(tr), tt + ' | ' + tr.replace(/\s+/g, ' ')); }
     // v12.60: tabs are folders; Export this tab is Print or save as PDF (every document in the folder, each on its own page)
     await p.evaluate(() => { window.__v1260Printed = 0; });
-    await menu(p, tabRow('Lab Works'), 'Print or save as PDF');
+    await menu(p, tabRow('Licensing'), 'Print or save as PDF');
     await p.waitForFunction(() => window.__v1260Printed, null, { timeout: 8000 }).catch(() => {});
-    check('Print or save as PDF prints the folder’s documents', /Medical binder \/ Lab Works 1 document.*cbc/.test(flat(await printed(p))), flat(await printed(p)).slice(0, 200));
-    await menu(p, tabRow('Lab Works'), 'Rename folder');
+    check('Print or save as PDF prints the folder’s documents', /Facility binder \/ Licensing 1 document.*cbc/.test(flat(await printed(p))), flat(await printed(p)).slice(0, 200));
+    await menu(p, tabRow('Licensing'), 'Rename folder');
     await p.locator('.rn-inp').fill('Labs'); await p.locator('.rn-inp').press('Enter'); await p.waitForTimeout(300);
-    check('Rename folder keeps its documents under the new name', /1 document/.test(await tabRow('Labs').innerText()) && !(await p.locator('#view .v1256-fc', { hasText: 'Lab Works' }).count()));
+    check('Rename folder keeps its documents under the new name', /1 document/.test(await tabRow('Labs').innerText()) && !(await p.locator('#view .v1256-fc', { hasText: 'Licensing' }).count()));
     if (!(await p.locator('#view .comp-line', { hasText: 'cbc' }).count())) { await tabRow('Labs').click(); await p.waitForTimeout(200); }
     const doc = () => p.locator('#view .comp-line', { hasText: 'cbc' }).first();
     await doc().locator('.rm-dot').click(); await p.waitForTimeout(120);
@@ -147,17 +149,17 @@ const SECRET = [/Maria/, /Gonzalez/, /\bMG\b/, /T\.K\./, /R\.P\./, /(?<!\d)\d{7}
     check('Sign with a name: the row shows ✓ Signed with who and when, and no Sign button', /✓ Signed — Rosa Castillo/.test(await doc().innerText()) && !(await doc().locator('button', { hasText: 'Sign' }).count()));
     await menu(p, doc(), 'Move to…');
     const mv = await p.evaluate(() => ({ t: el('mdTitle').innerText, b: el('fpBinder').value, sb: el('fpSub').value }));
-    check('Move starts at where it is now (Medical binder, Labs)', mv.t === 'Move document' && mv.b === 'Medical' && mv.sb === 'Labs', JSON.stringify(mv));
-    await p.selectOption('#fpBinder', 'Daily'); await p.waitForTimeout(150); await p.selectOption('#fpSub', 'Vital Signs');
+    check('Move starts at where it is now (Facility binder, Labs)', mv.t === 'Move document' && mv.b === 'Facility' && mv.sb === 'Labs', JSON.stringify(mv));
+    await p.selectOption('#fpBinder', 'tmD'); await p.waitForTimeout(150); await p.selectOption('#fpSub', 'Vital Signs');
     await p.locator('#modal button', { hasText: 'Save to binder' }).click(); await p.waitForTimeout(300);
-    const moved = await p.evaluate(() => ({ med: (COMPLETED.Medical || []).some((x) => x.n === 'cbc.pdf'), daily: (COMPLETED.Daily || []).find((x) => x.n === 'cbc.pdf'), sig: sigFor('cbc.pdf', 'Daily') }));
-    check('...and it moves to Daily Logs / Vital Signs with its signature', !moved.med && moved.daily && moved.daily.sb === 'Vital Signs' && moved.sig && moved.sig.by === 'Rosa Castillo', JSON.stringify(moved));
-    await p.evaluate(() => { state.openBinder = 'Daily'; state.openSubs = (state.openSubs || []).concat([subKey('Daily', 'Vital Signs')]); render(); }); await p.waitForTimeout(200);
+    const moved = await p.evaluate(() => ({ med: (COMPLETED.Facility || []).some((x) => x.n === 'cbc.pdf'), daily: (COMPLETED.tmD || []).find((x) => x.n === 'cbc.pdf'), sig: sigFor('cbc.pdf', 'tmD') }));
+    check('...and it moves to QA logs binder / Vital Signs with its signature', !moved.med && moved.daily && moved.daily.sb === 'Vital Signs' && moved.sig && moved.sig.by === 'Rosa Castillo', JSON.stringify(moved));
+    await p.evaluate(() => { state.openBinder = 'tmD'; state.openSubs = (state.openSubs || []).concat([subKey('tmD', 'Vital Signs')]); render(); }); await p.waitForTimeout(200);
     await menu(p, doc(), 'Print or save as PDF');   // v12.62: it was Export, a cover sheet only
-    check('Print or save as PDF prints it with where it is filed and who signed', /cbc\.pdf Daily Logs binder \/ Vital Signs .* signed by Rosa Castillo/i.test(flat(await printed(p))), flat(await printed(p)).slice(0, 200));
+    check('Print or save as PDF prints it with where it is filed and who signed', /cbc\.pdf QA logs binder \/ Vital Signs .* signed by Rosa Castillo/i.test(flat(await printed(p))), flat(await printed(p)).slice(0, 200));
     await menu(p, doc(), 'Delete');
     await p.evaluate(() => { const b = [...document.querySelectorAll('#mdFoot button')].reverse().find((x) => /delete|remove/i.test(x.textContent)); if (b) b.click(); }); await p.waitForTimeout(300);
-    check('Delete takes it out of the binder', !(await p.evaluate(() => (COMPLETED.Daily || []).some((x) => x.n === 'cbc.pdf'))));
+    check('Delete takes it out of the binder', !(await p.evaluate(() => (COMPLETED.tmD || []).some((x) => x.n === 'cbc.pdf'))));
     const ra = await p.evaluate(() => DOC_ACT.map((a) => a.k + ':' + a.n));
     check('Recent activity records the signing, export, move and delete', ['signed:cbc.pdf', 'exported:cbc.pdf', 'moved:cbc.pdf', 'removed:cbc.pdf'].every((k) => ra.includes(k)), JSON.stringify(ra));
   });
@@ -355,7 +357,7 @@ const SECRET = [/Maria/, /Gonzalez/, /\bMG\b/, /T\.K\./, /R\.P\./, /(?<!\d)\d{7}
     await dp.locator('#modal button', { hasText: 'Save to binder' }).click(); await dp.waitForTimeout(900);
     const f = await dp.evaluate(() => Object.values(FILED_DOCS).find((x) => x.name === 'QA visit form'));
     filedName = f && f.file;
-    check('signed and filed in the Medical binder and the client’s file, as Dana, with the signature and the stored photo', f && f.status === 'final' && f.signedBy === DIR.name && f.refs.some((r) => r.b === 'Medical') && f.refs.some((r) => r.cid === 'cl-1') && /^data:image\/png/.test(f.values['Staff signature']) && Object.keys(B.files).some((k) => /photo\.png$/.test(k)), JSON.stringify(f && f.refs));
+    check('signed and filed in the client’s Medical binder (their copy only: v12.71), as Dana, with the signature and the stored photo', f && f.status === 'final' && f.signedBy === DIR.name && f.binder === 'Medical' && !f.refs.some((r) => r.b) && f.refs.some((r) => r.cid === 'cl-1') && /^data:image\/png/.test(f.values['Staff signature']) && Object.keys(B.files).some((k) => /photo\.png$/.test(k)), JSON.stringify(f && f.refs));
     check('the template keeps one row on Templates (the working copy is not a second form)', await dp.evaluate(() => { closeAll(); go('forms'); return [...document.querySelectorAll('#view .lrow')].filter((r) => /QA visit form/.test(r.innerText)).length === 1; }));
     await reload(dp);
     await dp.evaluate(() => { closeAll(); go('clients'); openClient('cl-1', 'documents'); }); await dp.waitForTimeout(300);

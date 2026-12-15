@@ -72,7 +72,7 @@ async function sweep(page) {
     check(role + ': no page says agency (' + n + ' pages and windows, onboarding and the sign-in screens in the page too)', n >= 20 && !bad.length, bad.join(' || '));
     if (role === 'director') {
       const kept = await page.evaluate(() => { go('templates'); return document.querySelector('#view').innerText; });
-      check('director: the Agency binder keeps its name', /Agency binders/.test(kept) && /Agency binder/.test(kept), kept.slice(0, 160));
+      check('director: the Agency binder keeps its name (v12.71: every client has one, listed on Documents)', /Agency binder/.test(kept) && !/Agency binders/.test(kept), kept.slice(0, 160));
       const cats = await page.evaluate(() => TASK_CATS.join(','));
       check('director: the Agency task category is kept', /\bAgency\b/.test(cats), cats);
     }

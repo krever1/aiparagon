@@ -4058,6 +4058,25 @@ body.v1260-dragging,body.v1260-dragging *{cursor:grabbing!important;user-select:
 #v67Err{color:#9A3B2E;min-height:1em;margin-top:6px}
 .v1267-pv{display:block;max-width:100%;max-height:160px;border-radius:9px;border:1px solid var(--line);margin:0 0 12px;object-fit:contain;background:#fff}
 /*@@v1267css-end*/
+/* v12.71: a client's binder tabs, the ＋ Binder button in them, the Behavioral binder's ink-signed forms */
+.v1271-tabs .v1271-addb{flex:none;padding:6px 12px;border-radius:8px;font-size:12.8px;font-weight:700;color:var(--navy);background:transparent;border:1px dashed #C9D3CD;white-space:nowrap;margin-left:4px;cursor:pointer}
+.v1271-tabs .v1271-addb:hover,.v1271-tabs .v1271-addb:focus-visible{background:var(--white)}
+@media (min-width:901px){ .v1271-tabs{flex-wrap:wrap;overflow-x:visible} }
+.v1271-ink{display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px;margin:0 0 14px;padding:12px 14px;border:1px solid var(--line);border-left:4px solid var(--gold);border-radius:10px;background:var(--surface-2);font-size:13px;line-height:1.45}
+.v1271-ink b{flex:none;color:var(--ink)}
+.v1271-ink>span{min-width:0;color:var(--ink)}
+.v1271-ink .v1271-inkb{display:flex;flex-wrap:wrap;gap:6px;flex-basis:100%}
+.v1271-fpn{line-height:1.45}
+.v1271-obbar{height:6px;margin:0 18px 10px;border-radius:99px;background:var(--line-soft);overflow:hidden}
+.v1271-obbar span{display:block;height:100%;background:var(--navy);border-radius:99px}
+.v1271-ob .right{display:flex;flex-wrap:wrap;gap:6px;align-items:center;justify-content:flex-end}
+.v1271-obr{display:flex;gap:6px;align-items:center}
+.v1271-obr .inp{flex:1;min-width:0}
+.v1271-obf{padding:10px 18px 12px}
+.v1261-or{margin-top:12px}
+.v1271-gcal{display:flex;align-items:center;gap:8px;margin-top:6px;font-size:12.5px;font-weight:600;color:var(--ink)}
+.v1271-gcal .inp{width:auto;max-width:100%;min-width:0;padding:4px 8px;height:auto;font-size:12.5px}
+/*@@v1271css-end*/
 </style>
 </head>
 <body>
@@ -5837,10 +5856,10 @@ let TEMPLATES5=[
  {id:'tp3',name:'Weekly client checklist',desc:'Routine items with per-item sign-off — filing a completed week logs it to Daily logs',fields:[
    {l:'Client ID',ty:'text'},{l:'Week of',ty:'date'},{l:'Checklist items completed',ty:'long text'},
    {l:'Notes',ty:'long text'},{l:'Completed by',ty:'signature'}]},
- {id:'tp4',dest:'Daily',sub:'Fire Drills & Safety',name:'Fire drill',desc:'Monthly drill record per home — files to Health & safety',fields:[
+ {id:'tp4',dest:'Facility',sub:'Fire Drills & Safety',name:'Fire drill',desc:'Monthly drill record per home — files to Health & safety',fields:[
    {l:'Home',ty:'text'},{l:'Date',ty:'date'},{l:'Time',ty:'time'},{l:'Shift',ty:'text'},
    {l:'Evacuation time',ty:'text'},{l:'Conducted by',ty:'text'},{l:'Administrator',ty:'signature'}]},
- {id:'tp5',dest:'Daily',sub:'Water Temp Logs',name:'Water temperature',desc:'Daily hot-water readings per home — files to Water temp logs',fields:[
+ {id:'tp5',dest:'Facility',sub:'Water Temp Logs',name:'Water temperature',desc:'Daily hot-water readings per home — files to Water temp logs',fields:[
    {l:'Home',ty:'text'},{l:'Date',ty:'date'},{l:'Temperature (°F)',ty:'text'},{l:'Within 120°F limit',ty:'checkbox'},
    {l:'Recorded by',ty:'text'},{l:'Administrator',ty:'signature'}]},
  {id:'tp6',name:'Shared information form',desc:'From Erica\'s example — identifying fields replaced with client ID for the pilot',fields:[
@@ -9895,8 +9914,9 @@ function viewClient(id){
   const c=client(id);
   /* v9.94: progress notes live on Overview, under the goals they are written against.
      Care is the daily record — pick a day, see that day's vital signs and daily living. */
-  const tabs=['overview','care','appointments','documents','incidents','directory'];
-  const labels={overview:'Overview',care:'Care',meds:'Medications',appointments:'Appointments',documents:'Files',incidents:'Incidents',directory:'Directory'};
+  const v71=v1271ClientTabs(c);                                       // v12.71: a tab for each of the client's binders, in place of Files
+  const tabs=['overview','care','appointments',...v71.tabs,'incidents','directory'];
+  const labels=Object.assign({overview:'Overview',care:'Care',meds:'Medications',appointments:'Appointments',documents:'Files',incidents:'Incidents',directory:'Directory'},v71.labels);
   return `
   <div class="crumb"><button onclick="go('clients')">${esc(navLbl('clients','Clients'))}</button> <span>/</span> <span>${esc(c.name)}</span></div>
   <div class="page-h">
@@ -9913,13 +9933,13 @@ function viewClient(id){
     </div>
   </div>
   ${c.alerts.length?`<div class="sec-note" style="background:var(--bad-soft);border-color:#F0CBC7;color:#8C312B;margin-bottom:14px"><span>⚠</span><div><b>Standing alerts</b>${c.alerts.join(' · ')}</div></div>`:''}
-  <div class="tabs" style="margin-bottom:14px">${tabs.map(t=>`<button class="${state.tab===t?'active':''}" onclick="state.tab='${t}';render()">${labels[t]}</button>`).join('')}</div>
+  <div class="tabs v1271-tabs" style="margin-bottom:14px">${tabs.map(t=>`<button class="${state.tab===t?'active':''}${t.startsWith('b:')?' v1271-bt':''}"${t.startsWith('b:')?` data-btab="${esc(t.slice(2))}"`:''} onclick="${t.startsWith('b:')?`v1271TabGo('${c.id}','${t.slice(2)}')`:`state.tab='${t}';render()`}">${esc(labels[t]||t)}</button>`).join('')}${v71.add}</div>
   ${ state.tab==='appointments' ? clientAppts(c)
-   : state.tab==='documents' ? clientDocs(c)+clientDirCard(c)
+   : String(state.tab||'').startsWith('b:') ? v1260Files('client',c,{tab:state.tab.slice(2)})
    : state.tab==='care' ? clientCare(c)
    : state.tab==='notes' ? clientCare(c)
    : state.tab==='incidents' ? clientIncidents(c)
-   : state.tab==='directory' ? clientDirectory(c)
+   : state.tab==='directory' ? clientDirectory(c)+clientDirCard(c)    /* v12.71: Providers & contacts moved here from Files */
    : clientOverview(c) }`;
 }
 
@@ -9961,7 +9981,7 @@ function wkToggle(cid,i){
   sbPush('np_demo_checklist_logs',{cid, item:w.t, done:w.d, signed_by:w.d?w.by:null, signed_at:w.d?new Date().toISOString():null});
   chkSave();                                                            // the tick itself now survives a reload
   logAudit(w.d?'Completed weekly checklist item':'Unchecked weekly checklist item',`${client(cid).uci} · ${w.t}`);
-  if(w.d && WEEKLY[cid].every(x=>x.d)) autoFileLog('Daily', `Weekly checklist — ${client(cid).uci} — ${T} ${nowStamp().split(', ')[1]||''}`.trim(), `All ${WEEKLY[cid].length} items signed · completed by ${w.by}`, 'Checklist complete — log filed to Daily logs with date and time.',null,{html:weeklySheet(cid)});
+  if(w.d && WEEKLY[cid].every(x=>x.d)) v1271FileClient(cid,'Daily', `Weekly checklist — ${client(cid).uci} — ${T} ${nowStamp().split(', ')[1]||''}`.trim(), '', `Checklist complete — filed in ${client(cid).uci}’s Daily Logs binder with the date and time.`,{html:weeklySheet(cid)});   // v12.71: in the client's own binder
   render();
 }
 /* v12.6: filing used to record only a file name. A safety log, drill log, water temperature
@@ -9973,6 +9993,7 @@ function autoFileLog(folderKey, name, sub, msg, subBinder, opts){ /* v11.6: comp
   opts=opts||{};
   const nb=normBinder(folderKey,subBinder);
   folderKey=nb.b; subBinder=nb.sb;
+  if(v1271IsClientB(folderKey)) folderKey='Facility';                   // v12.71: client binders are per client; the team's own copy goes in the Facility binder
   const file=opts.exact?name:(/\.pdf$/i.test(name)?name:name+'.pdf');
   const item={n:file, sub, sb:subBinder||'', at:T};
   if(opts.path||opts.url){ item.path=opts.path||null; item.url=opts.url||null; }   // v12.22: an uploaded file's binder copy opens the file itself
@@ -10873,7 +10894,7 @@ function tcatAdd(){
   if(!TASK_CATS.includes(v.trim())){ TASK_CATS.push(v.trim()); sbUpsert('np_demo_program',{key:'taskcats',value:{list:TASK_CATS},updated_by:auditActor()}); logAudit('Added task category',v.trim()); }
   const sel=el('tkCat'); if(sel){ sel.insertAdjacentHTML('beforeend',`<option>${esc(v.trim())}</option>`); sel.value=v.trim(); }
 }
-let NOTIF_RULES={ note:'director', doc:'director', appt:'all', temp:'off', training:'all', guide:'all', guideack:'director', onboard:'all', onboarddone:'director', tasksign:'director' };   // incident + SIR alerts are always on
+let NOTIF_RULES={ note:'director', doc:'director', appt:'all', temp:'off', training:'all', guide:'all', guideack:'director', onboard:'all', onboarddone:'director', trainingdone:'director', tasksign:'director' };   // v12.71: trainingdone   // incident + SIR alerts are always on
 const NOTIF_EVENTS=[['note','New progress notes'],['doc','Document uploads'],['appt','New appointments'],['temp','Water temperature readings'],
   ['training','Training assigned'],['guide','Readiness guide assigned'],['guideack','Guide acknowledged'],
   ['onboard','Onboarding checklist shared'],['onboarddone','Onboarding item completed'],['tasksign','Task signed off']];
@@ -12171,7 +12192,7 @@ function viewTeam(){
     <div class="card-h"><h2>Staff roster</h2><div class="sub">Click anyone to open their full file · click any column to sort</div>
       <div class="right">${tblFilter('staff','Filter staff…')}</div></div>
     <div class="card-b flush"><table class="tb">
-      <thead><tr>${tblHead('staff','name','Staff')}${tblHead('staff','role','Role')}${tblHead('staff','home','Home')}<th>Certifications</th>${tblHead('staff','out','Trainings outstanding')}${tblHead('staff','open','Open tasks')}<th></th></tr></thead>
+      <thead><tr>${tblHead('staff','name','Staff')}${tblHead('staff','role','Role')}${tblHead('staff','home','Home')}<th>Certifications</th>${tblHead('staff','out','Trainings outstanding')}<th>Onboarding</th>${tblHead('staff','open','Open tasks')}<th></th></tr></thead>
       <tbody>${tblApply('staff',visibleStaff(),{name:x=>x.name,role:x=>x.role,home:x=>x.home,out:x=>trainingsOutstanding(x.id),open:x=>TASKS.filter(t=>t.sid===x.id&&t.stage!=='Done').length}).map(s=>{
         const out=trainingsOutstanding(s.id), open=TASKS.filter(t=>t.sid===s.id&&t.stage!=='Done').length;
         return `<tr class="click" onclick="openStaffPage('${s.id}')">
@@ -12179,6 +12200,7 @@ function viewTeam(){
         <td class="muted">${esc(s.role)}</td><td>${esc(s.home)}</td>
         <td>${credCell(s.id)}</td>
         <td><span class="pill ${out?'warn':'ok'}" title="Required or assigned courses not yet completed">${out?out+' to do':'All done'}</span></td>
+        <td>${v1271ObCell(s.id)}</td>
         <td><span class="pill ${open?'info':'neutral'}">${open}</span></td>
         <td style="text-align:right"><span class="tiny muted">›</span></td>
       </tr>`}).join('')}</tbody></table></div>
@@ -12486,9 +12508,10 @@ function assignPicker(sid){
       ${avail.map(t=>`<label class="checkrow" style="cursor:pointer">
         <input type="checkbox" data-course="${t.id}" ${(t.asg||[]).includes(sid)?'checked':''}>
         <span>${esc(t.n)}${t.req?' <span class="pill neutral">Required</span>':''}<span class="tiny muted"> · ${t.mins} min</span></span></label>`).join('')}`
-      :'<div class="empty">No courses in the training library yet — add one on the Training &amp; onboarding page.</div>',
+      :`<div class="empty">No courses in the training library yet. Create one here and it is assigned to ${esc(String((staff(sid)||{}).name||'them').split(' ')[0])}.</div>`,
     `<button class="btn ghost" onclick="closeAll()">Cancel</button>
-     <button class="btn navy" onclick="assignPickerSave('${sid}')">Save</button>`);
+     <button class="btn ghost" onclick="closeAll();v1260FormTraining(null,{asg:['${sid}']})">＋ Create a new training</button>   ${/* v12.71: no dead end on an empty library */''}
+     ${avail.length?`<button class="btn navy" onclick="assignPickerSave('${sid}')">Save</button>`:''}`);
 }
 function assignPickerSave(sid){
   let added=0, removed=0;
@@ -13470,7 +13493,7 @@ function uploadSignedLog(kind){
   const names={drills:'Fire drill log',temps:'Water temperature log',checklist:'Weekly checklist',mar:'MAR',attendance:'Attendance sheet',other:'Log'};
   const end=T, start=iso(addDays(TODAY,-6));
   openModal('Upload the signed log',`
-    <div class="tiny muted" style="margin-bottom:10px">Print the log, get it signed in ink, then scan or photograph it here. The upload files itself into the Daily Logs binder and stays linked to the period it covers.</div>
+    <div class="tiny muted" style="margin-bottom:10px">Print the log, get it signed in ink, then scan or photograph it here. The upload files itself into the Facility binder and stays linked to the period it covers.</div>
     <div class="row2">
       <div class="field"><label>Which log</label><select class="inp" id="slKind">${Object.entries(names).map(([k,v])=>`<option value="${k}" ${k===kind?'selected':''}>${esc(v)}</option>`).join('')}</select></div>
       <div class="field"><label>Home</label><select class="inp" id="slHome" data-list="house" onchange="fillSelectChange(this)"><option value="">All homes</option>${HOMES.map(h=>`<option>${esc(h)}</option>`).join('')}${addOpt('house')}</select></div>
@@ -13480,7 +13503,7 @@ function uploadSignedLog(kind){
       <div class="field"><label>Period to</label><input class="inp" type="date" id="slTo" value="${end}"></div>
     </div>
     <div class="field"><label>Scanned or photographed log</label><input class="inp" type="file" id="slFile" accept=".pdf,.png,.jpg,.jpeg"></div>
-    <div class="field"><label>Sub-binder</label>${(()=>{const subs=subsOf('Daily');return `<select class="inp" id="slSub" data-list="subfolder" data-binder="Daily" onchange="fillSelectChange(this)"><option value="">— none —</option>${subs.map(x=>`<option ${/staff notes/i.test(x)?'':''}>${esc(x)}</option>`).join('')}${addOpt('subfolder')}</select>`;})()}</div>
+    <div class="field"><label>Sub-binder</label>${(()=>{const subs=subsOf('Facility');return `<select class="inp" id="slSub" data-list="subfolder" data-binder="Facility" onchange="fillSelectChange(this)"><option value="">— none —</option>${subs.map(x=>`<option ${/staff notes/i.test(x)?'':''}>${esc(x)}</option>`).join('')}${addOpt('subfolder')}</select>`;})()}</div>
     <label class="checkrow" style="cursor:pointer"><input type="checkbox" id="slSigned" checked style="margin-right:8px"> Signed off in ink by the staff member</label>
     <div class="field"><label>Note <span class="tiny muted">optional</span></label><input class="inp" id="slNote" placeholder="Anything worth flagging about this period"></div>`,
     `<button class="btn ghost" onclick="closeAll()">Cancel</button><button class="btn navy" id="slGo" onclick="signedLogSave()">Upload</button>`);
@@ -13500,18 +13523,18 @@ async function signedLogSave(){
   const path=`signed/${id}_${f.name.replace(/[^A-Za-z0-9._-]/g,'_')}`;
   const url=await sbUpload(path,f);
   const rec={id,kind,name:names[kind]||'Log',home,from,to,by:auditActor(),at:nowStamp(),
-    signed,file:f.name,url:url||'',path,binder:'Daily',sb:sub,note};
+    signed,file:f.name,url:url||'',path,binder:'Facility',sb:sub,note};   // v12.71
   SIGNED_LOGS.unshift(rec);
   sbPush('np_demo_signed_logs',{id,log_kind:kind,log_name:rec.name,home:home||null,period_start:from,period_end:to,
-    uploaded_by:rec.by,signed_off:signed,file_name:f.name,url:url||null,storage_path:path,binder:'Daily',sub_binder:sub||null,note:note||null});
-  // the same signed copy lands in the Daily Logs binder
+    uploaded_by:rec.by,signed_off:signed,file_name:f.name,url:url||null,storage_path:path,binder:'Facility',sub_binder:sub||null,note:note||null});
+  // the same signed copy lands in the Facility binder (v12.71: it was the Daily Logs binder, which is per client now)
   const docName=`${rec.name}${home?' — '+home:''} — ${fmtDate(from)} to ${fmtDate(to)}.pdf`;
-  (COMPLETED.Daily=COMPLETED.Daily||[]).unshift({n:docName,sub:`Signed copy · ${rec.by} · ${rec.at}`,sb:sub,at:T,url:url||''});
-  sbPush('np_demo_documents',{n:docName,cat:'Completed — Daily',uploaded_by:meInit(),doc_date:T,size:Math.round(f.size/1024)+' KB',sub_binder:sub||null,url:url||null,storage_path:path});
-  DOCTAG[docName]={b:'Daily',sb:sub}; doctagSave();
-  docAct('filed',docName,'Daily Logs binder');
+  (COMPLETED.Facility=COMPLETED.Facility||[]).unshift({n:docName,sub:`Signed copy · ${rec.by} · ${rec.at}`,sb:sub,at:T,url:url||''});
+  sbPush('np_demo_documents',{n:docName,cat:'Completed — Facility',uploaded_by:meInit(),doc_date:T,size:Math.round(f.size/1024)+' KB',sub_binder:sub||null,url:url||null,storage_path:path});
+  DOCTAG[docName]={b:'Facility',sb:sub}; doctagSave();
+  docAct('filed',docName,FOLDER_NAMES.Facility||'Facility binder');
   logAudit('Uploaded a signed log',`${rec.name}${home?' · '+home:''} · ${fmtDate(from)}–${fmtDate(to)}`);
-  closeAll(); render(); toast('Signed log filed into the Daily Logs binder.');
+  closeAll(); render(); toast('Signed log filed into the '+(FOLDER_NAMES.Facility||'Facility binder')+'.');
 }
 function openSignedLog(id){
   const r=SIGNED_LOGS.find(x=>x.id===id); if(!r) return;
@@ -13530,7 +13553,7 @@ function delSignedLog(id){
 function signedLogsCard(){
   const rows=signedFor('');
   return `<section class="card">
-    <div class="card-h"><h2>Signed paper logs</h2><div class="sub">Wet-ink copies, filed to the Daily Logs binder and kept with the period they cover</div>
+    <div class="card-h"><h2>Signed paper logs</h2><div class="sub">Wet-ink copies, filed to the Facility binder and kept with the period they cover</div>
       <div class="right"><button class="btn navy sm" onclick="uploadSignedLog('drills')">⇧ Upload signed log</button></div></div>
     <div class="card-b flush">
       <table class="tb"><thead><tr><th>Log</th><th>Period</th><th>Home</th><th>Uploaded by</th><th>Signed</th><th></th></tr></thead>
@@ -14614,7 +14637,8 @@ function v1256TplFilter(v){ state.tplQ=v; const box=el('v1256Rows'); if(!box) re
   const loc=state.tplLoc||{}, rows=v1256TplRows().filter(r=>!loc.b||(loc.b==='__other'?!r.b:r.b===loc.b&&(!loc.sub||r.sub===loc.sub)));
   box.innerHTML=v1256TableBody(rows); const c=el('v1256Cnt'); if(c) c.textContent=v1256Plural(v1256Shown(rows).length,'template');
   try{ clientEditGate(); }catch(e){} }
-const V1256_SUBS={Agency:'Face sheet, emergency info, insurance, IPP, SIR',Medical:'Lab work, physician visits, medication orders, consents',Daily:'MAR, vital signs, ADL, staff notes'};
+const V1256_SUBS={Agency:'Face sheet, emergency info, insurance, IPP, SIR',Medical:'Lab work, physician visits, medication orders, consents',Daily:'MAR, vital signs, ADL, staff notes',
+  Behavioral:'Behavior calendar, analysis, risk, data sheets, consultant logs',Facility:'Fire drills, water temperatures, inspections, licensing'};   // v12.71
 const v1256BinderSub=k=>V1256_SUBS[k]||((CUSTOM_BINDERS.find(b=>b.key===k)||{}).sub)||'Custom binder';
 function v1256Forms(){
   const dir=state.role==='director', keys=binderKeys(), rows=v1256TplRows();
@@ -14839,7 +14863,7 @@ function v1257MoveMany(ids,toB,toSb){
 }
 function v1257MoveAsk(){
   const ids=[...V1257_SEL]; if(!ids.length) return;
-  const keys=binderKeys(), first0=ids[0].slice(0,ids[0].indexOf(V1257_SEP)), first=keys.includes(first0)?first0:keys[0];
+  const keys=v1271TeamKeys(), first0=ids[0].slice(0,ids[0].indexOf(V1257_SEP)), first=keys.includes(first0)?first0:keys[0];   // v12.71: a facility document moves between facility binders (File in a client’s binder… for a client)
   window._v1257Mv=ids;
   openModal('Move to…',`
     <div class="tiny muted" style="margin-bottom:10px"><b>${v1256Plural(ids.length,'document')}</b> · they keep their names, signatures and stored files</div>
@@ -14919,6 +14943,7 @@ function v1257Row(x){
     ${rmBtn([{l:'Open',ic:'↗',fn:open},
       dir&&{l:'Rename',ic:'✎',fn:()=>rnStartKey('comp:'+key+':'+fl.n)},
       dir&&{l:'Move to…',ic:'⇄',fn:()=>{ const i=(COMPLETED[key]||[]).indexOf(fl); if(i>-1) moveFiled(key,i); }},
+      dir&&{l:'File in a client’s binder…',ic:'⇄',fn:()=>v1271ToClient(key,fl.n)},
       {l:'Print or save as PDF',ic:'⎙',fn:()=>v1260Export([v1260ItemComp(key,fl)],fl.n,'print')},{l:'Download',ic:'⇩',fn:()=>v1260Export([v1260ItemComp(key,fl)],fl.n,'zip')},
       dir&&'-',dir&&{l:'Delete',ic:'✕',danger:true,fn:()=>{ const i=(COMPLETED[key]||[]).indexOf(fl); if(i>-1) completedRemove(key,i); }}],'Document actions')}</div>`;
 }
@@ -14958,12 +14983,13 @@ function v1257DocRoot(folders,secFolders){
         ${binderMenu(key,true,true)}</div>`:''}</div>
     <div class="card-b flush">${binderRowHtml(t,su,key,true)}</div></section>`).join('');
   return `<div class="page-h v1257-hd"><div><div class="v1256-eye">Binder shelf</div><h1>Documents${aiTag('templates')}</h1><div class="sub">Completed and filed paperwork, organized the way licensing expects. Open a binder to browse its folders and documents.</div></div>
-    <div class="right">${dir&&state.layoutEdit?`<button class="btn gold" onclick="pageEdit()">✓ Done editing</button>`:''}${dir?`<button class="btn ghost" onclick="binderForm()">＋ New binder</button>`:''}<button class="btn navy" onclick="libUpload('Agency','forms')">＋ Upload document</button></div></div>
-  ${v1257DocTools('Search all binders and documents')}
-  ${q?'':`<section class="v1257-sec"><div class="v1257-sh"><h2 class="v1256-h2">Agency binders</h2><span class="tiny muted">${dir?'Workspace paperwork. Drop documents on a binder to move them there.':'Workspace paperwork, not filed under one client'}</span></div><div class="v1256-dshelfw">${v1256DocShelf(folders)}</div></section>`}
-  ${v1257Table(all,{title:q?'Search results':'Recent documents',note:q?'Across all binders':'The newest filed documents, across all binders',pk:'v1257r',recent:!q,lay:'v1257-recent',empty:'Nothing filed yet. Upload a document or fill in a template to start.'})}
+    <div class="right">${dir&&state.layoutEdit?`<button class="btn gold" onclick="pageEdit()">✓ Done editing</button>`:''}${dir?`<button class="btn ghost" onclick="binderForm()">＋ New binder</button>`:''}<button class="btn navy" onclick="libUpload('Facility','forms')">＋ Upload document</button></div></div>
+  ${v1257DocTools('Search the facility binders')}
+  ${q?'':v1257ClientShelf()}
+  ${q?'':`<section class="v1257-sec v1271-fsec"><div class="v1257-sh"><h2 class="v1256-h2">${folders.length===1?v1256Esc(folders[0][0]):'Facility binders'}</h2><span class="tiny muted">${dir?'Paperwork for the home itself, not one client. Drop documents on a binder to move them there.':'Paperwork for the home itself, not one client'}</span></div><div class="v1256-dshelfw">${folders.length?v1256DocShelf(folders):'<div class="v1256-empty">No facility binder yet.</div>'}</div></section>`}
+  ${v1257Table(all,{title:q?'Search results':'Recent documents',note:q?'In the facility binders. Open a client to search their binders.':'The newest in the facility binders. Each client’s documents are in their own binders above.',pk:'v1257r',recent:!q,lay:'v1257-recent',empty:'Nothing filed yet. Upload a document or fill in a template to start.'})}
   ${dir&&all.length?v1257Hint('documents'):''}
-  ${q?'':v1257ClientShelf()+v1257StaffShelf()+secHtml}
+  ${q?'':v1257StaffShelf()+secHtml}
   ${docActCard()}`;
 }
 /* ── Documents: a binder's own page, and a tab's ── */
@@ -15509,7 +15535,7 @@ function fileSafetyReport(kind){
   REPORTS.unshift({n:name+'.pdf',type:label,at:fmtDate(T),binder,fid});
   reportsSave();
   logAudit('Filed safety report to binder',name);
-  render(); toast('Filed to the '+(FOLDER_NAMES[binder]||binder)+' binder.');
+  render(); toast('Filed to the '+(FOLDER_NAMES[v1271Team(binder)]||binder)+'.');   // v12.71: where it really went (and no "binder binder")
 }
 function genReport(){ fileSafetyReport(el('rpKind').value); closeAll(); }
 function makeStandardReport(t){
@@ -16117,8 +16143,8 @@ function completeInspection(){
   logAudit('Completed inspection',`${t.name} · ${snap.num}/${snap.den}`);
   closeInspRunner(); go('safety');
   if(t.builtin){ const o=inspOutCount(snap.responses?{tid:t.id,resp:Object.fromEntries(t.questions.map((q,i)=>[q.id,{v:(snap.responses[i]||{}).v}]))}:inspRun);   // v12.22: a log is not scored
-    return toast(`${t.name} filed to ${FOLDER_NAMES[t.folder]||t.folder}${o?` \u2014 ${o} reading${o===1?'':'s'} out of range`:''}.`); }
-  toast(`Inspection filed to ${FOLDER_NAMES[t.folder]||t.folder} — ${snap.num}/${snap.den} (${snap.pct}%).`);
+    return toast(`${t.name} filed to ${FOLDER_NAMES[v1271Team(t.folder)]||t.folder}${o?` \u2014 ${o} reading${o===1?'':'s'} out of range`:''}.`); }
+  toast(`Inspection filed to ${FOLDER_NAMES[v1271Team(t.folder)]||t.folder} — ${snap.num}/${snap.den} (${snap.pct}%).`);
 }
 /* v9.84: the drill and temperature logs are ordinary forms now, but their history tables
    and the weekly counters still read FIREDRILLS and WATERTEMP. Completing one writes a row
@@ -16238,7 +16264,7 @@ function safetySettings(){
        ['▣','Create an inspection','A form that scores itself and files a report','closeAll();openInspTemplateForm()'],
        ['🖨','Print logs','Choose logs, a date range and a home, then print with signature lines','closeAll();printLogsForm()'],
        ['⇧','Upload a signed log','A wet-ink copy, filed against the period it covers',"closeAll();uploadSignedLog('drills')"],
-       ['⇩','File this week to a binder','Send the current logs into the Daily Logs binder',"closeAll();fileToBinder('safety')"],
+       ['⇩','File this week to a binder','Send the current logs into the Facility binder',"closeAll();fileToBinder('safety')"],
        ['⚠','Incident protocols','What staff do, who they call and which report form to use','closeAll();protoHub()']]
       .map(([ic,t,d,fn])=>`<button class="checkrow" style="width:100%;cursor:pointer;text-align:left;border-color:var(--line);margin-bottom:6px" onclick="${fn}">
         <div class="cb">${ic}</div><div class="ct"><b>${t}</b><div class="tiny muted">${d}</div></div></button>`).join('')}`,
@@ -16258,7 +16284,7 @@ function newLogType(){
       <div class="field"><label>Times per week (0 = as needed)</label><input class="inp" type="number" min="0" id="nlWk" value="0"></div>
     </div>
     <div class="field"><label>Files completed reports to</label>
-      <select class="inp" id="nlFolder" data-list="binder" onchange="fillSelectChange(this)">${binderKeys().map(k=>`<option value="${k}" ${k==='Daily'?'selected':''}>${esc(FOLDER_NAMES[k])}</option>`).join('')}${addOpt('binder')}</select></div>
+      <select class="inp" id="nlFolder" data-list="binder" onchange="fillSelectChange(this)">${v1271TeamKeys().map(k=>`<option value="${k}" ${k==='Facility'?'selected':''}>${esc(FOLDER_NAMES[k])}</option>`).join('')}${addOpt('binder')}</select></div>
     <label class="checkrow" style="cursor:pointer"><input type="checkbox" id="nlObs" checked> <span>Add an open observation box at the end</span></label>`,
     `<button class="btn ghost" onclick="closeAll()">Cancel</button>
      <button class="btn navy" onclick="newLogSave()">Create log</button>`);
@@ -16324,7 +16350,7 @@ function drawInspTemplateForm(){
       <div class="tiny muted" style="margin-bottom:10px">Build it line by line. Every line picks its own type — a scale, a number with an in-range band, multiple choice, a dropdown, a checklist, a date, a time, free text or a section heading — and names the answers that should flag red. Set times per week to turn it into a weekly log with its own tracker.</div>
       <div class="field"><label>Title</label><input class="inp" id="itName" value="${esc(d.name)}" placeholder="e.g. Kitchen hygiene walkthrough" oninput="window._inspDraft.name=this.value" style="font-size:17px;font-weight:700"></div>
       <div class="row2">
-        <div class="field"><label>Files completed reports to</label><select class="inp" data-list="binder" onchange="if(this.value==='__add__')return fillSelectChange(this);window._inspDraft.folder=this.value">${binderKeys().map(k=>`<option value="${k}" ${d.folder===k?'selected':''}>${esc(FOLDER_NAMES[k])}</option>`).join('')}${addOpt('binder')}</select></div>
+        <div class="field"><label>Files completed reports to</label><select class="inp" data-list="binder" onchange="if(this.value==='__add__')return fillSelectChange(this);window._inspDraft.folder=this.value">${v1271TeamKeys().map(k=>`<option value="${k}" ${v1271Team(d.folder)===k?'selected':''}>${esc(FOLDER_NAMES[k])}</option>`).join('')}${addOpt('binder')}</select></div>
         <div class="field"><label>Short description</label><input class="inp" value="${esc(d.desc||'')}" oninput="window._inspDraft.desc=this.value" placeholder="What this form checks"></div>
       </div>
       <div class="row2">
@@ -16765,11 +16791,14 @@ function viewTemplates(){
   state.docFocus=null;
   const stockSubs={Agency:'Face sheet, emergency info, insurance, IPP, SIR — the client agency file',
     Medical:'Lab work, physician visits, medication orders, consents',
-    Daily:'MAR, vital signs, ADL, staff notes — daily care logs file here automatically'};
+    Daily:'MAR, vital signs, ADL, staff notes — daily care logs file here automatically',
+    Behavioral:'Behavior calendar, analysis, risk, data sheets, consultant logs',
+    Facility:'Fire drills, water temperatures, inspections, licensing: the home itself, not one client'};   // v12.71
   const isSec=k=>!!(CUSTOM_BINDERS.find(b=>b.key===k)||{}).section;
   const allFolders=binderKeys().map(k=>[FOLDER_NAMES[k]||k, stockSubs[k]||((CUSTOM_BINDERS.find(b=>b.key===k)||{}).sub||'Custom binder'), k]);
   const folders=allFolders.filter(f=>!isSec(f[2]));
   const secFolders=allFolders.filter(f=>isSec(f[2]));
+  if(state.openBinder&&v1271IsClientB(state.openBinder)) state.openBinder='';   // v12.71: client binders open per client
   if(state.openBinder&&folders.some(f=>f[2]===state.openBinder)) return v1256DocBinder(state.openBinder);   // v12.56: a binder opens on its own page
   state.docSub=null;
   return v1257DocRoot(folders,secFolders);   // v12.57: Erica's Binder Shelf v1.5
@@ -16849,6 +16878,7 @@ function compRowHtml(key,fl,tabLbl){                                // v12.56: t
     ${rmBtn([{l:'Open',ic:'↗',fn:()=>compOpen(fl)},
       dir&&{l:'Rename',ic:'✎',fn:()=>rnStartKey('comp:'+key+':'+fl.n)},
       dir&&{l:'Move to…',ic:'⇄',fn:()=>{ const i=(COMPLETED[key]||[]).indexOf(fl); if(i>-1) moveFiled(key,i); }},
+      dir&&{l:'File in a client’s binder…',ic:'⇄',fn:()=>v1271ToClient(key,fl.n)},
       {l:'Print or save as PDF',ic:'⎙',fn:()=>v1260Export([v1260ItemComp(key,fl)],fl.n,'print')},{l:'Download',ic:'⇩',fn:()=>v1260Export([v1260ItemComp(key,fl)],fl.n,'zip')},
       dir&&'-',dir&&{l:'Delete',ic:'✕',danger:true,fn:()=>{ const i=(COMPLETED[key]||[]).indexOf(fl); if(i>-1) completedRemove(key,i); }}],'Document actions')}</div>`;
 }
@@ -17067,7 +17097,7 @@ function binderBlankFormsRaw(key){                                     // v12.47
 function binderBlankForms(key){ return binderKeys().flatMap(k=>binderBlankFormsRaw(k)).filter(fl=>tplPlaceOf(fl).b===key); }   // v12.47
 let COMPLETED={};
 const DOC_LIBRARY={
- Safety:{forms:[
+ SIRLib:{forms:[   /* v12.71: was Safety (Daily Logs / Fire Drills & Safety); these are the SIR forms */
   ['Special Incident Report (SIR) Form','acrc_552x_special_incident_report.doc?1777582692'],
   ['Instructions for Completing ACRC SIR Form','instructions_for_completing_acrc_sir_form.pdf?1777582849'],
   ['Shared Information Form','shared_information-sir.docx?1777583066'],
@@ -17228,32 +17258,40 @@ function docById(id){ return EXAMPLE_DOCS.find(d=>d.id===id) || USER_DOCS[id] ||
 /* ── v4.7: user-uploaded library docs + in-dashboard e-sign ── */
 let USER_LIB={};   // key -> {forms:[{dbId,n,sub,url}], res:[...]}
 let DOC_SIGS={};   // completed-form name -> {by, at}
-const FOLDER_NAMES={Agency:'Agency binder',Medical:'Medical binder',Daily:'Daily Logs binder',
+const FOLDER_NAMES={Agency:'Agency binder',Medical:'Medical binder',Daily:'Daily Logs binder',Behavioral:'Behavioral binder',Facility:'Facility binder',   /* v12.71 */
   /* legacy keys — kept so older filed documents still show a label; folded into the three binders */
-  Water:'Water temp logs',Attendance:'Attendance',Safety:'Health and safety',Compliance:'Compliance'};
+  Water:'Water temp logs',Attendance:'Attendance',Safety:'Health and safety',Compliance:'Compliance',SIRLib:'SIR forms'};
 const FOLDER_STD=Object.assign({},FOLDER_NAMES);                     // v12.42: the standard names, for a field left blank
-const LEGACY_BINDERS={Water:{b:'Daily',sb:'Water Temp Logs'},Safety:{b:'Daily',sb:'Fire Drills & Safety'},Attendance:{b:'Daily',sb:'Attendance'},Compliance:{b:'Agency',sb:'SIR'}};
+const LEGACY_BINDERS={Water:{b:'Facility',sb:'Water Temp Logs'},Safety:{b:'Facility',sb:'Fire Drills & Safety'},Attendance:{b:'Daily',sb:'Attendance'},Compliance:{b:'Agency',sb:'SIR'},
+  SIRLib:{b:'Agency',sb:'SIR'}};   // v12.71: fire drills and water temperatures are the home's (Facility); the ACRC SIR forms sit in each client's Agency binder, under SIR
 function normBinder(key,sb){ const lg=LEGACY_BINDERS[key]; const b=lg?lg.b:key; return {b,sb:(typeof subAlias==='function'?subAlias(b,sb||(lg?lg.sb:'')):(sb||(lg?lg.sb:'')))}; }
 /* sub-binders mirror the physical binders' tab dividers */
 const DEFAULT_SUBS={
   Agency:['Face Sheet','Emergency Information','Insurance','Physical Report Community Care Facilities','IPP','Quarterly','SIR','Placement Packet','Grievance / Grievance Acknowledgement','Acknowledgement of Personal Rights / Exit Criteria / House Rules','HCBS Survey / Acknowledgement','Release of Information','Personal Property','Quality of Life Questionnaire','Rights of Individuals with Developmental Disabilities'],
   Medical:['Medication Reason For Use','Medical Professional Consult','Lab Works','Vaccines','Dental','Audiologist','Appointment Summary','Physician Visit','Medication Transfer Sheet','CDER','Weight','POLST'],
   Daily:['MAR','Vital Signs','ADL','Daily Activity Log','Staff Notes','Central Storage','Medication Destruction Record',
-    /* v12.42: the drill, water temperature and attendance logs already file here (LEGACY_BINDERS), so they are tabs too */
-    'Fire Drills & Safety','Water Temp Logs','Attendance']};
+    /* v12.42: the attendance log files here (LEGACY_BINDERS), so it is a tab too. v12.71: fire drills and water temperatures are the Facility binder's */
+    'Attendance'],
+  /* v12.71: every client's Behavioral binder (the last two are signed in ink on site, then uploaded), and the team's Facility binder */
+  Behavioral:['Behavior Calendar','Behavior Analysis','Risk Analysis','Behavior Data Sheet','Communication Log','Behavior Consultation Log','Consultant Hours'],
+  Facility:['Fire Drills & Safety','Water Temp Logs','Inspections','Attendance','Licensing','Policies and Procedures','Staff Schedules']};
 let SUB_BINDERS={};                                                 // binderKey -> [sub-binder names]
 function subBindersSave(){ sbUpsert('np_demo_program',{key:'subbinders',value:{map:SUB_BINDERS,alias:SUB_ALIAS},updated_by:auditActor()}); }
-function subsOf(key){ const own=SUB_BINDERS[key]; return (Array.isArray(own)?own:(typeof DEFAULT_SUBS!=='undefined'&&DEFAULT_SUBS[key])||[]).slice(); }
+function subsOf(key){ const own=SUB_BINDERS[key]; let L=(Array.isArray(own)?own:(typeof DEFAULT_SUBS!=='undefined'&&DEFAULT_SUBS[key])||[]).slice();
+  if(key==='Daily'&&Array.isArray(own)) L=L.filter(x=>x!=='Fire Drills & Safety'&&x!=='Water Temp Logs');   // v12.71: those two are the Facility binder's now
+  return L; }
 function binderNames(){ const o={}; Object.keys(FOLDER_NAMES).forEach(k=>o[k]=FOLDER_NAMES[k]); return o; }
 
 /* filePicker — the "save as" dialog: pick a binder, a sub-binder, or make either
    on the spot, then file whatever the user just created into it. */
 function filePicker(title,defaultName,onFile,opts){
   opts=opts||{};
-  const keys=binderKeys();
+  const keys=opts.client?binderKeys():v1271TeamKeys();                  // v12.71
+  if(opts.client) opts.extra=(opts.extra||'')+`<div class="tiny muted v1271-fpn" style="margin-bottom:8px">${v1256Esc(v1271CBNames())} are kept per client: pick the client below, or file it in the ${v1256Esc(FOLDER_NAMES.Facility||'Facility binder')}.</div>`;
   /* v12.6: old binder names (Safety, Water, Compliance\u2026) are not in the list any more, so
      asking for one selected nothing and everything filed into the Agency binder. */
   const nbw=normBinder(opts.binder||'',opts.sub||'');
+  if(!opts.client&&v1271IsClientB(nbw.b)) nbw.b='Facility';            // v12.71: a team filing goes in a facility binder
   const firstKey=keys.includes(nbw.b)?nbw.b:keys[0];
   if(!opts.sub&&nbw.sb&&firstKey===nbw.b) opts.sub=nbw.sb;
   openModal(title,`
@@ -17301,7 +17339,7 @@ function fpGo(){
 let CUSTOM_BINDERS=[];                                              // [{key,name,sub}] created by the director
 let BINDER_HIDDEN=[];                                               // stock binder keys the director deleted
 let BINDER_ORDER=[];                                                // full display order once the director rearranges
-const STOCK_BINDERS=['Agency','Medical','Daily'];
+const STOCK_BINDERS=['Agency','Medical','Daily','Behavioral','Facility'];   // v12.71: Behavioral (per client) and Facility (the team's)
 function binderKeys(){
   const all=[...STOCK_BINDERS,...CUSTOM_BINDERS.map(b=>b.key)].filter(k=>!BINDER_HIDDEN.includes(k));
   if(!BINDER_ORDER.length) return all;
@@ -17882,19 +17920,20 @@ function docSave(id,asDraft,finalise){
   const filled=Object.assign({}, keep, vals);
   const anyValue=Object.keys(vals).some(k=>String(vals[k]||'').trim());
   filePicker(finalise?'Sign and file the document':'Save this draft where it belongs',`${d.name} — ${fmtDate(T)}`,({name,binder,sub,cid,staffId})=>{
+    if(!cid&&v1271IsClientB(binder)) binder='Facility';                // v12.71: a client binder needs its client
     const nb=normBinder(binder,sub);
     const fid='f'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
     const fileName=uniqName(name+(name.endsWith('.pdf')?'':'.pdf'),namesIn({b:nb.b,cid,sid:staffId}));   // v12.22: a name not used yet in the binder or the files
     name=fileName.replace(/\.pdf$/i,'');
-    const refs=[{b:nb.b,n:fileName}]; if(cid) refs.push({cid,n:fileName}); if(staffId) refs.push({cid:staffId,n:fileName});
+    const v71=!!cid&&v1271IsClientB(nb.b), refs=v71?[]:[{b:nb.b,n:fileName}]; if(cid) refs.push({cid,n:fileName});   // v12.71: no team copy of a client's binder if(staffId) refs.push({cid:staffId,n:fileName});
     FILED_DOCS[fid]={id:fid,name:d.name,file:fileName,tpl:d.tpl||null,binder:nb.b,sb:nb.sb||'',cid:cid||null,staff:staffId||null,refs,
       status:finalise?'final':'draft',signedBy:finalise?auditActor():null,signedAt:finalise?nowStamp():null,
       fields:JSON.parse(JSON.stringify(d.fields||[])),subtitle:d.subtitle,foot:d.foot,sysNote:d.sysNote,
       overlay:ovIs(d)?ovFresh(JSON.parse(JSON.stringify(d.overlay))):undefined,
       values:JSON.parse(JSON.stringify(filled)),by:auditActor(),at:nowStamp(),date:T};
     filedSave();
-    autoFileLog(binder,name,`Completed by ${auditActor()} · ${nowStamp()}`,null,sub);
-    const top=(COMPLETED[nb.b]||[])[0]; if(top&&top.n===fileName) top.fid=fid;
+    if(!v71){ autoFileLog(binder,name,`Completed by ${auditActor()} · ${nowStamp()}`,null,sub);
+      const top=(COMPLETED[nb.b]||[])[0]; if(top&&top.n===fileName) top.fid=fid; }
     if(cid){                                                                    // the same completed copy in the client's file
       const docName=name+(name.endsWith('.pdf')?'':'.pdf');
       DOCS.unshift({id:'doc'+Date.now(),cid,n:docName,cat:finalise?'Completed form':'Draft',by:meInit(),at:T,s:'6 KB',fid});
@@ -17912,7 +17951,7 @@ function docSave(id,asDraft,finalise){
     docAct('generated',name,FOLDER_NAMES[nb.b]||binder,id);
     logAudit('Completed document',`${name} → ${FOLDER_NAMES[nb.b]||binder}${sub?' / '+sub:''}${cid?' + '+((client(cid)||{}).uci||'client file'):''}`);
     render();
-    toast(`${finalise?'Signed and filed':'Draft saved'} into ${FOLDER_NAMES[nb.b]||binder}${sub?' / '+sub:''}${cid?' and '+((client(cid)||{}).uci||'the client')+'\u2019s file':''}${staffId?' and '+((staff(staffId)||{}).name||'the staff member')+'\u2019s file':''}${finalise?'':' \u2014 open it any time to carry on.'}`);
+    toast(`${finalise?'Signed and filed':'Draft saved'} into ${v71?((client(cid)||{}).uci||'the client')+'\u2019s ':''}${FOLDER_NAMES[nb.b]||binder}${sub?' / '+sub:''}${cid&&!v71?' and '+((client(cid)||{}).uci||'the client')+'\u2019s file':''}${staffId?' and '+((staff(staffId)||{}).name||'the staff member')+'\u2019s file':''}${finalise?'':' \u2014 open it any time to carry on.'}`);
   },{binder:d.key,sub:/* v12.42: the template's own tab */normBinder(d.key,(tplById(d.tpl)||{}).sub||'').sb,client:true,extra:anyValue?'':'<div class="tiny muted" style="margin-bottom:8px">Nothing has been filled in yet — this will file an empty copy.</div>'});
   window._docFilled=filled;
 }
@@ -22097,7 +22136,7 @@ function protoHub(){
   protoStdSeed();                                                    // v12.68
   const keys=protoKeys(), stdMiss=sirStdMissing();
   openModal('Incident protocols',`
-    <div class="tiny muted" style="margin-bottom:10px">One protocol per kind of incident. Staff see these the moment they pick that type on a report, and the matching report form files itself into the Agency binder.</div>
+    <div class="tiny muted" style="margin-bottom:10px">One protocol per kind of incident. Staff see these the moment they pick that type on a report, and the matching report form files itself into the client’s Agency binder, under SIR.</div>
     ${keys.map(k=>{const p=PROTOCOLS[k]||{},t=incidentTplOf(k);
       return `<div class="lrow" onclick="closeAll();protoForm('${esc(k)}')">
         <span class="row-ic" style="${tint(attnColor('incident'))}">⚠</span>
@@ -22467,14 +22506,13 @@ function saveIncident(){
     FILLED[docName]={tid:t.id,vals,by:auditActor(),at:nowStamp()}; filledSave();
     DOCS.unshift({id:'doc'+Date.now(),cid:rec.cid,n:docName,cat:'Incident',by:meInit(),at:T,s:'8 KB'});
     sbPush('np_demo_documents',{cid:rec.cid,n:docName,cat:'Incident',uploaded_by:meInit(),doc_date:T,size:'8 KB'});
-    (COMPLETED.Agency=COMPLETED.Agency||[]).unshift({n:docName,sub:`Incident report · ${meInit()} · ${fmtDate(T)}`,sb:'SIR',at:T});
-    DOCTAG[docName]={b:'Agency',sb:'SIR'}; doctagSave();
+    DOCTAG[rec.cid+'|'+docName]={b:'Agency',sb:'SIR'}; doctagSave();    // v12.71: in the client's own Agency binder, under SIR (no team copy)
     INC_REPORT[rec.id]=docName; incReportSave();
-    docAct('generated',docName,(FOLDER_NAMES.Agency||'Agency binder')+' / SIR');   // v12.38.2
+    docAct('generated',docName,(c?c.uci+' · ':'')+(FOLDER_NAMES.Agency||'Agency binder')+' / SIR');   // v12.38.2
     rec.doc=docName;
   }
   logAudit('Created incident report',`${(client(el('icClient').value)||{}).uci} · ${el('icType').value}`);
-  closeAll(); renderNav(); render(); toast(t?'Report filed — the completed form is in the Agency binder under SIR, and in the client\u2019s Files.':'Report filed and timestamped.');
+  closeAll(); renderNav(); render(); toast(t?'Report filed — the completed form is in '+((client(rec.cid)||{}).uci||'the client')+'\u2019s Agency binder, under SIR.':'Report filed and timestamped.');   // v12.71
   window._icAck=[];                                                  // v12.22: the ticks went in with the report above
   setTimeout(()=>incidentWalkthrough(rec.id),400);                 // walk the protocol, step by step, right away
 }
@@ -22513,14 +22551,14 @@ function uploadDoc(cid,cat,opts){
     <div class="sec-note" style="margin:12px 0 0;display:block">
       <label class="checkrow" style="cursor:pointer;padding:0">
         <input type="checkbox" id="udBinder" checked onchange="el('udBinderPick').style.display=this.checked?'':'none'">
-        <span><b>Also file it in a binder</b> — keeps a binder copy alongside the client folder</span></label>
+        <span><b>File it in a binder</b> — ${cid?'one of their binders, under a folder':'a facility binder, under a folder'}</span></label>
       <div id="udBinderPick" class="row2" style="margin-top:8px">
         <div class="field"><label>Binder</label>
           <select class="inp" id="udBinderKey" data-list="binder" onchange="if(this.value==='__add__')return fillSelectChange(this);udSubs()">
-            ${binderKeys().map(k=>`<option value="${k}">${esc(FOLDER_NAMES[k])}</option>`).join('')}
-            <option value="__add__">\uff0b New binder\u2026</option>
+            ${v1271UpKeys(cid).map(k=>`<option value="${k}">${esc(FOLDER_NAMES[k])}</option>`).join('')}
+            ${cid?'':`<option value="__add__">\uff0b New binder\u2026</option>`}
           </select></div>
-        <div class="field"><label>Subfolder</label><span id="udSubWrap">${udSubSelect(binderKeys()[0])}</span></div>
+        <div class="field"><label>Subfolder</label><span id="udSubWrap">${udSubSelect(v1271UpKeys(cid)[0])}</span></div>
       </div>
     </div>`,
     `<button class="btn ghost" onclick="closeAll()">Cancel</button>
@@ -22577,7 +22615,7 @@ async function docUploadFile(o){
   sbPush('np_demo_documents',{cid:rec.cid, n:rec.n, cat:rec.cat, uploaded_by:rec.by, doc_date:rec.at, size:rec.s, url:rec.url, storage_path:path, note});   // v12.19: no id; the database numbers the row (an id was refused, so uploads were never saved)
   if(o.bk){
     DOCTAG[(rec.cid||'')+'|'+rec.n]={b:o.bk,sb:o.bsub||''}; rec.sb=o.bsub||''; doctagSave();
-    if(o.alsoBinder)
+    if(o.alsoBinder&&!(cid&&v1271IsClientB(o.bk)))                    // v12.71: a client's binder holds their copy; no team copy of it
       autoFileLog(o.bk, rec.n, `${cid&&docOwnerName(cid)?docOwnerName(cid)+' · u':'U'}ploaded by ${auditActor()}`, null, o.bsub||'', {exact:true,path,url});   // v12.38.2: no "Agency" for the team   // same name as the uploaded file, so it opens (v12.22: and it keeps the file's place)
     logAudit('Filed uploaded document',`${title} → ${FOLDER_NAMES[o.bk]||o.bk}${o.bsub?' / '+o.bsub:''}`);
   }
@@ -22964,7 +23002,7 @@ function saveTplAssign(tid){
    The director sets their own email + password — either on the welcome screen or later
    from Account settings. Real Supabase Auth when the project is configured;
    a clearly-labelled local credential otherwise so the pilot still works. */
-const APP_VERSION='v12.70 beta';                                     // v12.22: the one build label, on the sign-in screen and in the sidebar
+const APP_VERSION='v12.71 beta';                                     // v12.22: the one build label, on the sign-in screen and in the sidebar
 try{ const vs=document.getElementById('verStamp'); if(vs) vs.textContent=APP_VERSION; }catch(e){}
 let AUTH={ email:'', session:null, mode:'none' };   // mode: supabase | local | none
 /* ── v9.28: per-user layer ─────────────────────────────────────────────
@@ -27575,7 +27613,7 @@ function cxPage(p){
         :`<button class="btn gold sm" onclick="gcalConnect()" title="${esc(gcalTip())}">${GCAL.loading?'Connecting…':'Connect Google Calendar'}</button>`):''}
       ${seg}
       ${cxAddBtn(p,'')}
-      <button type="button" id="v1259QB" class="btn ghost sm v1259-qb" aria-expanded="${!!state.cxLook}" aria-controls="v1259Q" onclick="calQuick()">${V1259_SLIDERS}Colors and text</button>
+      ${/* v12.71: Colors and text is in the Calendar settings gear only */''}
       <button type="button" class="gear v1255-gear" title="Calendar settings" aria-label="Calendar settings" onclick="calendarSettings()">${ico('settings',17)}</button>
     </div>
   </div>`:`
@@ -28731,8 +28769,11 @@ function v1256Forms(){
    The Files tab of a client's page, a staff member's folder and both from Documents › Client binders / Staff binders:
    the owner's binders as cards, a binder's own page with its folders, a folder's page with its subfolders, and one
    table of documents. state.fLoc = {own:"client:id", b, sub} says where the person is. */
-const BINDER_FOR=k=>{ const c=CUSTOM_BINDERS.find(b=>b.key===k); return c&&c.for||''; };   // '' every file, 'clients' or 'staff'
-function v1260Keys(who){ return binderKeys().filter(k=>{ const f=BINDER_FOR(k); return !f||(who==='staff'?f==='staff':who==='client'?f==='clients':false); }); }
+const BINDER_FOR=k=>{ if(['Daily','Medical','Agency','Behavioral'].includes(k)) return 'clients'; const c=CUSTOM_BINDERS.find(b=>b.key===k); return c&&c.for||''; };   // '' the team's, 'clients' or 'staff' (v12.71: Daily Logs, Medical, Agency and Behavioral are every client's)
+function v1260Keys(who){                                              // v12.71: a client's binders are client binders only; a staff member's the team's binders and staff binders, as before; the team's the rest
+  let ks=binderKeys().filter(k=>{ const f=BINDER_FOR(k); return who==='staff'?(f==='staff'||!f):who==='client'?f==='clients':!f; });
+  if(who==='client'&&!BINDER_ORDER.length){ const pref=['Daily','Medical','Agency','Behavioral']; ks=pref.filter(k=>ks.includes(k)).concat(ks.filter(k=>!pref.includes(k))); }
+  return ks; }
 function v1260FLoc(who,id){ const own=who+':'+id; if(!state.fLoc||state.fLoc.own!==own) state.fLoc={own,b:'',sub:null}; return state.fLoc; }
 function v1260FGo(who,id,b,sub){ state.fLoc={own:who+':'+id,b:b||'',sub:b&&sub!=null?sub:null}; V1260_DSEL.clear(); state.fQ=''; render(); const s=document.querySelector('[data-folder="'+who+':'+id+'"]'); if(s&&s.getBoundingClientRect().top<0) s.scrollIntoView({block:'start'}); }
 let V1260_DSEL=new Set();                                              // client and staff documents picked: "cid|name"
@@ -28802,12 +28843,13 @@ function v1260DMoveMany(ds,b,sb){
   v1257Rec({label:'move',undo:()=>{ back.forEach(([d,r])=>v1260DMove(d,r.b||binderKeys()[0],r.sb)); render(); return true; },redo:()=>{ back.forEach(([d])=>v1260DMove(d,b,sb)); render(); return true; }});
   v1257Toast((back.length===1?'Moved '+back[0][0].n:'Moved '+back.length+' documents')+' to '+(FOLDER_NAMES[b]||b)+(sb?' / '+sb:'')+'.');
 }
-function v1260FilesCanUp(){ const L=state.fLoc; return !!(L&&L.b&&v1260FilesOnScreen()); }
+function v1260FilesCanUp(){ const L=state.fLoc; return !!(L&&L.b&&v1260FilesOnScreen()&&!(v1271TabMode()&&L.sub==null)); }   // v12.71: a binder tab is the top
 function v1260FilesOnScreen(){ const L=state.fLoc; if(!L) return false; return !!document.querySelector('[data-folder="'+L.own+'"]'); }
-function v1260FilesUp(){ const L=state.fLoc; if(!L||!L.b) return false; if(L.sub&&fParent(L.sub)) L.sub=fParent(L.sub); else if(L.sub!=null) L.sub=null; else L.b=''; V1260_DSEL.clear(); render(); return true; }
+function v1260FilesUp(){ const L=state.fLoc; if(!L||!L.b||(v1271TabMode()&&L.sub==null)) return false; if(L.sub&&fParent(L.sub)) L.sub=fParent(L.sub); else if(L.sub!=null) L.sub=null; else L.b=''; V1260_DSEL.clear(); render(); return true; }
 function v1260Files(who,o,opts){
   opts=opts||{};
   const id=o.id, isStaff=who==='staff', dir=state.role==='director', L=v1260FLoc(who,id);
+  const tabMode=!!opts.tab; if(tabMode&&L.b!==opts.tab){ L.b=opts.tab; L.sub=null; }   // v12.71: one binder, as a tab of the client's page
   const canDoc=state.role!=='family'&&(dir||!isStaff||id===meSid()), cat=isStaff?'Certification':'General';
   const list=v1260OwnDocs(id), keys=v1260Keys(who), first=isStaff?String(o.name||'').split(' ')[0]:o.uci;
   const up=(b,sb)=>()=>uploadDoc(id,cat,{b,sb,who});
@@ -28819,7 +28861,7 @@ function v1260Files(who,o,opts){
     return `<section class="card v1257-tcard"><div class="card-h"><h2>${title}</h2><div class="sub">${note}</div></div>
       <div class="v1257-th v1260-th"><span></span><span>Name</span><span>Type</span><span>Updated</span><span></span></div>
       <div class="card-b flush v1260-rows">${pg.map(d=>v1260DRow(d,who)).join('')||`<div class="v1256-empty">${q?'Nothing here matches “'+v1256Esc(state.fQ)+'”.':'Nothing filed here yet.'}</div>`}</div>${pager(rows.length,pk)}</section>`; };
-  const crumbs=[{t:isStaff?'Staff folder':'Files',fn:()=>v1260FGo(who,id,'')}];
+  const crumbs=tabMode?[]:[{t:isStaff?'Staff folder':'Binders',fn:()=>v1260FGo(who,id,'')}];   // v12.71
   const own=v1256Esc(who+':'+id);
   const tools=`<div class="v1256-tools v1257-tools v1260-ftools"><label class="v1256-search">${ico('search',15)}<input type="search" class="inp" id="v1260FQ" placeholder="Search ${v1256Esc(first)}’s files" aria-label="Search files" value="${v1256Esc(state.fQ||'')}" oninput="v1260FFilter(this.value)"></label>
     <div id="v1260DBar" class="v1256-barw">${v1260DBarHtml()}</div><span class="v1257-tr">${v1257UrHtml()}</span></div>`;
@@ -28830,7 +28872,7 @@ function v1260Files(who,o,opts){
         {l:'Print or save as PDF',ic:'⎙',fn:()=>v1260Export(list.map(v1260ItemDoc),(isStaff?o.name:o.uci)+' · all files','print')},
         {l:'Download files',ic:'⇩',fn:()=>v1260Export(list.map(v1260ItemDoc),(isStaff?o.name:o.uci)+' · all files','zip')},
         isStaff&&{l:'Print the staff file summary',ic:'⎙',fn:()=>{ printSheet(staffPacket(id)); docAct('printed','Staff file — '+(o.init||o.name),'Staff folder'); }}],'File actions')}`;
-  const head=(h,sub)=>`<div class="card-h v1260-fh"><div>${L.b?v1256Crumb(crumbs):''}<h2>${h}</h2><div class="sub">${sub}</div></div><div class="right">${acts}</div></div>`;
+  const head=(h,sub)=>`<div class="card-h v1260-fh"><div>${L.b&&crumbs.length>1?v1256Crumb(crumbs):''}<h2>${h}</h2><div class="sub">${sub}</div></div><div class="right">${acts}</div></div>`;
   const wrap=(inner)=>`<section class="card v1260-files" ${isStaff?'id="sfDocs"':''} data-folder="${own}">${inner}</section>`;
   /* the shelf: the binders, then every document newest first */
   if(!L.b){
@@ -28842,16 +28884,16 @@ function v1260Files(who,o,opts){
           dir&&{l:'Rename binder',ic:'✎',fn:()=>rnStartKey('binder:'+k)},
           n&&{l:'Print or save as PDF',ic:'⎙',fn:()=>v1260Export(inB(k).map(v1260ItemDoc),(isStaff?o.name:o.uci)+' · '+(FOLDER_NAMES[k]||k),'print')},
           n&&{l:'Download files',ic:'⇩',fn:()=>v1260Export(inB(k).map(v1260ItemDoc),(isStaff?o.name:o.uci)+' · '+(FOLDER_NAMES[k]||k),'zip')}],'Binder actions')}); });
-    const loose=list.filter(d=>!docBinderOf(d));
+    const loose=list.filter(d=>!keys.includes(docBinderOf(d)));        // v12.71: in a binder that is not one of theirs counts as not in a binder
     if(loose.length) cards.push(v1256Card({name:'Not in a binder',title:'Not in a binder',sub:isStaff?'Files not filed in a binder':'Files kept in the client folder itself',meta:v1256Plural(loose.length,'document'),open:()=>v1260FGo(who,id,'__loose'),cls:'v1256-other'}));
     if(dir) cards.push(`<button type="button" class="v1256-card v1260-newb" onclick="v1260BinderForm('${isStaff?'staff':'clients'}')"><b>＋ New ${isStaff?'staff':'client'} binder</b><span class="tiny muted">Every ${isStaff?'staff member':'client'} gets it, with its own folders</span></button>`);
-    return wrap(head(isStaff?'Staff folder':'Files',`Synced with ${isStaff?'their binder':'this client’s binders'} on the Documents page · ${v1256Plural(list.length,'file')}`)
+    return wrap(head(isStaff?'Staff folder':'Binders',`Synced with ${isStaff?'their binder':'this client’s binder tabs'} on the Documents page · ${v1256Plural(list.length,'file')}`)
       +`<div class="card-b">${tools}<div class="v1256-shelf v1260-fshelf" aria-label="Binders">${cards.join('')}</div></div>`
       +table(list,q?'Search results':'All documents',q?'Across every binder':'Newest first, across every binder','v1260a'+String(id).replace(/[^A-Za-z0-9]/g,'').slice(0,20)));
   }
   if(L.b==='__loose'){
     crumbs.push({t:'Not in a binder'});
-    return wrap(head('Not in a binder','Files kept in '+v1256Esc(first)+'’s folder itself')+`<div class="card-b">${tools}</div>`+table(list.filter(d=>!docBinderOf(d)),'Documents','Move one into a binder with its ⋯ menu','v1260l'+String(id).replace(/[^A-Za-z0-9]/g,'').slice(0,20)));
+    return wrap(head('Not in a binder','Files kept in '+v1256Esc(first)+'’s folder itself')+`<div class="card-b">${tools}</div>`+table(list.filter(d=>!keys.includes(docBinderOf(d))),'Documents','Move one into a binder with its ⋯ menu','v1260l'+String(id).replace(/[^A-Za-z0-9]/g,'').slice(0,20)));
   }
   const k=L.b, name=FOLDER_NAMES[k]||k, docs=inB(k), extra=[...new Set(docs.map(d=>docSubOf(d,k)).filter(Boolean))];
   const fcount=f=>docs.filter(d=>fIn(docSubOf(d,k),f)).length;
@@ -28870,7 +28912,7 @@ function v1260Files(who,o,opts){
     const cards=topFolders(k,extra).map(fcard), loose=docs.filter(d=>!docSubOf(d,k));
     if(loose.length) cards.push(v1256Folder({tag:'Loose',title:'Not in a folder',meta:v1256Plural(loose.length,'document'),open:()=>v1260FGo(who,id,k,''),cls:'v1256-loose',attrs:canDoc?`data-fdrop="${v1256Esc(k+'::')}"`:''}));
     if(dir) cards.push(v1260AddCard(k,'',()=>render()));
-    return wrap(head(dir?rnName(name,nv=>binderRenameTo(k,nv),'binder:'+k):v1256Esc(name),`${v1256Plural(docs.length,'document')} in ${v1256Esc(first)}’s ${v1256Esc(name)}`)
+    return wrap(head(dir?rnName(name,nv=>binderRenameTo(k,nv),'binder:'+k):v1256Esc(name),`${v1256Plural(docs.length,'document')} in ${v1256Esc(first)}’s ${v1256Esc(name)}${tabMode&&!isStaff?' · synced with their binders on the Documents page':''}`)
       +`<div class="card-b">${tools}<div class="v1257-sh"><h3 class="v1256-h2">Folders</h3></div><div class="v1256-fgrid">${cards.join('')||'<div class="v1256-empty">No folders in this binder yet.</div>'}</div></div>`
       +table(docs,'Documents in this binder','Every folder included','v1260b'+String(id+k).replace(/[^A-Za-z0-9]/g,'').slice(0,30)));
   }
@@ -28888,7 +28930,7 @@ function folderCard(o,who){ return v1260Files(who,o); }
 /* Documents › Client binders / Staff binders open the same view */
 function docFocusClient(c){
   return `<div class="page-h v1256-dh"><div>${v1256Crumb([{t:'All binders',fn:()=>docFocusBack()},{t:c.uci}])}<div class="v1256-eye">Documents · client binders</div><h1>${v1256Esc(c.uci)}</h1>
-      <div class="sub">${v1256Esc(c.home||'')} · synced with the Files tab on ${v1256Esc(c.uci)}’s page</div></div>
+      <div class="sub">${v1256Esc(c.home||'')} · synced with the binder tabs on ${v1256Esc(c.uci)}’s page</div></div>
     <div class="right"><button class="btn ghost" onclick="state.docFocus=null;openClient('${c.id}','documents')">Open ${v1256Esc(c.uci)}’s page</button></div></div>
   <div class="doc-focus">${v1260Files('client',c)}</div>`;
 }
@@ -28929,10 +28971,10 @@ v1257DocRoot=function(folders,sec){
   return h;                                                          // v12.62: Take a photo is in Upload document
 };
 function v1257ClientShelf(){
-  const cls=visibleClients(), dir=state.role==='director', mine=_binderKeys1260().filter(k=>BINDER_FOR(k)==='clients');
-  return `<section class="v1257-sec"><div class="v1257-sh"><h2 class="v1256-h2">Client binders</h2><span class="tiny muted">Every client’s own ${v1256Esc(v1260Keys('client').slice(0,3).map(k=>FOLDER_NAMES[k]||k).join(', '))}${v1260Keys('client').length>3?' and more':''} binders. Open one here.</span>
+  const cls=visibleClients(), dir=state.role==='director', mine=v1260Keys('client');   // v12.71: in the order of a client's tabs
+  return `<section class="v1257-sec v1271-csec"><div class="v1257-sh"><h2 class="v1256-h2">Client binders</h2><span class="tiny muted">Each client has their own binders. Open a client to see theirs.</span>
       ${dir?`<span class="v1260-shacts"><button class="btn ghost sm" onclick="v1260BinderForm('clients')">＋ New client binder</button><button class="btn ghost sm" onclick="openClientForm()">＋ Add a client</button></span>`:''}</div>
-    ${mine.length?`<div class="tiny muted v1260-cbl">Client binders: ${mine.map(k=>`<span class="pill">${v1256Esc(FOLDER_NAMES[k]||k)}</span>`).join(' ')}</div>`:''}
+    ${mine.length?`<div class="tiny muted v1260-cbl">Every client has: ${mine.map(k=>`<span class="pill">${v1256Esc(FOLDER_NAMES[k]||k)}</span>`).join(' ')}</div>`:''}
     ${cls.length?`<div class="v1256-shelf v1257-pshelf" data-rowlist="own">${pageOf(cls,'cbin').map(c=>{ const n=clientDocsFor(c.id).length;
       return v1256Card({name:c.uci,title:v1256Esc(c.uci),sub:'Client'+(c.home?' · '+c.home:''),meta:v1256Plural(n,'document'),open:()=>docFocusOpen('client',c.id),cls:'v1257-cb',attrs:`data-cbin="${v1256Esc(c.id)}"`,
         menu:rmBtn([{l:'Open',ic:'↗',fn:()=>docFocusOpen('client',c.id)},dir&&{l:'Link a document',ic:'🔗',fn:()=>linkDocForm(c.id)},
@@ -29230,7 +29272,7 @@ function v1260QCard(q,i){
 }
 function v1260FBSettings(){
   const F=V1260_FB, d=F.d;
-  if(F.kind==='log'){ const keys=binderKeys(), b=normBinder(d.folder||'').b;
+  if(F.kind==='log'){ const keys=v1271TeamKeys(), b=v1271Team(normBinder(d.folder||'').b);   // v12.71: logs file in a facility binder
     return `<section class="v1260-fs"><div class="row2">
       <div class="field"><label for="v1260Freq">How often is it due?</label><div class="v1260-freq">
         <select class="inp" id="v1260Freq" onchange="V1260_FB.d.freq=this.value;v1260FBDraw()">${[['day','Daily'],['week','Weekly'],['month','Monthly'],['none','As needed']].map(([v,l])=>`<option value="${v}" ${d.freq===v?'selected':''}>${l}</option>`).join('')}</select>
@@ -29641,7 +29683,7 @@ function v1260LPrint(){
   logAudit('Printed safety logs',String(L.length));
 }
 function v1260LFileAsk(){
-  const L=v1260LPicked(); if(!L.length) return; const keys=binderKeys(), b0=normBinder(L[0].folder||'Safety').b, b=keys.includes(b0)?b0:keys[0];
+  const L=v1260LPicked(); if(!L.length) return; const keys=v1271TeamKeys(), b0=v1271Team(normBinder(L[0].folder||'Safety').b), b=keys.includes(b0)?b0:keys[0];   // v12.71
   openModal('File '+v1256Plural(L.length,'log')+' to a binder',`<p class="tiny muted" style="margin:0 0 10px">Each log is filed as its own document, named with its date.</p>
     <div class="row2"><div class="field"><label for="fpBinder">Binder</label><select class="inp" id="fpBinder" onchange="fpSubs()">${keys.map(k=>`<option value="${k}" ${k===b?'selected':''}>${esc(FOLDER_NAMES[k]||k)}</option>`).join('')}</select></div>
       <div class="field"><label for="fpSub">Folder</label><span id="fpSubWrap">${fpSubSelect(b,'')}</span></div></div>`,
@@ -29987,12 +30029,12 @@ function v1262FileWeeks(){
     .then(ok=>{ if(!ok) return;
       todo.forEach(cid=>{ const c=client(cid); if(!c) return;
         const end=iso(addDays(new Date(prev+'T12:00:00'),6));
-        const done=(COMPLETED.Daily||[]).some(f=>String(f.n||'').startsWith('Weekly checklist — '+c.uci)&&String(f.at||'').slice(0,10)>=prev&&String(f.at||'').slice(0,10)<=end);
+        const done=v1271WkFiled(c,prev,end);                             // v12.71: in the client's own binder now
         if(done) return;
         const H=(window.V1262_CHK||[]).filter(r=>r&&r.cid===cid&&r.created_at);
         if(!H.some(r=>weekStartOf(iso(new Date(r.created_at)))<=prev)) return;   // a checklist that started this week has no last week
         const w=v1262Weeks(cid).find(x=>x.wk===prev)||{wk:prev,rows:(WEEKLY[cid]||[]).map(x=>({n:x.t,done:false,by:'',at:''})),done:0};
-        autoFileLog('Daily',`Weekly checklist — ${c.uci} — week of ${dayLong(prev)}`,`${w.done} of ${w.rows.length} done`,null,'',{html:v1262WeekSheet(c,w)});
+        v1271FileClient(cid,'Daily',`Weekly checklist — ${c.uci} — week of ${dayLong(prev)}`,'',null,{html:v1262WeekSheet(c,w)});   // v12.71
       });
     }).catch(()=>{});
 }
@@ -30056,6 +30098,342 @@ function v1262PrintWk(wk){
 const _viewWeekly1262=viewWeekly;
 viewWeekly=function(){ return _viewWeekly1262()+v1262PastAll(); };
 /*@@v1262js-end*/
+/* ══ v12.71: binders by client (Ezra's meeting notes, Dec 14) ══
+   Every client has their own Daily Logs, Medical, Agency and Behavioral binders (and any client binder the team adds);
+   nothing sits in those binders without a client. The team's own paperwork (fire drills, water temperatures, inspections,
+   licensing) goes in one Facility binder. On a client's page each binder is a tab, in place of Files. A team copy that
+   was filed in a client binder before is moved to the Facility binder on the next load (or dropped when the client's own
+   copy is the same document), quietly, keeping its folder. */
+const V1271_CB=['Daily','Medical','Agency','Behavioral'];
+function v1271IsClientB(k){ const b=normBinder(k||'').b; return !!b&&BINDER_FOR(b)==='clients'; }
+function v1271Team(k){ return v1271IsClientB(k)?'Facility':k; }
+function v1271TeamKeys(){ return v1260Keys('team'); }
+function v1271CBNames(){ const n=v1260Keys('client').map(k=>FOLDER_NAMES[k]||k); return n.length<2?(n[0]||'Client binders'):n.slice(0,-1).join(', ')+' and '+n[n.length-1]; }
+function v1271UpKeys(cid){ return !cid?v1271TeamKeys():(staff(cid)&&!client(cid))?v1260Keys('staff'):v1260Keys('client'); }
+function v1271TabMode(){ return state.view==='clients'&&!!state.client&&String(state.tab||'').startsWith('b:'); }
+/* the client page's tabs: one per binder (and Not in a binder while something is) */
+function v1271ClientTabs(c){
+  const ks=v1260Keys('client'), loose=v1260OwnDocs(c.id).filter(d=>!ks.includes(docBinderOf(d))).length;
+  if(state.tab==='documents'){ const L=state.fLoc; state.tab='b:'+(L&&L.own==='client:'+c.id&&L.b&&(ks.includes(L.b)||L.b==='__loose')?L.b:(ks[0]||'__loose')); }
+  if(String(state.tab||'').startsWith('b:')){ const k=state.tab.slice(2); if(!(ks.includes(k)||(k==='__loose'&&(loose||!ks.length)))) state.tab='b:'+(ks[0]||'__loose'); }
+  const tabs=ks.map(k=>'b:'+k), labels={};
+  ks.forEach(k=>{ labels['b:'+k]=FOLDER_NAMES[k]||k; });
+  if(loose||!ks.length){ tabs.push('b:__loose'); labels['b:__loose']='Not in a binder'+(loose?' ('+loose+')':''); }
+  const add=state.role==='director'?`<button type="button" class="v1271-addb" title="Add a binder every client gets" onclick="v1260BinderForm('clients')">＋ Binder</button>`:'';
+  return {tabs,labels,add};
+}
+function v1271TabGo(cid,k){ state.tab='b:'+k; state.fLoc={own:'client:'+cid,b:k,sub:null}; V1260_DSEL.clear(); state.fQ=''; render(); }
+/* anywhere that opens a client's files on their page lands on the right binder tab */
+const _v1260FGo1271=v1260FGo;
+v1260FGo=function(who,id,b,sub){
+  if(who==='client'&&state.view==='clients'&&state.client===id&&String(state.tab||'').startsWith('b:')){
+    const ks=v1260Keys('client'); if(!(b&&(ks.includes(b)||b==='__loose'))){ b=state.tab.slice(2); sub=null; }
+    state.tab='b:'+b;
+  }
+  return _v1260FGo1271(who,id,b,sub);
+};
+/* a binder made from a client's page opens as its new tab */
+const _v1260BinderAdd1271=v1260BinderAdd;
+v1260BinderAdd=function(){
+  const was=new Set(CUSTOM_BINDERS.map(b=>b.key)), onClient=state.view==='clients'&&!!state.client;
+  const r=_v1260BinderAdd1271.apply(this,arguments);
+  const nb=CUSTOM_BINDERS.find(b=>!was.has(b.key)&&b.for==='clients');
+  if(nb&&onClient){ state.tab='b:'+nb.key; state.fLoc={own:'client:'+state.client,b:nb.key,sub:null}; render(); }
+  return r;
+};
+/* the upload window hides the binder pick when the person has no binder of that kind (a staff member, often) */
+const _uploadDoc1271=uploadDoc;
+uploadDoc=function(cid,cat,opts){
+  const r=_uploadDoc1271.apply(this,arguments);
+  if(!v1271UpKeys(cid).length){ const bx=el('udBinder'); if(bx){ bx.checked=false; const lb=bx.closest('label'); if(lb) lb.style.display='none'; } const p=el('udBinderPick'); if(p) p.style.display='none'; }
+  return r;
+};
+/* ── one-time tidy, on every load: team copies in client binders ── */
+let V1271_BUSY=false;
+function v1271Rehome(){
+  if(V1271_BUSY||(sbOn()&&!HYDRATED)) return 0;
+  V1271_BUSY=true; let moved=0, fsave=false;
+  try{
+    Object.keys(COMPLETED).forEach(k=>{
+      if(BINDER_FOR(k)!=='clients') return;
+      const list=COMPLETED[k]; if(!Array.isArray(list)||!list.length) return;
+      list.slice().forEach(it=>{
+        if(!it||!it.n||hid('completed',k+'|'+it.n)) return;
+        const i=list.indexOf(it); if(i<0) return;
+        list.splice(i,1); moved++;
+        if(DOCS.some(d=>d.cid&&d.n===it.n)){                             // the client's own copy is the record; this was its duplicate
+          try{ filedRefDrop(r=>r.b===k&&r.n===it.n); }catch(e){}
+          return;
+        }
+        const dest=COMPLETED.Facility=COMPLETED.Facility||[];
+        const nn=uniqName(it.n,dest.map(x=>x.n)), row=Object.assign({},it,{n:nn});
+        let j=dest.findIndex(x=>String(x.at||'')<String(row.at||'')); if(j<0) j=dest.length; dest.splice(j,0,row);
+        try{ filedRefMove(r=>r.b===k&&r.n===it.n,{b:'Facility',n:nn}); }catch(e){}
+        const f=it.fid&&FILED_DOCS[it.fid]; if(f&&f.binder===k){ f.binder='Facility'; if(f.file===it.n) f.file=nn; fsave=true; }
+        try{ agencyFileRename(k,it,nn,'Facility',it.sb||''); }catch(e){}
+        try{ sigMove(it.n,nn,k,'Facility'); }catch(e){}
+        if(realSession()) [k].concat(Object.keys(LEGACY_BINDERS).filter(x=>LEGACY_BINDERS[x].b===k)).forEach(c=>
+          sbPatchWhere('np_demo_documents','n=eq.'+encodeURIComponent(it.n)+'&cid=is.null&cat=eq.'+encodeURIComponent('Completed — '+c),{cat:'Completed — Facility',n:nn}).catch(()=>{}));
+      });
+    });
+    if(fsave) filedSave();
+    if(realSession()&&!window.__v1271Legacy){ window.__v1271Legacy=1;   // rows saved under the old Water and Safety keys are the Facility binder's: say so in the database once, so a move or a delete finds them
+      Object.keys(LEGACY_BINDERS).filter(x=>LEGACY_BINDERS[x].b==='Facility').forEach(c=>
+        sbPatchWhere('np_demo_documents','cid=is.null&cat=eq.'+encodeURIComponent('Completed — '+c),{cat:'Completed — Facility'}).catch(()=>{})); }
+  }catch(e){ console.warn('[v12.71] tidy',e); }
+  finally{ V1271_BUSY=false; }
+  return moved;
+}
+const _render1271=render;
+render=function(){ try{ v1271Rehome(); }catch(e){} return _render1271.apply(this,arguments); };
+const _sbHydrate1271=sbHydrate;
+sbHydrate=async function(){ const r=await _sbHydrate1271.apply(this,arguments); try{ if(v1271Rehome()) render(); }catch(e){} return r; };
+Promise.resolve(HYDRATING).then(()=>{ try{ if(v1271Rehome()&&el('app').classList.contains('on')) render(); }catch(e){} }).catch(()=>{});
+/* a log or sheet filed straight into a client's own binder (the weekly checklist) */
+function v1271FileClient(cid,b,name,sb,msg,opts){
+  opts=opts||{}; const c=client(cid); if(!c) return null;
+  const file=uniqName(/\.pdf$/i.test(name)?name:name+'.pdf',namesIn({cid}));
+  let fid=null;
+  if(opts.html){
+    fid='f'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+    FILED_DOCS[fid]={id:fid,kind:'sheet',name:file.replace(/\.pdf$/i,''),file,binder:b,sb:sb||'',cid,refs:[{cid,n:file}],
+      html:String(opts.html),status:'final',signedBy:auditActor(),signedAt:nowStamp(),by:auditActor(),at:nowStamp(),date:T,fields:[],values:{}};
+    filedSave();
+  }
+  DOCS.unshift({id:'doc'+Date.now()+Math.random().toString(36).slice(2,5),cid,n:file,cat:opts.cat||'Log',by:meInit(),at:T,s:'8 KB',fid:fid||undefined});
+  sbPush('np_demo_documents',{cid,n:file,cat:opts.cat||'Log',uploaded_by:meInit(),doc_date:T,size:'8 KB',sub_binder:sb||null,note:fid?'filed:'+fid:null});
+  DOCTAG[cid+'|'+file]={b,sb:sb||''}; doctagSave();
+  docAct('filed',file,c.uci+' · '+(FOLDER_NAMES[b]||b),fid);
+  logAudit('Auto-filed log',name);
+  if(msg) toast(msg);
+  return fid;
+}
+function v1271WkFiled(c,prev,end){
+  const inWk=(n,at)=>String(n||'').startsWith('Weekly checklist — '+c.uci)&&String(at||'').slice(0,10)>=prev&&String(at||'').slice(0,10)<=end;
+  return ['Daily','Facility'].some(k=>(COMPLETED[k]||[]).some(f=>inWk(f.n,f.at)))||DOCS.some(d=>d.cid===c.id&&inWk(d.n,d.at));
+}
+/* ── a facility document filed in a client's binder instead ── */
+function v1271ToClient(key,n){
+  const fl=(COMPLETED[key]||[]).find(x=>x.n===n); if(!fl) return;
+  const cls=visibleClients(); if(!cls.length) return toast('Add a client first.');
+  const ks=v1260Keys('client'); if(!ks.length) return toast('There is no client binder yet. Add one from a client’s page.');
+  window._v1271To={key,n};
+  openModal('File in a client’s binder',`<div class="tiny muted" style="margin-bottom:10px"><b>${v1256Esc(n)}</b> · it leaves ${v1256Esc(FOLDER_NAMES[key]||key)} and goes in the client’s own binder</div>
+    <div class="field"><label for="v1271TcC">Client</label><select class="inp" id="v1271TcC">${cls.map(c=>`<option value="${c.id}">${v1256Esc(c.uci)}${c.home?' · '+v1256Esc(c.home):''}</option>`).join('')}</select></div>
+    <div class="row2"><div class="field"><label for="fpBinder">Binder</label><select class="inp" id="fpBinder" onchange="fpSubs()">${ks.map(k=>`<option value="${k}">${v1256Esc(FOLDER_NAMES[k]||k)}</option>`).join('')}</select></div>
+      <div class="field"><label for="fpSub">Folder</label><span id="fpSubWrap">${fpSubSelect(ks[0],'')}</span></div></div>`,
+    `<button class="btn ghost" onclick="closeAll()">Cancel</button><button class="btn navy" onclick="v1271ToClientGo()">File it</button>`);
+}
+function v1271ToClientGo(){
+  const o=window._v1271To||{}, list=COMPLETED[o.key]||[], i=list.findIndex(x=>x.n===o.n); if(i<0){ closeAll(); return; }
+  const cid=el('v1271TcC').value, b=el('fpBinder').value, sb=el('fpSub').value||'', c=client(cid);
+  if(sb==='__add__') return toast('Finish naming the new folder first, or pick one from the list.');
+  if(!c) return toast('Pick the client.');
+  const fl=list[i], nn=uniqName(fl.n,namesIn({cid})), f=fl.fid&&FILED_DOCS[fl.fid], ad=agencyFileOf(o.key,fl);
+  const path=fl.path||(ad&&ad.path)||null, url=fl.url||(ad&&ad.url)||null;
+  list.splice(i,1);
+  sbDel('np_demo_documents','n=eq.'+encodeURIComponent(fl.n)+'&cid=is.null&cat=eq.'+encodeURIComponent('Completed — '+o.key));
+  const cat=f?(filedIsFinal(f)?'Completed form':'Draft'):'General';
+  DOCS.unshift({id:'doc'+Date.now()+Math.random().toString(36).slice(2,5),cid,n:nn,cat,by:meInit(),at:fl.at||T,s:'',url,path,fid:fl.fid||undefined});
+  sbPush('np_demo_documents',{cid,n:nn,cat,uploaded_by:meInit(),doc_date:fl.at||T,size:'',url,storage_path:path,sub_binder:sb||null,note:fl.fid?'filed:'+fl.fid:null});
+  DOCTAG[cid+'|'+nn]={b,sb}; doctagSave();
+  if(f){ try{ filedRefMove(r=>r.b===o.key&&r.n===fl.n,{cid,n:nn}); }catch(e){} f.binder=b; f.sb=sb; f.cid=cid; if(f.file===fl.n) f.file=nn; filedSave(); }
+  if(DOC_SIGS[fl.n]&&nn!==fl.n){ try{ sigMove(fl.n,nn,o.key,b); }catch(e){} }
+  logAudit('Filed document in a client binder',`${nn} → ${c.uci} · ${FOLDER_NAMES[b]||b}${sb?' / '+sb:''}`);
+  docAct('moved',nn,`${FOLDER_NAMES[o.key]||o.key} → ${c.uci} · ${FOLDER_NAMES[b]||b}`,fl.fid||null);
+  closeAll(); render(); toast(`Filed in ${c.uci}’s ${FOLDER_NAMES[b]||b}${sb?' / '+sb:''}.`);
+}
+/* ── the Behavioral binder: the consultant logs are signed in ink on site, so their folders say how to file the signed page ── */
+const V1271_INK={'behavior consultation log':['Behavior Consultation Log','22_residential_behavior_consultation_log.pdf?1768930657'],
+  'consultant hours':['Individual Consultant Log','23_individual_consultant_log_form.pdf?1769706443'],
+  'individual consultant log':['Individual Consultant Log','23_individual_consultant_log_form.pdf?1769706443']};
+function v1271InkCard(who,o){
+  const L=state.fLoc; if(who!=='client'||!L||!L.b||L.sub==null||!L.sub) return '';
+  const ink=V1271_INK[String(fLeaf(L.sub)).trim().toLowerCase()]; if(!ink) return '';
+  const can=state.role!=='family';
+  return `<div class="v1271-ink" role="note"><b>✍ Signed in ink on site</b><span>Print the blank ${v1256Esc(ink[0])}, have it filled in and signed on site, then upload a scan or photo of the signed page here.</span>
+    <span class="v1271-inkb"><a class="btn ghost sm" href="${DOC_BASE+ink[1]}" target="_blank" rel="noopener">⎙ Print the blank form</a>
+    ${can?`<button type="button" class="btn navy sm" onclick="${fx(()=>uploadDoc(o.id,'General',{b:L.b,sb:L.sub}))}">⇧ Upload the signed copy</button>${v1260PhotoBtn({cid:o.id,who:'client',b:L.b,sb:L.sub},'sm')}`:''}</span></div>`;
+}
+const _v1260Files1271=v1260Files;
+v1260Files=function(who,o,opts){
+  const h=_v1260Files1271.apply(this,arguments);
+  try{ const ink=v1271InkCard(who,o); if(ink){ const i=h.indexOf('<div class="card-b">'); if(i>-1) return h.slice(0,i+20)+ink+h.slice(i+20); } }catch(e){}
+  return h;
+};
+/* ══ v12.71 B: training and onboarding on the staff page (Ezra's notes, Dec 14) ══
+   A director adds a training from the staff page (Assign a course had nothing to pick from an empty library), adds,
+   renames, reorders and removes the onboarding steps of that one person, and sees their progress as it happens: the
+   staff page and the Staff list read the team's onboarding and training again every 30 seconds while they are open.
+   When staff tick a step or finish a training, the directors get a notice (Onboarding item completed, Training
+   completed), and the Staff list has an Onboarding column. */
+function v1271ObHead(sid){
+  const L=OB_ASSIGN[sid]||[], n=L.filter(x=>x.d).length, pct=L.length?Math.round(n*100/L.length):0;
+  return {L,n,pct};
+}
+obCard=function(sid){
+  const st=staff(sid); if(!st) return '';
+  const dir=state.role==='director', {L,n,pct}=v1271ObHead(sid), ed=dir&&state.obEdit===sid, first=esc(String(st.name||'').split(' ')[0]);
+  if(!L.length&&!dir) return '';
+  const acts=dir?`<button type="button" class="btn ghost sm" onclick="v1271ObAdd('${sid}')">＋ Add a step</button>
+      ${L.length?`<button type="button" class="btn ${ed?'gold':'ghost'} sm" data-keep="1" onclick="state.obEdit=${ed?"''":`'${sid}'`};render()">${ed?'✓ Done':'✎ Edit steps'}</button>`:''}
+      <button type="button" class="btn ghost sm" onclick="v1271ObShare('${sid}')">＋ Share a checklist</button>`:'';
+  const rows=L.map((o,i)=>ed?`<div class="checkrow v1271-obr" data-ob-i="${i}">
+      <input class="inp" aria-label="Step ${i+1}" value="${esc(o.t)}" maxlength="200" onchange="v1271ObRename('${sid}',${i},this.value)">
+      <button type="button" class="btn ghost sm" aria-label="Move up" ${i===0?'disabled':''} onclick="v1271ObMove('${sid}',${i},-1)">↑</button>
+      <button type="button" class="btn ghost sm" aria-label="Move down" ${i===L.length-1?'disabled':''} onclick="v1271ObMove('${sid}',${i},1)">↓</button>
+      <button type="button" class="btn ghost sm" data-keep="1" aria-label="Remove step" onclick="v1271ObDel('${sid}',${i})">✕</button></div>`
+    :`<div class="checkrow" style="cursor:pointer" onclick="obToggle('${sid}',${i})">
+      <div class="cb ${o.d?'on':''}">✓</div><div class="ct ${o.d?'done':''}">${esc(o.t)}${o.link?` <a href="${esc(v1260Url(o.link)||'#')}" target="_blank" rel="noopener" onclick="event.stopPropagation()" class="tiny" style="color:var(--navy);font-weight:700">↗ link</a>`:''}${o.by?` <span class="tiny muted">· ${esc(o.by)}${o.at?' · '+esc(o.at):''}</span>`:''}</div></div>`).join('');
+  return `<section class="card v1271-ob" id="v1271Ob"><div class="card-h"><h2>Onboarding checklist</h2>
+      <div class="right">${L.length?`<span class="pill ${n===L.length?'ok':'neutral'}">${n} of ${L.length}</span>`:''}${acts}</div></div>
+    ${L.length?`<div class="v1271-obbar" role="progressbar" aria-label="Onboarding progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${pct}"><span style="width:${pct}%"></span></div>`:''}
+    <div class="card-b flush">${rows||`<div class="empty">No onboarding steps for ${first} yet. Add a step, or share one of the team’s checklists.</div>`}</div>
+    ${dir?`<div class="tiny muted v1271-obf">${state.role==='director'?`Steps added here are ${first}’s only. The team’s checklists are on <a href="#" onclick="event.preventDefault();obStepOpen()">Training &amp; onboarding</a>. `:''}Progress updates here as ${first} ticks steps off.</div>`:''}</section>`;
+};
+function v1271ObShare(sid){ obShareForm(''); setTimeout(()=>{ const w=el('obWho'); if(w){ w.value=sid; } },0); }
+function v1271ObAdd(sid){
+  const st=staff(sid); if(!st) return;
+  openModal('Add an onboarding step — '+esc(stName(st)),`
+    <div class="field"><label for="v1271ObT">Step</label><input class="inp" id="v1271ObT" maxlength="200" placeholder="e.g. Shadow a shift at Maple House"></div>
+    <div class="field"><label for="v1271ObL">Link <span class="tiny muted">optional</span></label><input class="inp" id="v1271ObL" placeholder="https://…"></div>
+    <div class="tiny muted">Only ${esc(String(st.name).split(' ')[0])} gets this step. They are told, and tick it off from their Profile.</div>`,
+    `<button class="btn ghost" onclick="closeAll()">Cancel</button><button class="btn navy" onclick="v1271ObAddGo('${sid}')">Add step</button>`);
+  setTimeout(()=>{ const t=el('v1271ObT'); if(t) t.focus(); },60);
+}
+function v1271ObAddGo(sid){
+  const t=fClean(el('v1271ObT').value).slice(0,200); if(!t) return toast('Describe the step.');
+  const raw=(el('v1271ObL').value||'').trim(), link=raw?v1260Url(raw):''; if(raw&&!link) return toast('The link has to be a web address (https://…).');
+  const L=OB_ASSIGN[sid]=OB_ASSIGN[sid]||[];
+  if(L.some(x=>String(x.t).trim().toLowerCase()===t.toLowerCase())) return toast(`${stName(staff(sid))} already has that step.`);
+  L.push({t,link,note:'',list:'Added for '+((staff(sid)||{}).name||''),d:0});
+  obSave(); pingStaff(sid,'Onboarding step added',t);
+  logAudit('Added onboarding step',`${(staff(sid)||{}).init||sid} · ${t}`);
+  closeAll(); render(); toast('Step added for '+String((staff(sid)||{}).name||'them').split(' ')[0]+'.');
+}
+function v1271ObRename(sid,i,v){
+  const L=OB_ASSIGN[sid]||[], o=L[i]; if(!o) return; const t=fClean(v).slice(0,200);
+  if(!t){ render(); return toast('A step needs a name.'); }
+  if(t===o.t) return;
+  const was=o.t; o.t=t; obSave(); logAudit('Renamed onboarding step',`${(staff(sid)||{}).init||sid} · ${was} → ${t}`);
+}
+function v1271ObMove(sid,i,d){ const L=OB_ASSIGN[sid]||[], j=i+d; if(j<0||j>=L.length) return; [L[i],L[j]]=[L[j],L[i]]; obSave(); render(); }
+function v1271ObDel(sid,i){
+  const L=OB_ASSIGN[sid]||[], o=L[i]; if(!o) return;
+  askDelete('Remove this step?',`“${o.t}” comes off ${stName(staff(sid))}’s checklist${o.d?' (they had ticked it)':''}. The change log keeps a record.`,()=>{
+    L.splice(i,1); obSave(); logAudit('Removed onboarding step',`${(staff(sid)||{}).init||sid} · ${o.t}`); render(); toast('Step removed.'); },'Remove step');
+}
+/* the directors hear when staff tick a step or finish a training */
+const _obToggle1271=obToggle;
+obToggle=function(sid,i){
+  const was=!!((OB_ASSIGN[sid]||[])[i]||{}).d;
+  const r=_obToggle1271.apply(this,arguments);
+  try{ const L=OB_ASSIGN[sid]||[], it=L[i];
+    if(it&&it.d&&!was&&state.role!=='director'){ const n=L.filter(x=>x.d).length, st=staff(sid);
+      notifyRule('onboarddone',n===L.length?'Onboarding checklist complete':'Onboarding item completed',`${stName(st)} · ${it.t} · ${n} of ${L.length} done`,{about:sid,told:1}); } }catch(e){}
+  return r;
+};
+NOTIF_RULES.trainingdone=NOTIF_RULES.trainingdone||'director';
+if(!NOTIF_EVENTS.some(e=>e[0]==='trainingdone')) NOTIF_EVENTS.splice(NOTIF_EVENTS.findIndex(e=>e[0]==='onboarddone')+1,0,['trainingdone','Training completed']);
+const _v1261Done1271=v1261Done;
+v1261Done=async function(t,rec){
+  const ok=await _v1261Done1271.apply(this,arguments);
+  try{ if(ok&&state.role!=='director'){ const sid=meSid(), st=staff(sid);
+    notifyRule('trainingdone','Training completed',`${stName(st)} · ${t.n}${rec&&rec.by&&t.sign?' · signed':''}`,{about:sid,told:1}); renderNav(); } }catch(e){}
+  return ok;
+};
+/* progress as it happens: the staff page, the Staff list and Training & onboarding read it again every 30 seconds */
+let V1271_PULL=false;
+async function v1271Pull(force){
+  if(V1271_PULL||!realSession()||(!force&&document.hidden)) return false;
+  if(!force&&!['staffpage','team','trainhub'].includes(state.view)) return false;
+  V1271_PULL=true;
+  try{
+    const rows=await sbGetStrict('np_demo_program','key=in.(onboard,training)&select=key,value'); if(!Array.isArray(rows)) return false;
+    let changed=false;
+    rows.forEach(r=>{
+      if(r.key==='onboard'&&r.value&&r.value.assign&&typeof r.value.assign==='object'){ if(JSON.stringify(OB_ASSIGN)!==JSON.stringify(r.value.assign)){ OB_ASSIGN=r.value.assign; changed=true; } }
+      if(r.key==='training'&&r.value&&Array.isArray(r.value.courses)) r.value.courses.forEach(c=>{
+        const ex=TRAINING.find(x=>x.id===c.id); if(!ex){ TRAINING.push(c); changed=true; return; }
+        const a=JSON.stringify([ex.done||[],ex.doneAt||{},ex.answers||{},ex.asg||[]]), b=JSON.stringify([c.done||[],c.doneAt||{},c.answers||{},c.asg||[]]);
+        if(a!==b){ ex.done=c.done||[]; ex.doneAt=c.doneAt||{}; ex.answers=c.answers||{}; ex.asg=c.asg||[]; changed=true; } });
+    });
+    const busy=document.querySelector('#modal.on,#drawer.on')||/^(INPUT|TEXTAREA|SELECT)$/.test((document.activeElement||{}).tagName||'');
+    if(changed&&!busy) render();
+    return changed;
+  }catch(e){ return false; }
+  finally{ V1271_PULL=false; }
+}
+setInterval(()=>{ v1271Pull().catch(()=>{}); },30000);
+/* the Staff list: an Onboarding column */
+function v1271ObCell(sid){ const {L,n}=v1271ObHead(sid); if(!L.length) return '<span class="tiny muted">—</span>';
+  return `<span class="pill ${n===L.length?'ok':'warn'}" title="Onboarding steps ticked off">${n===L.length?'✓ ':''}${n} of ${L.length}</span>`; }
+/* ══ v12.71 C: the calendar (Ezra's notes, Dec 14) ══
+   Colors and text is only in the Calendar settings gear now (it was a second button in the page header). And an
+   appointment sent to Google says which of the person's Google calendars it goes in: the main calendar of each
+   connected account, or a calendar of their own they added (a shared one, read only, is never offered). The usual
+   one (Calendar settings › Portal appointments go to) is picked to start with. */
+const _gcalTarget1271=gcalTarget;
+gcalTarget=function(){ return window.__v1271Pick||_gcalTarget1271(); };
+function v1271GOpts(){
+  const out=[], seen=new Set(), add=(cal,acct,label)=>{ const k=cal+'|'+(acct||''); if(seen.has(k)) return; seen.add(k); out.push({cal,acct,label}); };
+  const accts=gcalAcctList(), many=accts.length>1;
+  (accts.length?accts:[{id:undefined}]).forEach(A=>add('primary',A.id&&A.id!==GCAL.main?A.id:undefined,'Main calendar'+(many?' · '+gacctName(A):'')));
+  gcalMine().forEach(x=>{ if(x.ro||(x.acct&&GCAL.accts.length&&!gcalAcct(x.acct))) return; const o=gcalOwnerOf(x); add(x.id,o&&o!==GCAL.main?o:undefined,(x.name||'Google calendar')+(many&&o?' · '+gacctName(gcalAcct(o)||{id:o}):'')); });
+  return out;
+}
+function v1271GPick(){
+  if(!GCAL.connected) return '';
+  const o=v1271GOpts(); if(o.length<2) return '';
+  const T=_gcalTarget1271();
+  return `<span class="v1271-gcal" onclick="event.stopPropagation()"><label for="v1271GCal">Goes in</label><select class="inp" id="v1271GCal" data-nofill="1" title="The Google calendar this appointment goes in (and shows in on your phone). The usual one is set in Calendar settings." onclick="event.stopPropagation()">${o.map(x=>`<option value="${esc(JSON.stringify({cal:x.cal,acct:x.acct||''}))}" ${x.cal===T.cal&&(x.acct||'')===(T.acct||'')?'selected':''}>${esc(x.label)}</option>`).join('')}</select></span>`;
+}
+function v1271GInject(){
+  const box=el('apGcal'); if(!box||el('v1271GCal')) return;
+  const h=v1271GPick(); if(!h) return;
+  const lab=box.closest('label'), ct=lab&&lab.querySelector('.ct'); if(ct) ct.insertAdjacentHTML('beforeend',h);   // inside the Google box, one line, so the window still fits a laptop screen
+}
+const _openModal1271=openModal;
+openModal=function(){ const r=_openModal1271.apply(this,arguments); try{ if(el('apGcal')) v1271GInject(); }catch(e){} return r; };
+const _saveAppt1271=saveAppt;
+saveAppt=function(){
+  const s=el('v1271GCal'); let pick=null;
+  if(s&&s.value&&el('apGcal')&&el('apGcal').checked){ try{ const v=JSON.parse(s.value), m=v1271GOpts().find(x=>x.cal===v.cal&&(x.acct||'')===(v.acct||'')); if(m) pick={cal:m.cal,acct:m.acct||undefined,name:m.label}; }catch(e){} }
+  window.__v1271Pick=pick;
+  try{ return _saveAppt1271.apply(this,arguments); } finally{ window.__v1271Pick=null; }
+};
+/* the completed-form upload (Upload a form › a completed or signed form) offers the binders of where it goes:
+   a Documents binder is a facility binder; a client's file, their binders; a staff file, staff binders. A form asked
+   for a client binder starts on A client's file. */
+const _ovDoneWherePick1271=ovDoneWherePick;
+ovDoneWherePick=function(){
+  const W=el('ovDoneWhere'), B=el('udBinderKey');
+  if(W&&B&&!W.dataset.v71){ W.dataset.v71='1'; if(W.value==='binder'&&v1271IsClientB(B.value)) W.value='client'; }
+  const r=_ovDoneWherePick1271.apply(this,arguments);
+  try{ if(W&&B){ const w=W.value||'binder', ks=w==='client'?v1260Keys('client'):w==='staff'?v1260Keys('staff'):v1271TeamKeys(), cur=B.value;
+    const pick=ks.includes(cur)?cur:(w==='binder'&&cur&&v1271IsClientB(cur)?'Facility':ks[0]||'');
+    B.innerHTML=ks.map(k=>`<option value="${k}" ${k===pick?'selected':''}>${esc(FOLDER_NAMES[k]||k)}</option>`).join('')+(w==='binder'?`<option value="__add__">＋ New binder…</option>`:'');
+    if(pick!==cur&&el('udSubWrap')) el('udSubWrap').innerHTML=udSubSelect(pick,''); } }catch(e){}
+  return r;
+};
+/* filing a form: a client binder needs its client (Ezra: no binder without a client) */
+const _fpGo1271=fpGo;
+fpGo=function(){
+  const b=el('fpBinder'), c=el('fpClient');
+  if(b&&c&&v1271IsClientB(b.value)&&!c.value) return toast(`Pick the client: the ${FOLDER_NAMES[b.value]||b.value} is kept per client. Or file it in the ${FOLDER_NAMES.Facility||'Facility binder'}.`);
+  return _fpGo1271.apply(this,arguments);
+};
+/* Documents › Upload document: a client binder takes blank forms and resources here; a document for a client is filed in their own binder, from their page */
+const _libSecSelect1271=libSecSelect;
+libSecSelect=function(bk,cur){
+  if(!v1271IsClientB(bk)) return _libSecSelect1271(bk,cur);
+  return _libSecSelect1271(bk,String(cur||'').startsWith('tab:')?'forms':cur).replace(/<optgroup label="Subfolders"[\s\S]*?<\/optgroup>/,'').replace(/<option value="__add__">[^<]*<\/option>/,'');
+};
+const _libSecShow1271=libSecShow;
+libSecShow=function(){ const r=_libSecShow1271.apply(this,arguments);
+  try{ const bk=(el('libKey')||{}).value||'', wh=el('libWhere'); if(wh&&v1271IsClientB(bk)) wh.textContent+=` A document for one client is filed in their own ${FOLDER_NAMES[bk]||bk}, from their page.`; }catch(e){}
+  return r; };
+/*@@v1271js-end*/
 captureSamples();   // end of script, every seed declared — still guaranteed before any hydration response lands
 
 </script>

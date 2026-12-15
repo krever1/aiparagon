@@ -119,7 +119,7 @@ function check(label, ok, detail) {
     const { ctx, page } = await demo();
     const snap = await page.evaluate(() => askOut(askContext(true)));
     const sirLine = (snap.split('\n').find((l) => /Special Incident Report \(SIR\) Form \[open:/.test(l)) || '');
-    check('the snapshot lists the SIR form where it really is, with a token', /Daily Logs binder · Fire Drills & Safety \/ Forms: Special Incident Report \(SIR\) Form \[open:frm-x[a-z0-9]+\]/.test(sirLine), sirLine);
+    check('the snapshot lists the SIR form where it really is (v12.71: Agency binder · SIR), with a token', /Agency binder · SIR \/ Forms: Special Incident Report \(SIR\) Form \[open:frm-x[a-z0-9]+\]/.test(sirLine), sirLine);
     check('...and no longer names the old Health and safety binder for forms', !/Health and safety \/ Forms/.test(snap));
     const tplLine = snap.split('\n').find((l) => /Special incident report \(ACRC 552x\)/.test(l)) || '';
     check('the SIR report template carries a token too, with its place', /\[open:tpl-tp2\]/.test(tplLine) && /Agency binder · SIR/.test(tplLine), tplLine);
@@ -132,7 +132,7 @@ function check(label, ok, detail) {
     await page.evaluate(() => { if (!el('askPanel').classList.contains('on')) toggleAsk(); });
     const b = await page.evaluate((t) => { el('askLog').insertAdjacentHTML('beforeend', `<div class="msg bot" id="t53">${askLink(t)}</div>`); return [...el('t53').querySelectorAll('button')].map((x) => x.textContent.trim()); }, reply);
     check('[go:report] is a File an Incident Report button', b[0] === 'File an Incident Report', JSON.stringify(b));
-    check('the SIR form\'s button opens it straight from where it is', b[1] === 'Open the Special Incident Report (SIR) Form directly from Documents: Daily Logs binder · Fire Drills & Safety', JSON.stringify(b));
+    check('the SIR form\'s button opens it straight from where it is', b[1] === 'Open the Special Incident Report (SIR) Form directly from Documents: Agency binder · SIR', JSON.stringify(b));
     check('the SIR template\'s button names its place', b[2] === 'Open the Special incident report (ACRC 552x) directly from Documents: Agency binder · SIR', JSON.stringify(b));
     check('Go to Incidents stays for lists of incidents', b[3] === 'Go to Incidents', JSON.stringify(b));
     const fit = await page.evaluate(() => [...el('t53').querySelectorAll('button')].map((x) => ({ t: x.textContent.trim().slice(0, 30), over: x.scrollHeight - x.clientHeight, out: x.getBoundingClientRect().right - el('t53').getBoundingClientRect().right })));

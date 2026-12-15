@@ -89,98 +89,99 @@ const DIR = 'jordan@example.org';
   {
     const T = await team();
     const { page, reload, store } = T;
-    await upload(page, '', 'lab-a.pdf', 'Lab A', 'Medical');
-    await upload(page, '', 'lab-b.pdf', 'Lab B', 'Medical');
-    await upload(page, '', 'lab-c.pdf', 'Lab C', 'Medical');
+    await run(page, () => { [['tmM', 'Team medical binder', 'Medical'], ['tmD', 'Team logs binder', 'Daily']].forEach(([k, n, from]) => { if (!CUSTOM_BINDERS.some((b) => b.key === k)) { CUSTOM_BINDERS.push({ key: k, name: n, sub: 'Made up for the suite', section: false }); FOLDER_NAMES[k] = n; SUB_BINDERS[k] = subsOf(from).slice(); } }); bindersSave(); subBindersSave(); render(); }, null, 500);   // v12.71: Medical and Daily are each client's own; the Documents shelf steps use team binders
+    await upload(page, '', 'lab-a.pdf', 'Lab A', 'tmM');
+    await upload(page, '', 'lab-b.pdf', 'Lab B', 'tmM');
+    await upload(page, '', 'lab-c.pdf', 'Lab C', 'tmM');
     await run(page, () => { closeAll(); go('templates'); });
     check('Documents: the gear is in the page header (no floating Customize layout)', await page.evaluate(() => !!document.querySelector('#view .page-h #layGear, #view .page-hd #layGear') && !el('layFab')));
     check('...with the gear off, a binder name is not typed over (a click opens it)', await page.evaluate(() => !document.querySelector('#view .rn-live')));
     await gearOn(page);
     check('gear on: Done editing in the header, every binder name can be typed over', await page.evaluate(() => /Done editing/.test(el('view').querySelector('.page-h, .page-hd').innerText) && document.querySelectorAll('#view .v1256-bc .rn-live').length >= 3));
-    let r = await retype(page, 'binder:Medical', 'Medical records');
-    check('click the Medical binder’s name, type a new one, Enter: it is renamed on the shelf', r === 'ok' && await page.evaluate(() => FOLDER_NAMES.Medical === 'Medical records' && /Medical records/.test(document.querySelector('#view [data-binder-row="Medical"]').innerText)), r);
-    r = await retype(page, 'binder:Daily', 'zzz', 'Escape');
-    check('Esc while typing keeps the old name', r === 'ok' && await page.evaluate(() => (FOLDER_NAMES.Daily || 'Daily Logs binder') === 'Daily Logs binder'), r + ' ' + await page.evaluate(() => FOLDER_NAMES.Daily));
-    r = await retype(page, 'binder:Daily', '');
-    check('an empty name keeps the old name', r === 'ok' && await page.evaluate(() => (FOLDER_NAMES.Daily || 'Daily Logs binder') === 'Daily Logs binder'), r);
-    await run(page, () => v1256DocGo('Medical'));
+    let r = await retype(page, 'binder:tmM', 'Medical records');
+    check('click a binder’s name, type a new one, Enter: it is renamed on the shelf', r === 'ok' && await page.evaluate(() => FOLDER_NAMES.tmM === 'Medical records' && /Medical records/.test(document.querySelector('#view [data-binder-row="tmM"]').innerText)), r);
+    r = await retype(page, 'binder:tmD', 'zzz', 'Escape');
+    check('Esc while typing keeps the old name', r === 'ok' && await page.evaluate(() => FOLDER_NAMES.tmD === 'Team logs binder'), r + ' ' + await page.evaluate(() => FOLDER_NAMES.tmD));
+    r = await retype(page, 'binder:tmD', '');
+    check('an empty name keeps the old name', r === 'ok' && await page.evaluate(() => FOLDER_NAMES.tmD === 'Team logs binder'), r);
+    await run(page, () => v1256DocGo('tmM'));
     check('gear on, a binder’s page: its name, every folder name and every document name can be typed over', await page.evaluate(() => !!document.querySelector('#view h1 .rn-live') && document.querySelectorAll('#view .v1256-fc .rn-live').length >= 5 && document.querySelectorAll('#view .v1257-dr .rn-live').length === 3));
-    r = await retype(page, 'fold:Medical:Dental', 'Dental care');
-    check('a folder renamed by typing over its name', r === 'ok' && await page.evaluate(() => subsOf('Medical').includes('Dental care') && !subsOf('Medical').includes('Dental')), r);
+    r = await retype(page, 'fold:tmM:Dental', 'Dental care');
+    check('a folder renamed by typing over its name', r === 'ok' && await page.evaluate(() => subsOf('tmM').includes('Dental care') && !subsOf('tmM').includes('Dental')), r);
     const docK = await page.evaluate(() => { const s = [...document.querySelectorAll('#view .v1257-dr [data-rnk]')].find((x) => /Lab A/.test(x.textContent)); return s && s.dataset.rnk; });
     r = docK ? await retype(page, docK, 'Lab Alpha') : 'no doc name';
     check('a document renamed by typing over its name keeps its .pdf', r === 'ok' && !!(await findDoc(page, 'Lab Alpha.pdf')) && !(await findDoc(page, 'Lab A.pdf')), r + ' ' + docK);
     // add a folder and a subfolder from the cards, named as they appear
     const addF = page.locator('#view button:has-text("Add a folder"), #view .v1256-fc-add').first();
     if (await addF.count()) { await addF.click(); await page.waitForTimeout(250); await page.keyboard.press('Control+A'); await page.keyboard.type('QA folder'); await page.keyboard.press('Enter'); await page.waitForTimeout(400); }
-    check('＋ Add a folder: the new folder’s name is typed in place', await page.evaluate(() => subsOf('Medical').includes('QA folder')), JSON.stringify(await page.evaluate(() => subsOf('Medical'))));
-    await run(page, () => v1256DocGo('Medical', 'QA folder'));
+    check('＋ Add a folder: the new folder’s name is typed in place', await page.evaluate(() => subsOf('tmM').includes('QA folder')), JSON.stringify(await page.evaluate(() => subsOf('tmM'))));
+    await run(page, () => v1256DocGo('tmM', 'QA folder'));
     const addS = page.locator('#view button:has-text("Add a subfolder"), #view .v1256-fc-add').first();
     if (await addS.count()) { await addS.click(); await page.waitForTimeout(250); await page.keyboard.press('Control+A'); await page.keyboard.type('QA sub'); await page.keyboard.press('Enter'); await page.waitForTimeout(400); }
-    check('...and inside it, ＋ Add a subfolder', await page.evaluate(() => subsOf('Medical').includes('QA folder › QA sub')), JSON.stringify(await page.evaluate(() => subsOf('Medical').filter((s) => /QA/.test(s)))));
-    r = await retype(page, 'fold:Medical:QA folder', 'QA renamed');
-    check('renaming the folder whose page is open keeps that page open under its new name, its subfolder with it', r === 'ok' && await page.evaluate(() => state.docSub === 'QA renamed' && subsOf('Medical').includes('QA renamed › QA sub')), r + ' ' + await page.evaluate(() => state.docSub + ' ' + JSON.stringify(subsOf('Medical').filter((s) => /QA/.test(s)))));
+    check('...and inside it, ＋ Add a subfolder', await page.evaluate(() => subsOf('tmM').includes('QA folder › QA sub')), JSON.stringify(await page.evaluate(() => subsOf('tmM').filter((s) => /QA/.test(s)))));
+    r = await retype(page, 'fold:tmM:QA folder', 'QA renamed');
+    check('renaming the folder whose page is open keeps that page open under its new name, its subfolder with it', r === 'ok' && await page.evaluate(() => state.docSub === 'QA renamed' && subsOf('tmM').includes('QA renamed › QA sub')), r + ' ' + await page.evaluate(() => state.docSub + ' ' + JSON.stringify(subsOf('tmM').filter((s) => /QA/.test(s)))));
     await gearOff(page);
     await reload();
-    const R = await page.evaluate(() => ({ bn: FOLDER_NAMES.Medical, subs: subsOf('Medical') }));
+    const R = await page.evaluate(() => ({ bn: FOLDER_NAMES.tmM, subs: subsOf('tmM') }));
     check('after a reload: the binder’s new name', R.bn === 'Medical records', R.bn);
     check('after a reload: the renamed folder, the new folder (renamed) and its subfolder', R.subs.includes('Dental care') && !R.subs.includes('Dental') && R.subs.includes('QA renamed') && R.subs.includes('QA renamed › QA sub'), JSON.stringify(R.subs));
     check('after a reload: the renamed document, with its stored file still there', !!(await findDoc(page, 'Lab Alpha.pdf')) && Object.keys(store.files).some((k) => /lab-a/.test(k)), JSON.stringify(await findDoc(page, 'Lab Alpha.pdf')) + ' ' + Object.keys(store.files).join());
 
     // ================= 2. Documents: dragging, gear off and gear on, saved =================
     const row = (n) => page.locator(`#view .v1257-dr[data-ddn="${n}"]`).first();
-    await run(page, () => { closeAll(); go('templates'); v1256DocGo('Medical'); });
-    await drag(page, row('Lab Alpha.pdf'), page.locator('#view .v1256-fc[data-dtab="Medical::Dental care"]'));
+    await run(page, () => { closeAll(); go('templates'); v1256DocGo('tmM'); });
+    await drag(page, row('Lab Alpha.pdf'), page.locator('#view .v1256-fc[data-dtab="tmM::Dental care"]'));
     check('gear off: a document dragged onto a folder card goes into that folder', (await findDoc(page, 'Lab Alpha.pdf') || {}).sb === 'Dental care', JSON.stringify(await findDoc(page, 'Lab Alpha.pdf')));
     await gearOn(page);
-    await drag(page, row('Lab B.pdf'), page.locator('#view .v1256-fc[data-dtab="Medical::Vaccines"]'));
+    await drag(page, row('Lab B.pdf'), page.locator('#view .v1256-fc[data-dtab="tmM::Vaccines"]'));
     check('gear ON: dragging a document still works (onto a folder card)', (await findDoc(page, 'Lab B.pdf') || {}).sb === 'Vaccines', JSON.stringify(await findDoc(page, 'Lab B.pdf')));
     // two picked, dragged together
-    await run(page, () => v1256DocGo('Medical'));
+    await run(page, () => v1256DocGo('tmM'));
     for (const n of ['Lab B.pdf', 'Lab C.pdf']) {
       const ck = page.locator(`#view .v1257-dr[data-ddn="${n}"] .v1256-ckw input, #view .v1257-dr[data-ddn="${n}"] input[type=checkbox]`).first();
       if (await ck.count()) { await ck.check().catch(() => {}); await page.waitForTimeout(100); }
     }
-    await drag(page, row('Lab C.pdf'), page.locator('#view .v1256-fc[data-dtab="Medical::Weight"]'));
+    await drag(page, row('Lab C.pdf'), page.locator('#view .v1256-fc[data-dtab="tmM::Weight"]'));
     check('two picked documents dragged together both land in the folder', (await findDoc(page, 'Lab B.pdf') || {}).sb === 'Weight' && (await findDoc(page, 'Lab C.pdf') || {}).sb === 'Weight', JSON.stringify([await findDoc(page, 'Lab B.pdf'), await findDoc(page, 'Lab C.pdf')]));
     // from a folder's page onto the binder in the path at the top
-    await run(page, () => { V1257_SEL.clear(); v1256DocGo('Medical', 'Weight'); });
-    const crumbB = page.locator('#view .v1256-crumb [data-dbin="Medical"]').first();
+    await run(page, () => { V1257_SEL.clear(); v1256DocGo('tmM', 'Weight'); });
+    const crumbB = page.locator('#view .v1256-crumb [data-dbin="tmM"]').first();
     if (await crumbB.count()) await drag(page, row('Lab C.pdf'), crumbB);
     check('a document dragged onto the binder in the path at the top goes back to the binder itself', (await findDoc(page, 'Lab C.pdf') || {}).sb === '', JSON.stringify(await findDoc(page, 'Lab C.pdf')) + ' crumb:' + (await crumbB.count()));
     // onto another binder on the shelf, gear on
     await run(page, () => { closeAll(); go('templates'); }); await gearOn(page);
     const recent = page.locator('#view .v1257-dr[data-ddn="Lab C.pdf"]').first();
-    await drag(page, recent, page.locator('#view [data-binder-row="Daily"]').first());
-    check('gear on, the shelf: a recent document dragged onto another binder’s card moves there', (await findDoc(page, 'Lab C.pdf') || {}).b === 'Daily', JSON.stringify(await findDoc(page, 'Lab C.pdf')));
+    await drag(page, recent, page.locator('#view [data-binder-row="tmD"]').first());
+    check('gear on, the shelf: a recent document dragged onto another binder’s card moves there', (await findDoc(page, 'Lab C.pdf') || {}).b === 'tmD', JSON.stringify(await findDoc(page, 'Lab C.pdf')));
     // binders reordered by dragging their cards (gear on), right after a document was dragged into a folder: the
     // document must stay put (until v12.62.1 the binder drag moved the last dragged document into the binder dropped on)
-    await run(page, () => v1256DocGo('Medical'));
-    await drag(page, row('Lab Alpha.pdf'), page.locator('#view .v1256-fc[data-dtab="Medical::Audiologist"]'));
-    await drag(page, row('Lab Alpha.pdf'), page.locator('#view .v1256-fc[data-dtab="Medical::Dental care"]'));
+    await run(page, () => v1256DocGo('tmM'));
+    await drag(page, row('Lab Alpha.pdf'), page.locator('#view .v1256-fc[data-dtab="tmM::Audiologist"]'));
+    await drag(page, row('Lab Alpha.pdf'), page.locator('#view .v1256-fc[data-dtab="tmM::Dental care"]'));
     await run(page, () => { closeAll(); go('templates'); }); await gearOn(page);
     // binders reordered by dragging their cards (gear on)
     const order0 = await page.evaluate(() => [...document.querySelectorAll('#view .v1256-bc[data-bkey]')].map((x) => x.dataset.bkey));
-    await html5(page, page.locator('#view .v1256-bc[data-bkey="Daily"]'), page.locator(`#view .v1256-bc[data-bkey="${order0[0]}"]`));
+    await html5(page, page.locator('#view .v1256-bc[data-bkey="tmD"]'), page.locator(`#view .v1256-bc[data-bkey="${order0[0]}"]`));
     const order1 = await page.evaluate(() => [...document.querySelectorAll('#view .v1256-bc[data-bkey]')].map((x) => x.dataset.bkey));
-    check('gear on: dragging a binder card onto the first one puts it first', order1[0] === 'Daily', JSON.stringify([order0, order1]));
-    check('...and the document dragged just before it stays where it was dropped', JSON.stringify(await findDoc(page, 'Lab Alpha.pdf')) === '{"b":"Medical","sb":"Dental care"}', JSON.stringify(await findDoc(page, 'Lab Alpha.pdf')));
+    check('gear on: dragging a binder card onto the first one puts it first', order1[0] === 'tmD', JSON.stringify([order0, order1]));
+    check('...and the document dragged just before it stays where it was dropped', JSON.stringify(await findDoc(page, 'Lab Alpha.pdf')) === '{"b":"tmM","sb":"Dental care"}', JSON.stringify(await findDoc(page, 'Lab Alpha.pdf')));
     // folders reordered by dragging their cards (gear on)
-    await run(page, () => v1256DocGo('Medical'));
-    const f0 = await page.evaluate(() => subsOf('Medical').filter((s) => !s.includes(' › ')));
-    await html5(page, page.locator(`#view .v1256-fc[data-sub="Medical::${f0[3]}"]`), page.locator(`#view .v1256-fc[data-sub="Medical::${f0[0]}"]`));
-    const f1 = await page.evaluate(() => subsOf('Medical').filter((s) => !s.includes(' › ')));
+    await run(page, () => v1256DocGo('tmM'));
+    const f0 = await page.evaluate(() => subsOf('tmM').filter((s) => !s.includes(' › ')));
+    await html5(page, page.locator(`#view .v1256-fc[data-sub="tmM::${f0[3]}"]`), page.locator(`#view .v1256-fc[data-sub="tmM::${f0[0]}"]`));
+    const f1 = await page.evaluate(() => subsOf('tmM').filter((s) => !s.includes(' › ')));
     check('gear on: dragging a folder card onto the first one puts it first', f1[0] === f0[3], JSON.stringify([f0.slice(0, 5), f1.slice(0, 5)]));
     // Undo with the button after a drag
     await gearOff(page);
-    await drag(page, row('Lab Alpha.pdf'), page.locator('#view .v1256-fc[data-dtab="Medical::POLST"]'));
+    await drag(page, row('Lab Alpha.pdf'), page.locator('#view .v1256-fc[data-dtab="tmM::POLST"]'));
     const moved = (await findDoc(page, 'Lab Alpha.pdf') || {}).sb;
     await page.locator('#view .v1257-urb').first().click(); await page.waitForTimeout(500);
     check('↶ undoes the last drag', moved === 'POLST' && (await findDoc(page, 'Lab Alpha.pdf') || {}).sb === 'Dental care', moved + ' → ' + JSON.stringify(await findDoc(page, 'Lab Alpha.pdf')));
     await reload();
-    const A = await page.evaluate(() => ({ order: binderKeys()[0], subs: subsOf('Medical').filter((s) => !s.includes(' › ')).slice(0, 2) }));
-    check('after a reload: every drag is where it was dropped (folders, the binder, the other binder, the undo)', (await findDoc(page, 'Lab Alpha.pdf') || {}).sb === 'Dental care' && (await findDoc(page, 'Lab B.pdf') || {}).sb === 'Weight' && (await findDoc(page, 'Lab C.pdf') || {}).b === 'Daily', JSON.stringify([await findDoc(page, 'Lab Alpha.pdf'), await findDoc(page, 'Lab B.pdf'), await findDoc(page, 'Lab C.pdf')]));
-    check('after a reload: the binder order and the folder order', A.order === 'Daily' && A.subs[0] === f0[3], JSON.stringify(A));
+    const A = await page.evaluate(() => ({ order: v1271TeamKeys()[0], subs: subsOf('tmM').filter((s) => !s.includes(' › ')).slice(0, 2) }));
+    check('after a reload: every drag is where it was dropped (folders, the binder, the other binder, the undo)', (await findDoc(page, 'Lab Alpha.pdf') || {}).sb === 'Dental care' && (await findDoc(page, 'Lab B.pdf') || {}).sb === 'Weight' && (await findDoc(page, 'Lab C.pdf') || {}).b === 'tmD', JSON.stringify([await findDoc(page, 'Lab Alpha.pdf'), await findDoc(page, 'Lab B.pdf'), await findDoc(page, 'Lab C.pdf')]));
+    check('after a reload: the binder order and the folder order', A.order === 'tmD' && A.subs[0] === f0[3], JSON.stringify(A));
 
     // ================= 3. Templates: drag and rename, gear off and on, saved =================
     await run(page, () => { closeAll(); go('forms'); });
@@ -205,8 +206,8 @@ const DIR = 'jordan@example.org';
     await gearOff(page);
     await reload();
     check('after a reload: the template’s new place, its new name and the folder’s new name', (await page.evaluate((k) => tplRowPlace(k), k1)).b === 'Medical' && await page.evaluate((k) => (TEMPLATES5.find((t) => 'tpl:' + t.id === k) || {}).name === 'QA template name' && subsOf('Medical').includes('Immunizations'), tk && tk.k), JSON.stringify([await page.evaluate((k) => tplRowPlace(k), k1), await page.evaluate(() => subsOf('Medical').slice(0, 6))]));
-    await run(page, () => { closeAll(); go('templates'); v1256DocGo('Medical'); });
-    check('...and Documents shows the renamed folder, with Lab B still in Weight', await page.evaluate(() => !!document.querySelector('#view .v1256-fc[data-dtab="Medical::Immunizations"]')) && (await findDoc(page, 'Lab B.pdf') || {}).sb === 'Weight');
+    await run(page, () => { closeAll(); openClient('cl-a'); v1271TabGo('cl-a', 'Medical'); }, null, 400);
+    check('...and a client’s Medical binder shows the renamed folder, with Lab B still in Weight in the team binder', await page.evaluate(() => !!document.querySelector('.v1260-files [data-fdrop="Medical::Immunizations"]')) && (await findDoc(page, 'Lab B.pdf') || {}).sb === 'Weight');
     await T.ctx.close();
   }
 
@@ -225,7 +226,7 @@ const DIR = 'jordan@example.org';
     check('two documents uploaded to a client’s Medical binder', names.length >= 2, JSON.stringify(names));
     const nA = names.find((n) => /Consent A/.test(n)), nB = names.find((n) => /Consent B/.test(n));
     await run(page, () => { closeAll(); openClient('cl-a', 'documents'); }, null, 400);
-    check('the client’s Files say they are synced with the client’s binders on Documents (no Take a photo here)', await page.evaluate(() => /Synced with this client’s binders on the Documents page/.test(el('view').innerText) && !document.querySelector('.v1260-files .v1260-photo')), await page.evaluate(() => (el('view').innerText.match(/.*[Ss]ynced.*/) || [''])[0]));
+    check('the client’s Files say they are synced with the client’s binders on Documents (no Take a photo here)', await page.evaluate(() => /synced with their binders on the Documents page/.test(el('view').innerText) && !document.querySelector('.v1260-files .v1260-photo')), await page.evaluate(() => (el('view').innerText.match(/.*[Ss]ynced.*/) || [''])[0]));
     await run(page, () => v1260FGo('client', 'cl-a', 'Medical'), null, 400);
     const crow = (n) => page.locator(`.v1260-files [data-v1260d="cl-a|${n}"]`).first();
     const fdrop = (sub) => page.locator(`.v1260-files [data-fdrop="Medical::${sub}"]`).first();
@@ -354,8 +355,8 @@ const DIR = 'jordan@example.org';
     const ws = await page.evaluate(() => weekSpan(weekStart()));
     check('the week reads in full words (v12.60): "Monday, December 7th – Sunday, December 13th"', /^(Monday|Sunday), [A-Z][a-z]+ \d{1,2}(st|nd|rd|th) – (Sunday|Saturday), [A-Z][a-z]+ \d{1,2}(st|nd|rd|th)$/.test(ws), ws);
     await run(page, () => { closeAll(); go('calendar'); }, null, 400);
-    const C = await page.evaluate(() => ({ kinds: document.querySelectorAll('#view .cx-leg button, #view .cx-legend button').length, view: CAL_VIEW, add: !!document.querySelector('#view button.v1254-ib'), gear: !!document.querySelector('#view .v1255-gear'), colors: !!el('v1259QB') }));
-    check('Calendar: no kind buttons (v12.60), opens on All (v12.53), ＋ is an icon button (v12.54), the gear and Colors and text (v12.55, v12.59)', C.kinds === 0 && C.view === 'all' && C.add && C.gear && C.colors, JSON.stringify(C));
+    const C = await page.evaluate(() => ({ kinds: document.querySelectorAll('#view .cx-leg button, #view .cx-legend button').length, view: CAL_VIEW, add: !!document.querySelector('#view button.v1254-ib'), gear: !!document.querySelector('#view .v1255-gear'), colors: !el('v1259QB') }));   // v12.71: Colors and text is only in Calendar settings (the header button went)
+    check('Calendar: no kind buttons (v12.60), opens on All (v12.53), ＋ is an icon button (v12.54), the gear (v12.55), no Colors and text button in the header (v12.71)', C.kinds === 0 && C.view === 'all' && C.add && C.gear && C.colors, JSON.stringify(C));
     await run(page, () => settingsHub('cal'), null, 400);
     const tabs = await page.evaluate(() => [...document.querySelectorAll('#modal button, #modal [role=tab]')].map((b) => b.textContent.trim()).filter((t) => /^(Calendars|Appointment types|Clients|Houses|Colors and text)$/.test(t)));
     check('Calendar settings: Calendars, Appointment types, Clients, Houses, Colors and text', ['Calendars', 'Appointment types', 'Clients', 'Houses', 'Colors and text'].every((t) => tabs.includes(t)), JSON.stringify(tabs));
@@ -370,11 +371,11 @@ const DIR = 'jordan@example.org';
     await run(page, () => { closeAll(); go('forms'); }, null, 400);
     const Tp = await page.evaluate(() => ({ prot: /Incident protocols/.test(el('view').innerText), fth: /Forms that file here/i.test(document.body.innerText), prog: [...document.querySelectorAll('#view button, #view [role=tab]')].some((b) => /In progress/.test(b.textContent)) }));
     check('Templates: In progress tab (v12.56), no Incident protocols, no Forms that file here (v12.62)', Tp.prog && !Tp.prot && !Tp.fth, JSON.stringify(Tp));
-    await run(page, () => { closeAll(); go('templates'); v1256DocGo('Medical', subsOf('Medical')[0]); }, null, 400);
+    await run(page, () => { closeAll(); go('templates'); v1256DocGo('Facility', subsOf('Facility')[0]); }, null, 400);
     const D = await page.evaluate(() => ({ photo: [...document.querySelectorAll('#view button')].some((b) => /Take a photo/.test(b.textContent)), fth: /Forms that file here/i.test(el('view').innerText), crumb: !!document.querySelector('#view .v1256-crumb') }));
     check('a folder page: no Take a photo button, no Forms that file here, a path at the top', !D.photo && !D.fth && D.crumb, JSON.stringify(D));
     await run(page, () => navBack(), null, 300);
-    check('Back goes up a level (the folder to its binder) (v12.60)', await page.evaluate(() => state.view === 'templates' && state.openBinder === 'Medical' && !state.docSub));
+    check('Back goes up a level (the folder to its binder) (v12.60)', await page.evaluate(() => state.view === 'templates' && state.openBinder === 'Facility' && !state.docSub));
     await page.locator('#view .page-h button:has-text("Add a document")').first().click().catch(() => {}); await page.waitForTimeout(300);
     check('Take a photo is in Upload document (v12.62)', await page.evaluate(() => !!document.querySelector('#mdBody .v1262-ph')));
     await run(page, () => { closeAll(); builtinLogEnsure('temps'); go('safety'); }, null, 400);
@@ -395,17 +396,17 @@ const DIR = 'jordan@example.org';
     await page.goto(env.BASE + '/portal.html?demo=1', { waitUntil: 'load' });
     await page.waitForFunction(() => typeof state !== 'undefined' && el('app').classList.contains('on'), null, { timeout: 15000 });
     const toast = () => page.evaluate(() => (el('toastTxt') || {}).textContent || '');
-    await run(page, () => { closeAll(); go('templates'); pageEditStart(); }, null, 400);
-    let r = await retype(page, 'binder:Daily', 'medical binder');
-    check(`${vp.width}: a binder can’t take another binder’s name (any case)`, r === 'ok' && await page.evaluate(() => (FOLDER_NAMES.Daily || 'Daily Logs binder') === 'Daily Logs binder') && /already a binder called Medical binder/.test(await toast()), r + ' ' + await toast());
-    r = await retype(page, 'binder:Daily', 'L'.repeat(150));
-    check(`${vp.width}: a very long binder name is cut to 80 characters and the shelf still fits`, r === 'ok' && await page.evaluate(() => FOLDER_NAMES.Daily.length === 80 && document.scrollingElement.scrollWidth <= innerWidth + 1), await page.evaluate(() => (FOLDER_NAMES.Daily || '').length + ' ' + document.scrollingElement.scrollWidth));
-    await run(page, () => v1256DocGo('Daily'), null, 300);
+    await run(page, () => { if (!CUSTOM_BINDERS.some((b) => b.key === 'tmD')) { CUSTOM_BINDERS.push({ key: 'tmD', name: 'Team logs binder', sub: 'Made up for the suite', section: false }); FOLDER_NAMES.tmD = 'Team logs binder'; } closeAll(); go('templates'); pageEditStart(); }, null, 400);
+    let r = await retype(page, 'binder:tmD', 'facility binder');
+    check(`${vp.width}: a binder can’t take another binder’s name (any case)`, r === 'ok' && await page.evaluate(() => FOLDER_NAMES.tmD === 'Team logs binder') && /already a binder called Facility binder/.test(await toast()), r + ' ' + await toast());
+    r = await retype(page, 'binder:tmD', 'L'.repeat(150));
+    check(`${vp.width}: a very long binder name is cut to 80 characters and the shelf still fits`, r === 'ok' && await page.evaluate(() => FOLDER_NAMES.tmD.length === 80 && document.scrollingElement.scrollWidth <= innerWidth + 1), await page.evaluate(() => (FOLDER_NAMES.tmD || '').length + ' ' + document.scrollingElement.scrollWidth));
+    await run(page, () => v1256DocGo('tmD'), null, 300);
     check(`${vp.width}: ...and so does its own page`, await page.evaluate(() => document.scrollingElement.scrollWidth <= innerWidth + 1));
-    await run(page, () => v1256DocGo('Medical'), null, 300);
-    const f = await page.evaluate(() => subsOf('Medical')[1]);
-    r = await retype(page, `fold:Medical:${f}`, 'Labs › 2026 <b>x</b>');
-    check(`${vp.width}: a folder name can’t hold the › that marks a subfolder, and markup shows as text`, r === 'ok' && await page.evaluate(() => subsOf('Medical').includes('Labs > 2026 <b>x</b>') && [...document.querySelectorAll('#view .v1256-fc')].some((c) => c.innerText.includes('Labs > 2026 <b>x</b>'))), JSON.stringify(await page.evaluate(() => subsOf('Medical').slice(0, 3))));
+    await run(page, () => v1256DocGo('Facility'), null, 300);
+    const f = await page.evaluate(() => subsOf('Facility')[1]);
+    r = await retype(page, `fold:Facility:${f}`, 'Labs › 2026 <b>x</b>');
+    check(`${vp.width}: a folder name can’t hold the › that marks a subfolder, and markup shows as text`, r === 'ok' && await page.evaluate(() => subsOf('Facility').includes('Labs > 2026 <b>x</b>') && [...document.querySelectorAll('#view .v1256-fc')].some((c) => c.innerText.includes('Labs > 2026 <b>x</b>'))), JSON.stringify(await page.evaluate(() => subsOf('Facility').slice(0, 3))));
     await run(page, () => { pageEdit(false); closeAll(); binderForm(); }, null, 300);
     if (await page.locator('#nbN').count()) { await page.fill('#nbN', 'Agency binder'); await run(page, () => binderAdd(), null, 300); }
     check(`${vp.width}: ＋ New binder refuses a name a binder already has`, await page.evaluate(() => binderKeys().filter((k) => (FOLDER_NAMES[k] || k).toLowerCase() === 'agency binder').length === 1) && /already a binder called/.test(await toast()), await toast());
@@ -417,15 +418,15 @@ const DIR = 'jordan@example.org';
     const { ctx, page } = await H.newPage(env, { viewport: vp, bucket: errors });
     await page.goto(env.BASE + '/portal.html?demo=1', { waitUntil: 'load' });
     await page.waitForFunction(() => typeof state !== 'undefined' && el('app').classList.contains('on'), null, { timeout: 15000 });
-    for (const [label, fn] of [['Documents shelf, gear on', () => { closeAll(); go('templates'); pageEditStart(); }], ['a binder, gear on', () => v1256DocGo('Medical')], ['Templates, gear on', () => { go('forms'); pageEditStart(); }], ['a client’s Files', () => { pageEdit(false); openClient(visibleClients()[0].id, 'documents'); }], ['Safety log', () => go('safety')], ['Calendar', () => go('calendar')]]) {
+    for (const [label, fn] of [['Documents shelf, gear on', () => { closeAll(); go('templates'); pageEditStart(); }], ['a binder, gear on', () => v1256DocGo('Facility')], ['Templates, gear on', () => { go('forms'); pageEditStart(); }], ['a client’s Files', () => { pageEdit(false); openClient(visibleClients()[0].id, 'documents'); }], ['Safety log', () => go('safety')], ['Calendar', () => go('calendar')]]) {
       await run(page, fn, null, 400);
       check(`${vp.width}: ${label} fits, nothing scrolls sideways`, await page.evaluate(() => document.scrollingElement.scrollWidth <= innerWidth + 1), await page.evaluate(() => document.scrollingElement.scrollWidth + ' > ' + innerWidth));
     }
     if (vp.width === 1024) {
-      await run(page, () => { pageEdit(false); closeAll(); go('templates'); v1256DocGo('Medical'); }, null, 400);
+      await run(page, () => { pageEdit(false); closeAll(); go('templates'); v1256DocGo('Facility'); }, null, 400);
       const n = await page.evaluate(() => { const r = document.querySelector('#view .v1257-dr'); return r && r.dataset.ddn; });
       if (n) await drag(page, page.locator(`#view .v1257-dr[data-ddn="${n}"]`).first(), page.locator('#view .v1256-fc[data-dtab]').nth(2));
-      check('1024: a document still drags onto a folder card', !n || await page.evaluate((n) => { const x = (COMPLETED.Medical || []).find((y) => y.n === n); return x && !!x.sb; }, n), String(n));
+      check('1024: a document still drags onto a folder card', !n || await page.evaluate((n) => { const x = (COMPLETED.Facility || []).find((y) => y.n === n); return x && !!x.sb; }, n), String(n));
     }
     await ctx.close();
   }

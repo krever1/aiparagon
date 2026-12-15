@@ -42,6 +42,8 @@ function check(label, ok, detail) {
     await page.goto(env.BASE + '/portal.html?demo=1', { waitUntil: 'load' });
     await page.waitForFunction(() => typeof state !== 'undefined' && el('app').classList.contains('on'), null, { timeout: 15000 });
     if (role) { await page.evaluate((r) => signIn(r), role); await page.waitForFunction((r) => state.role === r, role); }
+    // v12.71: Medical is every client's binder now, so the team's documents here go in a made-up team binder with Medical's folders
+    await page.evaluate(() => { if (!CUSTOM_BINDERS.some((b) => b.key === 'tmM')) { CUSTOM_BINDERS.push({ key: 'tmM', name: 'Medical records binder', sub: 'Team medical records', section: false }); FOLDER_NAMES.tmM = 'Medical records binder'; SUB_BINDERS.tmM = subsOf('Medical'); render(); } });
     await page.waitForTimeout(300);
     return { ctx, page };
   }
@@ -50,9 +52,9 @@ function check(label, ok, detail) {
   const toastTxt = (page) => page.evaluate(() => el('toastTxt').textContent);
   const PRINTS = () => { window.print = () => { window.__printed = (window.__printed || 0) + 1; }; };
   const fileThree = () => {
-    autoFileLog('Medical', 'A one.pdf', 't', null, 'Dental', { html: '<p>A one</p>' });
-    autoFileLog('Medical', 'B two.pdf', 't', null, 'Dental', { html: '<p>B two</p>' });
-    autoFileLog('Medical', 'C three.pdf', 't', null, '', { html: '<p>C three</p>' });
+    autoFileLog('tmM', 'A one.pdf', 't', null, 'Dental', { html: '<p>A one</p>' });
+    autoFileLog('tmM', 'B two.pdf', 't', null, 'Dental', { html: '<p>B two</p>' });
+    autoFileLog('tmM', 'C three.pdf', 't', null, '', { html: '<p>C three</p>' });
   };
 
   // ---------------- 1. Home's schedule ----------------
@@ -232,14 +234,14 @@ function check(label, ok, detail) {
     const sid = await page.evaluate(() => visibleStaff()[0].id);
     await run(page, (s) => { go('team'); state.view = 'staffpage'; state.staffPage = s; render(); }, sid, 400);
     check('...nor a staff member’s folder', await page.evaluate(() => !document.querySelector('#view .v1260-photo')));
-    await run(page, () => { go('templates'); v1256DocGo('Medical'); }, null, 300);
+    await run(page, () => { go('templates'); v1256DocGo('tmM'); }, null, 300);
     check('...nor a binder’s page header on Documents', await page.evaluate(() => !document.querySelector('#view .v1260-photo')));
     await page.locator('#view .page-h button:has-text("Add a document")').first().click(); await page.waitForTimeout(250);
     const U = await page.evaluate(() => ({ t: el('mdTitle').textContent, ph: el('mdBody').querySelector('.v1262-ph') && el('mdBody').querySelector('.v1262-ph').innerText }));
-    check('Upload document on Documents offers Take a photo instead', /Add a document to Medical/.test(U.t) && /Take a photo instead/.test(U.ph || ''), JSON.stringify(U));
+    check('Upload document on Documents offers Take a photo instead', /Add a document to Medical records/.test(U.t) && /Take a photo instead/.test(U.ph || ''), JSON.stringify(U));
     await page.click('#mdBody .v1262-ph button'); await page.waitForTimeout(250);
     const M = await page.evaluate(() => ({ t: el('mdTitle').textContent, b: el('fpBinder') && el('fpBinder').value }));
-    check('...which opens the camera window for that binder', M.t === 'Take a photo of a document' && M.b === 'Medical', JSON.stringify(M));
+    check('...which opens the camera window for that binder', M.t === 'Take a photo of a document' && M.b === 'tmM', JSON.stringify(M));
     await run(page, (c) => { closeAll(); openClient(c, 'documents'); uploadDoc(c, 'General', {}); }, cid, 300);
     check('a client’s upload window has no Take a photo', await page.evaluate(() => !el('mdBody').querySelector('.v1262-ph')));
     await ctx.close();
@@ -252,7 +254,7 @@ function check(label, ok, detail) {
     check('Templates has no Incident protocols card', !/Incident protocols/.test(await view(page)));
     await run(page, () => go('incidents'), null, 350);
     check('...the Incidents page still has them', /Incident protocols/.test(await view(page)) || await page.evaluate(() => !!document.querySelector('#view .gear[title="Incident protocols"]')));
-    const pages = [['templates', ''], ['templates', 'Medical'], ['templates', 'Medical|Dental'], ['forms', 'Medical'], ['forms', 'Daily']];
+    const pages = [['templates', ''], ['templates', 'tmM'], ['templates', 'tmM|Dental'], ['forms', 'Medical'], ['forms', 'Daily']];
     let found = [];
     for (const [v, loc] of pages) {
       await run(page, ([v, loc]) => { go(v); const [b, s] = loc.split('|'); if (b) { if (v === 'templates') v1256DocGo(b, s || ''); else v1256TplGo(b, s || ''); } }, [v, loc], 300);
@@ -268,7 +270,7 @@ function check(label, ok, detail) {
     const cid = await page.evaluate(() => visibleClients()[0].id);
     await run(page, (c) => openClient(c, 'documents'), cid, 400);
     const t = await page.evaluate(() => document.querySelector('.v1260-files').innerText);
-    check('a client’s Files says it is synced with this client’s binders on the Documents page', /Synced with this client’s binders on the Documents page/.test(t), t.slice(0, 200));
+    check('a client’s binder tab says it is synced with their binders on the Documents page (v12.71: a tab per binder)', /synced with their binders on the Documents page/.test(t), t.slice(0, 200));
     await ctx.close();
   }
 
@@ -276,8 +278,8 @@ function check(label, ok, detail) {
   {
     const { ctx, page } = await demo('director');
     await page.evaluate(`(${fileThree.toString()})()`); await page.evaluate(PRINTS);
-    await run(page, () => { go('templates'); v1256DocGo('Medical'); }, null, 300);
-    await run(page, () => v1260ExportBinder('Medical', 'print'), null, 300);
+    await run(page, () => { go('templates'); v1256DocGo('tmM'); }, null, 300);
+    await run(page, () => v1260ExportBinder('tmM', 'print'), null, 300);
     const W = await page.evaluate(() => ({ t: el('mdTitle').textContent, g: [...document.querySelectorAll('#v1262Ex .v1262-gh b')].map((b) => b.textContent), d: [...document.querySelectorAll('#v1262Ex .v1262-d label')].map((l) => l.innerText.split(' · ')[0].trim()), ticks: document.querySelectorAll('#v1262Ex input:checked').length, arrows: document.querySelectorAll('#v1262Ex .v1262-mv button').length, foot: [...el('mdFoot').querySelectorAll('button')].map((b) => b.textContent) }));
     check('a binder’s Print opens a window: each folder with its documents, all ticked, with ↑ ↓', /Print or save as PDF/.test(W.t) && W.g.length === 2 && W.d.length >= 3 && W.ticks >= 5 && W.arrows >= 10, JSON.stringify(W));
     check('...and both Print or save as PDF and Download at the foot', W.foot.some((x) => /Print or save as PDF/.test(x)) && W.foot.some((x) => /Download/.test(x)), JSON.stringify(W.foot));
@@ -288,16 +290,16 @@ function check(label, ok, detail) {
     await page.click('#mdFoot button:has-text("Print or save as PDF")'); await page.waitForTimeout(1200);
     const PR = await page.evaluate(() => ({ p: window.__printed, toc: [...document.querySelectorAll('#printArea .v1260-toc li b')].map((b) => b.textContent) }));
     check('Print prints in the order set, leaving out what was unticked', PR.p === 1 && JSON.stringify(PR.toc.slice(0, 2)) === '["A one.pdf","B two.pdf"]' && !PR.toc.includes('C three.pdf'), JSON.stringify(PR));
-    await run(page, () => v1256DocGo('Medical'), null, 300);
+    await run(page, () => v1256DocGo('tmM'), null, 300);
     check('...the order on the page is as it was (the order is for that printout only)', await page.evaluate(() => { const n = [...document.querySelectorAll('#view [data-ddn]')].map((r) => r.dataset.ddn); return n.indexOf('B two.pdf') < n.indexOf('A one.pdf') || n.indexOf('A one.pdf') === -1; }));
-    await run(page, () => v1260ExportBinder('Medical', 'zip'), null, 300);
+    await run(page, () => v1260ExportBinder('tmM', 'zip'), null, 300);
     check('a Download opens the same window with no ↑ ↓ (order is for printing)', await page.evaluate(() => /Download files/.test(el('mdTitle').textContent) && document.querySelectorAll('#v1262Ex .v1262-mv').length === 0 && document.querySelectorAll('#v1262Ex input').length >= 5));
     await page.evaluate(() => { const r = [...document.querySelectorAll('#v1262Ex .v1262-d')].find((x) => /A one/.test(x.innerText)); r.querySelector('input').click(); });
     await page.click('#mdFoot button:has-text("Download")'); await page.waitForTimeout(2500);
     const Z = await page.evaluate(() => window.__v1260Zip);
     check('...Download zips only what is ticked', Z && Z.files.some((f) => /B two/.test(f)) && !Z.files.some((f) => /A one/.test(f)), JSON.stringify(Z));
-    await run(page, () => v1256DocGo('Medical', 'Dental'), null, 300);
-    await run(page, () => v1260ExportFolder('Medical', 'Dental', 'print'), null, 300);
+    await run(page, () => v1256DocGo('tmM', 'Dental'), null, 300);
+    await run(page, () => v1260ExportFolder('tmM', 'Dental', 'print'), null, 300);
     check('a folder’s Print opens the window too (its documents only)', await page.evaluate(() => !!el('v1262Ex') && document.querySelectorAll('#v1262Ex .v1262-d').length === 2 && !document.querySelector('#v1262Ex .v1262-gh')));
     await run(page, () => closeAll(), null, 100);
     await page.locator('#view [data-ddn="A one.pdf"] .rm-dot').first().click(); await page.waitForTimeout(150);
@@ -307,7 +309,7 @@ function check(label, ok, detail) {
     const one = await page.evaluate(() => ({ p: window.__printed, win: !!el('v1262Ex') && el('modal').classList.contains('on'), a: /A one/.test(el('printArea').innerText), t: el('printArea').innerText.slice(0, 120) }));
     check('...Print prints that one document straight away (no window for one)', one.p === 2 && !one.win && one.a, JSON.stringify(one));
     const cid = await page.evaluate(() => visibleClients()[0].id);
-    await run(page, (c) => openClient(c, 'documents'), cid, 400);
+    await run(page, (c) => { openClient(c); const d = DOCS.find((x) => x.cid === c && v1260Keys('client').includes(docBinderOf(x))); v1271TabGo(c, d ? docBinderOf(d) : 'Daily'); }, cid, 400);   // v12.71: the binder tab that holds one of their documents
     await page.locator('.v1260-files .v1260-dr .rm-dot').first().click(); await page.waitForTimeout(150);
     const ci = await page.evaluate(() => [...document.querySelectorAll('#rmPop button')].map((b) => b.textContent.trim()));
     check('a client file’s ⋯ has Print or save as PDF and Download, once each', ci.filter((x) => /Print or save as PDF/.test(x)).length === 1 && ci.filter((x) => /^.?Download$/.test(x)).length === 1, JSON.stringify(ci));
@@ -317,8 +319,8 @@ function check(label, ok, detail) {
   // ---------------- 12. a download with no stored file ----------------
   {
     const { ctx, page } = await demo('director');
-    await run(page, () => { COMPLETED.Medical = COMPLETED.Medical || []; COMPLETED.Medical.unshift({ n: 'Sample intake.pdf', sub: 't', at: T, sb: '' }); }, null, 50);
-    await run(page, () => v1260Export([v1260ItemComp('Medical', COMPLETED.Medical[0])], 'Sample intake.pdf', 'zip'), null, 2500);
+    await run(page, () => { COMPLETED.tmM = COMPLETED.tmM || []; COMPLETED.tmM.unshift({ n: 'Sample intake.pdf', sub: 't', at: T, sb: '' }); }, null, 50);
+    await run(page, () => v1260Export([v1260ItemComp('tmM', COMPLETED.tmM[0])], 'Sample intake.pdf', 'zip'), null, 2500);
     const Z = await page.evaluate(() => ({ z: window.__v1260Zip, t: el('toastTxt').textContent }));
     check('a record with no stored file downloads as a page saying so, and the message says so (not “check your connection”)', Z.z && Z.z.files.some((f) => /Sample intake\.html$/.test(f)) && /no file stored|No file is stored/i.test(Z.t) && !/connection/i.test(Z.t), JSON.stringify(Z));
     await ctx.close();
@@ -350,7 +352,7 @@ function check(label, ok, detail) {
     await page.waitForTimeout(800);
     const docs = () => (store.T.np_demo_documents || []).filter((d) => /^Weekly checklist — 4023180 — week of/.test(d.n || ''));
     const wf = () => (PROG.find((r) => r.key === 'wkfiled') || {}).value;
-    check('signed in: last week’s checklist is filed to Daily Logs (1 of 2 done) at the turn of the week', docs().length === 1 && /Completed — Daily/.test(docs()[0].cat) && wf() && wf().map && wf().map['c-qa'], JSON.stringify({ d: docs(), wf: wf() }));
+    check('signed in: last week’s checklist is filed to the client’s own Daily Logs binder (1 of 2 done) at the turn of the week', docs().length === 1 && docs()[0].cid === 'c-qa' && !/^Completed — /.test(docs()[0].cat) && wf() && wf().map && wf().map['c-qa'], JSON.stringify({ d: docs(), wf: wf() }));
     await run(page, () => v1262SetWeek('sun'), null, 600);
     check('signed in: Week starts on is saved for the team', (PROG.find((r) => r.key === 'weekstart') || { value: {} }).value.v === 'sun');
     await page.evaluate(() => localStorage.removeItem('np.weekstart'));
@@ -365,7 +367,7 @@ function check(label, ok, detail) {
   {
     const { ctx, page } = await demo('director', { width: 390, height: 844 });
     await page.evaluate(`(${fileThree.toString()})()`);
-    await run(page, () => { go('templates'); v1256DocGo('Medical'); v1260ExportBinder('Medical', 'print'); }, null, 400);
+    await run(page, () => { go('templates'); v1256DocGo('tmM'); v1260ExportBinder('tmM', 'print'); }, null, 400);
     const R = await page.evaluate(() => ({ sw: document.documentElement.scrollWidth, w: innerWidth, m: el('v1262Ex').scrollWidth <= el('v1262Ex').clientWidth + 1, h: Math.min(...[...document.querySelectorAll('#v1262Ex .v1262-mv button')].map((b) => b.getBoundingClientRect().height)) }));
     check('on a phone the print window fits, its arrows are tappable (32px or more)', R.sw <= R.w + 1 && R.m && R.h >= 32, JSON.stringify(R));
     await run(page, () => { closeAll(); const t = builtinLogEnsure('temps'); INSP_DONE.push({ id: 'qa9', tid: t.id, title: 'Water temperature log', date: '2026-11-20', at: 'Nov 20, 9:00 AM', by: 'Dana Ortiz', num: 1, den: 1, pct: 100, folder: 'Safety', responses: [{ label: 'Reading', v: '118', type: 'num' }] }); go('safety'); }, null, 400);

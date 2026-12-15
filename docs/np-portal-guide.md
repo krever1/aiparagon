@@ -145,7 +145,7 @@ One shared calendar for appointments, events and outings, meetings, shifts, remi
 
 Events and meetings can be for the whole team (Client: "No one client (the whole team)"); everyone but families sees them.
 
-Each appointment goes on a calendar: the **<team name> calendar** (shared), **<your first name>'s calendar** (yours alone), or one of the team's own calendars (a day program, therapy, the van; **＋ Create new calendar** at the bottom of the Calendar list makes one). Google calendars aren't in that list: "Also send to Google Calendar" puts it on your main Google calendar. Directors also set "Who can see this appointment": everyone with access to the calendar, or only listed staff.
+Each appointment goes on a calendar: the **<team name> calendar** (shared), **<your first name>'s calendar** (yours alone), or one of the team's own calendars (a day program, therapy, the van; **＋ Create new calendar** at the bottom of the Calendar list makes one). Google calendars aren't in that list: "Also send to Google Calendar" sends it to Google, and **Goes in** next to it picks which of your Google calendars (the main one of each account you connected, or a calendar you own) for this appointment. Directors also set "Who can see this appointment": everyone with access to the calendar, or only listed staff.
 
 Staff see the page without Shift. Family see "Appointments" for their one client, with no Add item.
 
@@ -161,12 +161,12 @@ A table of clients: UCI, home, service, active meds, next appointment, standing 
 Titled with the client's UCI, then home, program and guardian. Standing alerts show in a red bar.
 
 - Header: **Report incident**, **Export record** (the full record in the print window; choose "Save as PDF"), **Delete client** (director), the gear (Customize layout).
-- Tabs: **Overview, Care, Appointments, Files, Incidents, Directory.**
+- Tabs: **Overview, Care, Appointments**, then a tab for each of the client's binders (**Daily Logs binder, Medical binder, Agency binder, Behavioral binder**, and any client binder the team added), **Incidents, Directory**, and **＋ Binder** (directors).
 
 **Overview**
 
 - **Profile**: UCI, home, program, age, in service since, guardian, standing alerts. Editing it is a director action in edit mode.
-- **Weekly checklist**: tick items as done; each tick records name, date and time. Anyone but family can add an item; only a director removes one. When every item is ticked, the week is filed to the Daily Logs binder. Each week starts clear on the team's first day of the week. **Past weeks** (under the list) keeps every earlier week: its dates, how many were done and what was ticked, with **Print**. When a new week starts, last week is filed to the Daily Logs binder too, done or not (once, even with several people signed in). The team's **Weekly checklist** page (open it from Home's weekly checklist number) lists every client's items for this week, with **Past weeks** for all clients underneath, each week with **Print week**.
+- **Weekly checklist**: tick items as done; each tick records name, date and time. Anyone but family can add an item; only a director removes one. When every item is ticked, the week is filed to this client's Daily Logs binder. Each week starts clear on the team's first day of the week. **Past weeks** (under the list) keeps every earlier week: its dates, how many were done and what was ticked, with **Print**. When a new week starts, last week is filed to this client's Daily Logs binder too, done or not (once, even with several people signed in). The team's **Weekly checklist** page (open it from Home's weekly checklist number) lists every client's items for this week, with **Past weeks** for all clients underneath, each week with **Print week**.
 - **Internal notes**: staff-only notes. "@name" notifies a teammate.
 - **Recent activity**: click an entry to go where it happened.
 - **How to support <UCI>**: a free-text support profile.
@@ -179,27 +179,27 @@ Under them are the team's own **client logs** (a sleep log, a seizure log, anyth
 
 **Appointments.** This client's appointments with a week strip, All, Upcoming, Past week, Past month, a search box and **Add appointment**. Click one to see it beside the list.
 
-**Files.** The client's binders on a shelf, as on Documents: a card per binder (Agency, Medical, Daily Logs, and any client binder the team added), each saying how many documents and folders it holds, then **All documents**, newest first. Binders hold folders, folders can hold subfolders, and documents go in any of them. Click a card to open the binder, then a folder card to open the folder; the path at the top ("Files › Medical binder › Dental") and **‹ Back** go up a level.
+**The binder tabs.** Each client has their own binders: the Daily Logs binder, the Medical binder, the Agency binder (face sheet, emergency info, insurance, IPP, SIR) and the Behavioral binder, plus any client binder the team added. Each binder is a tab on the client's page, and the same binder shows on Documents under Client binders (one set of files, not two copies). A tab opens on the binder's folders as cards, then every document in it; click a folder card to open the folder, and **‹ Back** goes up a level, stopping at the binder.
 
+- The line under the heading says how many documents the binder holds and that it is synced with their binders on the Documents page.
 - **New from template**: pick a blank form; it opens as a draft in this client's files.
 - **Upload**, **Link a document**. (Take a photo is on Documents, in Upload document.)
-- The line under the heading says the Files tab is synced with this client's binders on the Documents page.
-- The ⋯ at the top: **New client binder** (directors), **Print or save as PDF** and **Download files** (every file the client has).
+- The ⋯ at the top: **Print or save as PDF** and **Download files**.
 - A document's ⋯ has **Print or save as PDF** and **Download** for that one document.
-- Binder ⋯: Open, Add a document, Add a folder (directors), Rename binder (directors), Print or save as PDF, Download files. Folder ⋯: Open, Add a document, Add a subfolder, Print or save as PDF, Download files, Rename folder, Delete folder.
-- Search looks through the client's files. Tick documents to **Move to…**, print or save them as one PDF, download them, or delete them. Directors can drag a document onto a binder card, a folder card or a name in the path at the top.
+- Folder ⋯: Open, Add a document, Add a subfolder, Print or save as PDF, Download files, Rename folder, Delete folder.
+- Search looks through the binder. Tick documents to **Move to…**, print or save them as one PDF, download them, or delete them. Directors can drag a document onto a folder card or the binder in the path at the top.
+- **＋ Binder** (directors) makes a new client binder (such as School), which every client gets as a tab, and on Documents too.
+- **Not in a binder (n)** shows only when some of the client's documents are filed in a binder clients don't have (older ones); move them from there.
 
-A document filed to a team binder shows both here and on the Documents page.
+**The Behavioral binder** has the folders Behavior Calendar, Behavior Analysis, Risk Analysis, Behavior Data Sheet, Communication Log, Behavior Consultation Log and Consultant Hours. The last two are signed in ink on site: their folder has **⎙ Print the blank form** (the Behavior Consultation Log, or the Individual Consultant Log), **⇧ Upload the signed copy** and **Take a photo**, so the signed page is scanned or photographed and filed there.
 
 **Incidents.** Everything filed for this client. **Report incident** files a new one. The team's Incident protocols are listed below. A new team starts with the eight standard special incident types (Missing person, Suspected abuse, Suspected neglect, Serious injury or accident, Medication error, Unplanned hospitalization, Death, Victim of a crime), each with its steps and the 24-hour and 48-hour reporting times; the director adds who to call, and can rename, add or delete types. A team that made its own types first can add the standard ones from Incident protocols (**＋ Standard SIR types**).
 
-The Files tab also has a **Providers & contacts** card: this client's own doctors, dentist, day program and case manager (**＋ Add contact**). It is separate from the Directory tab.
-
-**Directory.** Providers and resources assigned to this client, plus team-wide entries. **Add entry**; click an entry to edit or call.
+**Directory.** The client's own **Providers & contacts** (their doctors, dentist, day program and case manager; **＋ Add contact**), then the providers and resources assigned to this client, plus team-wide entries. **Add entry**; click an entry to edit or call.
 
 ### Staff (director)
 
-Tiles for Trainings outstanding, Certifications current and Open staff tasks, then the **Staff roster** (name, role, home, certifications, trainings outstanding, open tasks). Click a person to open their staff page.
+Tiles for Trainings outstanding, Certifications current and Open staff tasks, then the **Staff roster** (name, role, home, certifications, trainings outstanding, onboarding steps done, open tasks). Click a person to open their staff page.
 
 - **Add shift**.
 - **Add staff**: full name, initials, role, primary home, date of hire, work email, up to two starting certifications, and "Email them an invite to sign in" (ticked by default). Saving shares the team's onboarding steps, sends a welcome notice ("Your onboarding checklist is on your Profile page, under Onboarding."), and emails the invite if there is a work email.
@@ -209,12 +209,13 @@ Tiles for Trainings outstanding, Certifications current and Open staff tasks, th
 - Header: **Task**, **Shift**, **Client access** (All clients, or Only these clients), **Send reminder** (about a certification, a course or a task), the gear (Customize layout).
 - Edit mode adds **Edit details**, **Invite to the portal**, and **My icon & color** (or "Set their icon & color").
 - Cards:
-  - **Onboarding checklist** (once one is shared)
+  - **Onboarding checklist**: a progress bar and each step with its tick. Directors get **＋ Add a step** (a step and an optional link, for this person only), **✎ Edit steps** (rename, move ↑ ↓ or remove a step; **✓ Done** when finished) and **＋ Share a checklist** (one of the team's checklists). When staff tick a step, the directors are told; when the last one is ticked, that the checklist is complete.
   - **Certifications**, with Add credential; anything expiring within 90 days goes into the reminder email
   - **Open tasks**
   - **Shifts this week**, with Add shift
-  - **Staff folder**: the staff member's binders on a shelf, the same as a client's Files (folders, subfolders, picking, printing, downloading); its ⋯ also prints the staff file summary
-  - **Training & onboarding**: **Assign a course**, **Share onboarding steps**
+  - **Staff folder**: the staff member's binders on a shelf (the facility binders and any staff binder the team added; never a client's binders): binder cards, folders, subfolders, picking, printing, downloading; its ⋯ also prints the staff file summary
+  - **Training & onboarding**: **Assign a course**, **Share onboarding steps**. **＋ Course** with no courses in the library yet offers **＋ Create a new training** (the form builder, assigned to this person). When staff complete a training, the directors are told.
+- The staff page, the Staff roster and Training & onboarding read the onboarding and training progress again every 30 seconds, so a step ticked on another computer shows without a reload.
 
 ### Training & onboarding (director)
 
@@ -235,7 +236,7 @@ Logs filled in regularly. The period switch at the top: **This week** (the usual
 - **Digital inspections**: forms that score themselves, each saying how often it is due (for example "3 times a week" or "As needed"). Click one for **Start inspection** or **Preview** (directors, with the gear on, also get **✎ Edit**, which opens the log in the form builder, and **✕ Remove**).
 - **Completed logs**: every log finished in the period (this week unless another period is picked), newest first, so it starts fresh each week. Tick the ones you want (or **All shown**), then **Print or save as PDF** (each log on its own page) or, directors, **File to a binder** (pick the binder and folder). Each row still has View / print.
 - **Past logs by month**: every finished log, a folder for each month, newest first. **Print month** prints the whole month (oldest first, each log on its own page); click a month to open it and tick single logs to print or file.
-- **Signed paper logs**: **Upload signed log** files a wet-ink copy to the Daily Logs binder against its period.
+- **Signed paper logs**: **Upload signed log** files a wet-ink copy to the Facility binder against its period.
 - **Fire drill log**: **Log a drill** (home, shift, time started, evacuation time, all residents accounted for, issues). A warning shows when no drill was logged this month.
 - **Water temperature log**: **Add reading** (kitchen sink, bathrooms, refrigerator, freezer, time checked). Readings over the limit show in red; the limit is 120°F at fixtures unless the director changes it.
 - **Logs due**: each of the team's logs that is due daily, weekly or monthly, with how many times it has been done today, this week or this month against how often it is due (a month runs by the calendar month), the last person to do it and **Run now**. The card names the week ("This week: Monday, December 7th – Sunday, December 13th"). A log done as often as it is due turns green, says "Done this week" (or today, this month) and moves to the bottom.
@@ -244,7 +245,7 @@ The words on Log a drill, Add reading, Start inspection and Run now are the team
 
 Clicking a log's heading opens every entry, to tick and **Print**, **Print for wet signatures**, **Comment** or **Edit**. Directors also get File week to binder, File to binder, Edit limit, the log's gear (change its lines) and delete.
 
-A log or inspection runs full screen. Answer each line; out-of-range answers are flagged. A line can take a note, or an action that becomes a task. **Complete & file to logs** files the report, with the time and score, to the Daily Logs binder.
+A log or inspection runs full screen. Answer each line; out-of-range answers are flagged. A line can take a note, or an action that becomes a task. **Complete & file to logs** files the report, with the time and score, to the Facility binder.
 
 Directors also get **New log or inspection**, which opens the form builder (see Training & onboarding): the questions, **How often is it due?** (Daily, Weekly, Monthly or As needed, and how many times), the button text, where completed reports file (the binder and folder) and an open observation box at the end. Certification expiry dates are on the Staff page.
 
@@ -258,19 +259,19 @@ The kind buttons sit above the calendar as round pills, each with its count: Acc
 
 ### Documents (director)
 
-The binders: completed and filed paperwork, organized the way licensing expects. Blank forms are on Templates. Documents opens on the **Binder shelf**, in this order:
+The binders: completed and filed paperwork, organized the way licensing expects. Blank forms are on Templates. Documents opens on the **Binder shelf**, in this order (client binders first; logs and papers for the home itself are in the Facility binder):
 
-- **Search, Sort, Undo and Redo** at the top. Search looks through every document's name, binder, folder and note. Sort: Custom order, Name, Last updated. ↶ Undo and ↷ Redo take back or redo a move or a rename (also Ctrl+Z, and Ctrl+Shift+Z or Ctrl+Y), up to 20 steps; the message after a move has its own **Undo** button. A delete cannot be undone (it asks first).
-- **Agency binders**: the team's own, as a shelf of binder cards. The stock ones are the Agency binder (face sheet, emergency info, insurance, IPP, SIR), the Medical binder and the Daily Logs binder. Each card says how many files and folders it has; click it (or **Open**) to open the binder on its own page.
-- **Recent documents**: the newest filed documents across every binder, in a table (Name with where it is filed, Type, Updated). While searching it shows the matches instead.
-- **Client binders**: a card per client. Click one to open that client's binders here (the same files and shelf as their Files tab). Directors also get **＋ New client binder** (a binder every client gets, such as Behavior or School) and **＋ Add a client**. A client card's ⋯: Open, Link a document, Print or save as PDF, Download files (all of that client's files).
+- **Search, Sort, Undo and Redo** at the top. Search looks through the facility binders: every document's name, binder, folder and note. Sort: Custom order, Name, Last updated. ↶ Undo and ↷ Redo take back or redo a move or a rename (also Ctrl+Z, and Ctrl+Shift+Z or Ctrl+Y), up to 20 steps; the message after a move has its own **Undo** button. A delete cannot be undone (it asks first).
+- **Client binders**: each client has their own binders (Daily Logs, Medical, Agency, Behavioral, and any client binder the team added); "Every client has:" names them. A card per client: click one to open that client's binders here (the same files as the binder tabs on their page). Directors also get **＋ New client binder** (a binder every client gets, such as School) and **＋ Add a client**. A client card's ⋯: Open, Link a document, Print or save as PDF, Download files (all of that client's files).
+- **The Facility binder**: paperwork for the home itself, not one client (fire drills and safety, water temperature logs, inspections, attendance, licensing, policies and procedures, staff schedules). Its card says how many files and folders it has; click it (or **Open**) to open it on its own page. A binder the team adds with **New binder** sits next to it (the heading then reads Facility binders).
+- **Recent documents**: the newest documents filed in the facility binders, in a table (Name with where it is filed, Type, Updated). While searching it shows the matches instead.
 - **Staff binders**: a card per staff member, with how many forms are assigned, how many documents they have and how many are still to acknowledge.
 - **A binder's page**: a crumb back ("All binders › Medical binder"), **Add a document**, its folders as folder cards (each says how many documents and subfolders; "Click a folder to open it."), every document in the binder in one table, and its Resources and guidelines. Click a folder card to open that folder on its own page ("All binders › Medical binder › Dental") with its subfolders and only its documents; a subfolder opens the same way, one level further. **‹ Back** goes up one level (a subfolder to its folder, a folder to its binder, a binder to the shelf), never to another page.
   - Binder ⋯: Add a document, Add a folder, Rename binder, Print or save as PDF, Download files, Delete binder. Folder ⋯: Open, Add a document to this folder, Add a subfolder, Print or save as PDF, Download files, Rename folder, Delete folder. A subfolder's ⋯ is the same, without Add a subfolder. Folders stop at Binder › Folder › Subfolder.
   - Directors rename a binder, folder, subfolder or document by clicking its name with the gear on (edit mode), or from its ⋯. Two binders can't share a name, nor two folders in one binder, nor two documents in one place; a binder name is at most 80 characters.
   - **Picking to print or download**: tick documents, tick folders on a binder's page, or tick whole binders on the shelf, then **Print or save as PDF** (one document, each on its own page, with its e-signature and who signed it and when) or **Download files** (a .zip of the stored files, each with its own name, and a page for each filled-in form). A binder's or folder's ⋯ does the same for all of it.
   - With two or more documents a window opens first: each folder with its documents, all ticked. Untick anything to leave out; for printing, **↑ ↓** set the order of the folders and of the documents in each (for that printout only; the binder keeps its own order). Then **Print or save as PDF** or **Download**. A record with no stored file (the sample ones) downloads as a page saying so.
-  - A filed document shows "✓ Signed" with who and when, or a **Sign** button. Its ⋯: Open, Rename, **Move to…**, **Print or save as PDF**, **Download**, Delete.
+  - A filed document shows "✓ Signed" with who and when, or a **Sign** button. Its ⋯: Open, Rename, **Move to…**, **File in a client’s binder…** (moves it into one client's binder and folder), **Print or save as PDF**, **Download**, Delete.
 - **Moving documents** (directors, no edit mode needed): press on a document and drag it onto a folder card, a binder card or the binder in the path at the top (that takes it out of its folder). A chip under the pointer says what is moving and the place it would land lights up; Esc puts it back. It works with a mouse, a finger or a pen. Tick several and drag one of them to move them all. Or tick them and use the bar: **Move to…** (pick the binder and folder), **Delete**, Clear. A document keeps its name, signature and stored file when it moves. Dragging near the top or bottom of the window scrolls the page.
 - In edit mode (the gear), drag a binder card or a folder card by its ⠿ to reorder them; **＋ Add a folder** (or **＋ Add a subfolder** inside a folder) is the last card on the page.
 - **📷 Take a photo**, at the top of the Upload document window on Documents ("A paper copy? Take a photo instead"; on a phone or tablet it opens the camera; on a computer it picks photos): photograph each page of a completed paper document, reorder or remove pages, give it a title and pick where it goes (a binder and folder, or a client's or staff member's file). The pages are put together into one PDF and filed.
@@ -279,7 +280,7 @@ The binders: completed and filed paperwork, organized the way licensing expects.
 Buttons:
 
 - **New binder**.
-- **Upload document**: File, Title, Binder, Subfolder. The Subfolder choice decides what it becomes:
+- **Upload document**: File, Title, Binder (the Facility binder unless you pick another), Subfolder. The Subfolder choice decides what it becomes (a client binder offers only Blank forms and Resources & guidelines here, since its documents are each client's):
   - "Blank forms (the Templates page)": a blank form, optionally "Make it a form to fill in on screen"
   - "Resources & guidelines": a reference document
   - a folder: a filed document
@@ -288,7 +289,7 @@ Buttons:
 
 The blank forms the team works from. Two tabs at the top: **Template library** and **In progress**.
 
-- **The shelf**: a card for each binder (Agency, Medical, Daily Logs, and Other templates for forms that file outside the binders), each saying how many templates and folders it holds. Click a card (or **Open**) to open that binder on its own page.
+- **The shelf**: a card for each binder (Agency, Medical, Daily Logs, Behavioral, Facility, and Other templates for forms that file outside the binders), each saying how many templates and folders it holds. Click a card (or **Open**) to open that binder on its own page.
 - **All templates**: every template in one table, with search and Sort (Custom order or Name); ↶ Undo and ↷ Redo sit next to Sort, as on Documents. Each row: the badge, the name, how many fields and signatures, where it sits; its **Status** (Ready; Needs setup for an uploaded form with no boxes yet; Print and file for a plain PDF or Word file); **Completed copies file to** (the binder and folder its signed copies go to); and **Fill out** (or **Set up fields**, or **Open** for a file).
 - **A binder's page**: a crumb back ("All template binders › Daily Logs binder"), the binder's **folders** (the same folders as on Documents: Medical has Lab Works, Physician Visit, Dental…) as folder cards with a count, then the templates in that binder. Click a folder card to open that folder on its own page, with its subfolders; ⋯ on a folder: Open, Upload a form here, Add a subfolder, Rename folder, Delete folder. **‹ Back** goes up a level. Directors rename a binder, folder or template by clicking its name with the gear on.
 - **Pick several** (directors): tick the box on each row, then **Move to…** moves them together.
@@ -415,7 +416,7 @@ For directors, five tabs:
 
 Staff and families see two tabs: Calendars (Google Calendar, their Google calendars and the ＋ Add calendar) and Colors and text.
 
-**Colors and text on the Calendar page** (the button next to the gear) opens quick controls above the calendar: Color appointments by and Style, Reset, a legend of what each colour means this month, and **Text color and preview** (the full tab). **✕ Hide** or Esc closes them. The Calendar page's week and month follow your choice.
+Colors and text is only in Calendar settings (the gear); the Calendar page has no button of its own for it. The Calendar page's week and month follow your choice.
 
 A window opened from Calendar settings (a calendar's page, Add a Google calendar, a type, a client colour) has **‹ Back** to return to it, and saving it goes back there too.
 
@@ -545,13 +546,13 @@ For each, choose Who and How (In the portal, Email). Staff see their own under S
 4. Fill in the type's report form, or "What happened" (facts and times only).
 5. Tick who has been told (saved with the report) > File report.
 
-The written-report clock starts (24 hours unless the protocol says otherwise) and the protocol walkthrough opens. If the type has a report form, the completed form is filed in the Agency binder (SIR tab) and the client's Files.
+The written-report clock starts (24 hours unless the protocol says otherwise) and the protocol walkthrough opens. If the type has a report form, the completed form is filed in this client's Agency binder, in its SIR folder.
 
 **33. Follow up and close an incident.** The client > Incidents > the report. Click Mark notified for each required notification (regional center, guardian, licensing written report), add follow-up notes, work through Protocol steps, then Close report.
 
 **34. Print a SIR.** Open the incident. At the bottom are two print buttons: Print SIR, and a UCI-only version beside it. Use the UCI-only one for anything going outside the team.
 
-**35. Log a fire drill or water temperatures.** Safety log > Fire drill log > Log a drill, or Water temperature log > Add reading > fill in each line > Complete & file to logs. It files to the Daily Logs binder and the log updates.
+**35. Log a fire drill or water temperatures.** Safety log > Fire drill log > Log a drill, or Water temperature log > Add reading > fill in each line > Complete & file to logs. It files to the Facility binder and the log updates.
 
 **36. Run an inspection.** Safety log > Digital inspections > the inspection > Start inspection (or the team's words for it) > answer each line > Complete & file to logs.
 
@@ -573,19 +574,19 @@ Use the blank form, not a filled-in copy. "Find boxes" looks again later.
 
 **40. Fill in and sign a form.**
 
-1. Open it: Templates > **Fill out** on the form's row (or its ⋯ > Fill it in); or for a client, Files > New from template > Start; or for staff, My shift > Documents assigned to you > Open & fill.
+1. Open it: Templates > **Fill out** on the form's row (or its ⋯ > Fill it in); or for a client, the binder's tab > New from template > Start; or for staff, My shift > Documents assigned to you > Open & fill.
 2. Type the answers. For a signature: Sign here > draw with a mouse or finger (or Type instead) > Use this signature.
 3. Then:
    - **Save draft**: pick the name, binder, folder, and optionally a client or staff file > Save to binder. Come back to it any time.
-   - **Sign and finalize**: confirm, and if it is not filed yet, pick where it goes. A finalized copy cannot be changed by anyone.
+   - **Sign and finalize**: confirm, and if it is not filed yet, pick where it goes. A finalized copy cannot be changed by anyone. A client's binder (Daily Logs, Medical, Agency, Behavioral) needs the client picked too; papers for the home itself go in the Facility binder.
 
-**41. Find a signed form.** Documents > open the binder > click the folder's card; signed copies show "✓ Signed" with who and when. For a client: their Files tab, or Documents > Client binders > the client. Documents > Recent activity also lists recent signing.
+**41. Find a signed form.** Documents > open the binder > click the folder's card; signed copies show "✓ Signed" with who and when. For a client: the binder's tab on their page, or Documents > Client binders > the client. Documents > Recent activity also lists recent signing.
 
 **Carry on with a draft.** Templates > In progress > **Resume**.
 
 **42. Change a signed form.** Open the signed copy > Copy as a new draft. The signed copy stays; edit and sign the new draft.
 
-**43. Upload a document or completed form.** The client > Files > Upload (pick the binder and folder), or Documents > Upload document (or **📷 Take a photo instead** at its top, on a phone), or Templates > Upload a form > "A completed or signed form" > choose a binder, a client's file or a staff member's file > File it. Up to 25 MB. Titles use the UCI, never names or dates of birth.
+**43. Upload a document or completed form.** The client > the binder's tab > Upload (pick the folder), or Documents > Upload document (or **📷 Take a photo instead** at its top, on a phone), or Templates > Upload a form > "A completed or signed form" > choose a binder, a client's file or a staff member's file > File it. Up to 25 MB. Titles use the UCI, never names or dates of birth.
 
 **44. Print a blank form.** Templates > the form's ⋯ > Print blank. In an editor: Print blank (uploaded forms) or Print preview (built forms).
 
@@ -595,7 +596,7 @@ Use the blank form, not a filled-in copy. "Find boxes" looks again later.
 
 **46a. Rename a folder, subfolder or document.** Turn on edit mode (the gear) > click its name > type > Enter. Or its ⋯ > Rename.
 
-**46b. Print or download several documents.** Documents (or a client's Files) > open the binder > tick the documents (and folders) > Print or save as PDF, or Download files. A whole binder or folder: its ⋯ > Print or save as PDF, or Download files. In the window, untick what to leave out and use ↑ ↓ to set the print order. One document: its ⋯ > Print or save as PDF, or Download.
+**46b. Print or download several documents.** Documents (or a client's binder tab) > open the binder > tick the documents (and folders) > Print or save as PDF, or Download files. A whole binder or folder: its ⋯ > Print or save as PDF, or Download files. In the window, untick what to leave out and use ↑ ↓ to set the print order. One document: its ⋯ > Print or save as PDF, or Download.
 
 **46c. File a paper document with a phone.** Documents > open the binder > Add a document > 📷 Take a photo instead > photograph each page > a title and where it goes > Save as PDF.
 
@@ -605,7 +606,7 @@ Use the blank form, not a filled-in copy. "Find boxes" looks again later.
 
 **48. Ask Ask Spectrum something.** Top bar Ask Spectrum > type > Enter. Or click the chip under any page title. To talk instead: Talk (the sound-wave button) > allow the microphone > ask out loud; End to finish (if the bar shows Tap to hear Ask Spectrum, tap it to turn the sound on). Say clients by number ("Client 2"), as the bar lists them.
 
-**48a. Set up a binder from a photo or screenshot (directors).** Ask Spectrum > the picture button (left of the question box) > pick the photo or screenshot (or paste a screenshot into the question box, or drop a photo on Ask Spectrum) > type where it goes if you like > send. Ask Spectrum reads the binder's name, its folders and their subfolders, and says where they would go: a new binder on Documents (Agency binders; it shows on Templates too), a new client binder in every client's files ("for every client"), a new staff binder in every staff member's files ("for every staff member"), or more folders in a binder you have (name it: "add these to the Medical binder"). **Add it** makes them; **Open it** then opens the binder. **Change it first** opens the picture next to the place, the binder's name and each folder: type over a name, **→** sets a folder in as a subfolder of the folder above (**←** back), **↑** **↓** move it, **✕** removes it, **＋ Add a folder** adds one; then **Add it**. A name another binder already has is refused. Folders that a binder already has are left as they are. Folders go one level down, as on Documents. Nothing in the picture is sent anywhere; if the picture reader can't load (no connection), it says so. A photo of the binder's contents sheet works too: Ask Spectrum reads the sheet only (not the table or the tabs around it), takes off the bullets, and keeps a name that runs on to a second line whole. Adding to a binder you have, it says which folders are there already; with nothing new it offers **Open it**. A picture with no names it can read: try a closer, straight-on photo in good light, or a screenshot.
+**48a. Set up a binder from a photo or screenshot (directors).** Ask Spectrum > the picture button (left of the question box) > pick the photo or screenshot (or paste a screenshot into the question box, or drop a photo on Ask Spectrum) > type where it goes if you like > send. Ask Spectrum reads the binder's name, its folders and their subfolders, and says where they would go: a new binder on Documents (next to the Facility binder; it shows on Templates too), a new client binder in every client's files ("for every client"), a new staff binder in every staff member's files ("for every staff member"), or more folders in a binder you have (name it: "add these to the Medical binder"). **Add it** makes them; **Open it** then opens the binder. **Change it first** opens the picture next to the place, the binder's name and each folder: type over a name, **→** sets a folder in as a subfolder of the folder above (**←** back), **↑** **↓** move it, **✕** removes it, **＋ Add a folder** adds one; then **Add it**. A name another binder already has is refused. Folders that a binder already has are left as they are. Folders go one level down, as on Documents. Nothing in the picture is sent anywhere; if the picture reader can't load (no connection), it says so. A photo of the binder's contents sheet works too: Ask Spectrum reads the sheet only (not the table or the tabs around it), takes off the bullets, and keeps a name that runs on to a second line whole. Adding to a binder you have, it says which folders are there already; with nothing new it offers **Open it**. A picture with no names it can read: try a closer, straight-on photo in good light, or a screenshot.
 
 **49. Connect Google Calendar.** Calendar > Connect Google Calendar (or Calendar > the gear (Calendar settings) > Connect) > pick the Google account > on Google's screen, tick every box for Google Calendar (Google lists each permission with its own box, and they start unticked) > Continue. The first time on a computer, the portal first says what Google's screen will show: while Google finishes reviewing the part that lists all your calendars, Google may say "Google hasn't verified this app"; click **Advanced**, then the **Go to** link under it, to carry on (**Continue to Google**). Right after connecting, **Choose your Google calendars** opens with every calendar in the account (49k). It stays connected until Disconnect. Each person connects their own account. If the box was left unticked, the portal says "Google didn't give the portal access to your calendar" and shows a note with **Connect again** on the Calendar page, over Home's schedule and in Calendar settings: connect again and tick the box. The portal reads that Google account's main calendar, from a week back to 45 days ahead, plus the calendars ticked in Choose your Google calendars. If **Refresh Google** says "No events from <day> to <day> on your main Google calendar", the events are on another calendar: tick it in **＋** (Add calendar) > **Choose your Google calendars**.
 
