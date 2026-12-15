@@ -1,5 +1,5 @@
 # Care portal guide (Spectrum Care Advisory OS)
-Reflects v12.55 (Dec 2, 2026); the parts written earlier reflect v12.41 (Nov 3, 2026). For build history, open items and backend notes, see CLAUDE.md section 2.
+Reflects v12.55 (Dec 2, 2026), with the face sheet and the Nurse and Administrator access levels as of v12.73 (Dec 15, 2026); the parts written earlier reflect v12.41 (Nov 3, 2026). For build history, open items and backend notes, see CLAUDE.md section 2.
 
 This guide says what each page of the care portal is for and how to do things in it. It is written for the AI Paragon team and for np-bot, which answers the team's questions in Slack.
 
@@ -31,6 +31,8 @@ Clients are identified by their **UCI**, the 7-digit client ID from the regional
 **Staff** (care staff, DSPs, house leads). Sees their own shift, their own tasks and the clients the director gave them access to.
 
 - Menu: Today (My shift, My tasks, Calendar), Care (Clients, Safety log, Accountability).
+
+**Access levels (v12.73).** On top of the two sign-in roles a director can make someone a **Nurse** or an **Administrator** (Access level, on Add staff and a staff page). A Nurse signs in as staff and also opens each client's **Medical binder**; other staff don't see the Medical binder at all. An Administrator is a director: their invite gives director access. The Staff roster has an **Access** column (Staff, Nurse, Administrator).
 
 **Family.** Sees one client only: appointments, documents shared with them, and messages.
 
@@ -165,7 +167,7 @@ Titled with the client's UCI, then home, program and guardian. Standing alerts s
 
 **Overview**
 
-- **Profile**: UCI, home, program, age, in service since, guardian, standing alerts. Editing it is a director action in edit mode.
+- **Face sheet** (v12.73; it was the Profile card): a photo, then UCI, home, program, age, in service since, guardian, standing alerts. The photo spot says "No photo yet" until one is added: **Upload photo** (from the computer or phone) or **Take a photo** (the camera on a phone or tablet). The photo is filed like any of the client's files, in their Agency binder, Face Sheet folder; the newest photo there is the one shown, and **Change photo** adds a new one. **Print** prints the face sheet with the photo. No SSN goes on the face sheet; the client is named by UCI only. Editing the details is a director action in edit mode.
 - **Weekly checklist**: tick items as done; each tick records name, date and time. Anyone but family can add an item; only a director removes one. When every item is ticked, the week is filed to this client's Daily Logs binder. Each week starts clear on the team's first day of the week. **Past weeks** (under the list) keeps every earlier week: its dates, how many were done and what was ticked, with **Print**. When a new week starts, last week is filed to this client's Daily Logs binder too, done or not (once, even with several people signed in). The team's **Weekly checklist** page (open it from Home's weekly checklist number) lists every client's items for this week, with **Past weeks** for all clients underneath, each week with **Print week**.
 - **Internal notes**: staff-only notes. "@name" notifies a teammate.
 - **Recent activity**: click an entry to go where it happened.
@@ -179,7 +181,7 @@ Under them are the team's own **client logs** (a sleep log, a seizure log, anyth
 
 **Appointments.** This client's appointments with a week strip, All, Upcoming, Past week, Past month, a search box and **Add appointment**. Click one to see it beside the list.
 
-**The binder tabs.** Each client has their own binders: the Daily Logs binder, the Medical binder, the Agency binder (face sheet, emergency info, insurance, IPP, SIR) and the Behavioral binder, plus any client binder the team added. Each binder is a tab on the client's page, and the same binder shows on Documents under Client binders (one set of files, not two copies). A tab opens on the binder's folders as cards, then every document in it; click a folder card to open the folder, and **‹ Back** goes up a level, stopping at the binder.
+**The binder tabs.** Each client has their own binders: the Daily Logs binder, the Medical binder, the Agency binder (face sheet, emergency info, insurance, IPP, SIR) and the Behavioral binder, plus any client binder the team added. The Medical binder is for directors and nurses only (v12.73): other staff don't get its tab or its documents. Each binder is a tab on the client's page, and the same binder shows on Documents under Client binders (one set of files, not two copies). A tab opens on the binder's folders as cards, then every document in it; click a folder card to open the folder, and **‹ Back** goes up a level, stopping at the binder.
 
 - The line under the heading says how many documents the binder holds and that it is synced with their binders on the Documents page.
 - **New from template**: pick a blank form; it opens as a draft in this client's files.
@@ -199,14 +201,15 @@ Under them are the team's own **client logs** (a sleep log, a seizure log, anyth
 
 ### Staff (director)
 
-Tiles for Trainings outstanding, Certifications current and Open staff tasks, then the **Staff roster** (name, role, home, certifications, trainings outstanding, onboarding steps done, open tasks). Click a person to open their staff page.
+Tiles for Trainings outstanding, Certifications current and Open staff tasks, then the **Staff roster** (name, role, access level, home, certifications, trainings outstanding, onboarding steps done, open tasks). Click a person to open their staff page.
 
 - **Add shift**.
-- **Add staff**: full name, initials, role, primary home, date of hire, work email, up to two starting certifications, and "Email them an invite to sign in" (ticked by default). Saving shares the team's onboarding steps, sends a welcome notice ("Your onboarding checklist is on your Profile page, under Onboarding."), and emails the invite if there is a work email.
+- **Add staff**: full name, initials, role, primary home, **Access level** (Staff, Nurse or Administrator), date of hire, work email, up to two starting certifications, and "Email them an invite to sign in" (ticked by default). Saving shares the team's onboarding steps, sends a welcome notice ("Your onboarding checklist is on your Profile page, under Onboarding."), and emails the invite if there is a work email.
 
 ### The staff page
 
-- Header: **Task**, **Shift**, **Client access** (All clients, or Only these clients), **Send reminder** (about a certification, a course or a task), the gear (Customize layout).
+- Under the name: their access level (Staff, Nurse or Administrator).
+- Header: **Task**, **Shift**, **Client access** (All clients, or Only these clients), **Access level** (directors), **Send reminder** (about a certification, a course or a task), the gear (Customize layout).
 - Edit mode adds **Edit details**, **Invite to the portal**, and **My icon & color** (or "Set their icon & color").
 - Cards:
   - **Onboarding checklist**: a progress bar and each step with its tick. Directors get **＋ Add a step** (a step and an optional link, for this person only), **✎ Edit steps** (rename, move ↑ ↓ or remove a step; **✓ Done** when finished) and **＋ Share a checklist** (one of the team's checklists). When staff tick a step, the directors are told; when the last one is ticked, that the checklist is complete.
@@ -499,13 +502,17 @@ For each, choose Who and How (In the portal, Email). Staff see their own under S
 
 **13. Add a client.** Clients > Add client > Client ID (UCI, exactly 7 digits), Age, Home, Program, Guardian, Standing alerts (comma separated), How to support this person > Save client. A second window offers to add a progress note, IPP goals or the weekly checklist. A UCI already in use is refused.
 
-**14. Edit a client's details.** Open the client > the gear (Customize layout) > Edit on the Profile card > Done editing. Director only.
+**14. Edit a client's details.** Open the client > the gear (Customize layout) > Edit on the Face sheet card > Done editing. Director only.
+
+**14a. Add a client's photo.** Open the client > Overview > Face sheet > Upload photo, or Take a photo on a phone or tablet. It goes in their Agency binder, Face Sheet folder. To change it, add a new one (Change photo); to take it off, delete it from that folder.
 
 **15. Add a staff member and invite them.** Staff > Add staff > fill in the form, including the work email, keep "Email them an invite to sign in" ticked > Add staff member.
 
 **16. Invite someone already on the roster.** Staff > their name > turn on edit mode (the gear, Customize layout) > Invite to the portal (or Edit details > Invite) > check the email > Create invite link > Email the invite now. Copy link, Gmail draft and Mail app are there too.
 
-**17. Invite another director.** Your name > Settings > Team access > Invite a director > Full name, Email, Title > Create invite link > Email the invite now.
+**17. Invite another director.** Your name > Settings > Team access > Invite a director > Full name, Email, Access level (Director or Administrator, both director access), Title > Create invite link > Email the invite now.
+
+**17a. Make someone a Nurse or an Administrator.** Staff > their name > Access level > pick one > Save (or Add staff / Edit details > Access level). A Nurse sees the Medical binder from their next visit. Administrator is director access, which comes with an invite: send them one (Invite) after picking it. To take director access away from someone who already signed in as an Administrator, remove their sign-in (Settings > Team access) and invite them again as Staff or Nurse.
 
 **18. Remove someone's sign-in.** Your name > Settings > Team access > Remove > Remove access. Their sign-in stops opening the workspace and any invite sent to them stops working. Their staff record stays.
 

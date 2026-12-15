@@ -174,8 +174,9 @@ const xlsxB64 = (page, fn) => page.evaluate(async (src) => {
     await ctx.close();
   }
   {
+    // v12.73: plain staff no longer see a client's Medical binder; a nurse (staff access plus Medical) does
     const { ctx, page } = await demo('staff');
-    await page.evaluate(() => { const c = visibleClients()[0]; DOCS.push({ id: 'qa-s', cid: c.id, n: 'Lab staff.pdf', cat: 'General', by: 'QA', at: T, s: '8 KB' }); DOCTAG['Lab staff.pdf'] = { b: 'Medical', sb: 'Lab Works' }; openClient(c.id, 'documents'); v1271TabGo(c.id, 'Medical'); });
+    await page.evaluate(() => { LEVELS[meSid()] = 'nurse'; const c = visibleClients()[0]; DOCS.push({ id: 'qa-s', cid: c.id, n: 'Lab staff.pdf', cat: 'General', by: 'QA', at: T, s: '8 KB' }); DOCTAG['Lab staff.pdf'] = { b: 'Medical', sb: 'Lab Works' }; openClient(c.id, 'documents'); v1271TabGo(c.id, 'Medical'); });
     await page.waitForTimeout(250);
     const SF = await page.evaluate(() => { const s = el('v1272FD'); if (!s) return { s: false }; s.value = 'year'; s.dispatchEvent(new Event('change'));
       return { s: true, rows: document.querySelectorAll('#view .v1260-dr').length, all: !!document.querySelector('.v1272-all'), head: !!document.querySelector('#view .v1260-th .v1256-ck') }; });
