@@ -281,7 +281,7 @@ const ENG = 'eng-home@group.calendar.google.com', COH = 'cohort-2020@group.calen
   B = await lastBot();
   check('4p naming a binder the team has: more folders for it', /I read 3 folders for Medical binder/.test(B.t) && /Documents › Medical binder: more folders in a binder you have/i.test(B.t), JSON.stringify(B));
   await page.click('#' + B.id + ' button:has-text("Add it")'); await page.waitForTimeout(300);
-  check('4q a folder it already has is left as it is; the new ones go after', await page.evaluate(() => JSON.stringify(SUB_BINDERS.Medical) === JSON.stringify(['Face sheet', 'Physician visits', 'Hospital visits', 'Dental'])), await page.evaluate(() => JSON.stringify(SUB_BINDERS.Medical)));
+  check('4q a folder it already has is left as it is; the new ones go after', await page.evaluate(() => JSON.stringify(SUB_BINDERS.Medical) === JSON.stringify(['MAR', 'Face sheet', 'Physician visits', 'Hospital visits', 'Dental'])), await page.evaluate(() => JSON.stringify(SUB_BINDERS.Medical)));
   check('4r ...and says so', /2 folders added to Medical binder \(1 already there\)/.test(await page.evaluate((id) => el(id).innerText, B.id)));
 
   // Change it first: a photo of tab dividers, made a client binder, with fixes
