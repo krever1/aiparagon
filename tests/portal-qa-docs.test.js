@@ -76,7 +76,8 @@ const SECRET = [/Maria/, /Gonzalez/, /\bMG\b/, /T\.K\./, /R\.P\./, /(?<!\d)\d{7}
     await p.locator('#rmPop button', { hasText: 'Fill it in' }).click(); await p.waitForTimeout(400);
     check('Fill it in opens “Fill in — Face sheet” with Save draft and Sign and finalize', await p.evaluate(() => el('mdTitle').innerText === 'Fill in — Face sheet' && /Save draft/.test(el('mdFoot').innerText) && /Sign and finalize/.test(el('mdFoot').innerText)));
     // every built-in template: a box for each field, and its answers on the printed copy
-    const all = await p.evaluate(() => TEMPLATES5.map((t) => {
+    // (the MAR, tp1, is print-only since v12.74: it opens the blank to print, checked in portal-v1274)
+    const all = await p.evaluate(() => TEMPLATES5.filter((t) => t.id !== 'tp1').map((t) => {
       closeAll(); tplOpenDoc(t.id);
       const d = docById('tpl-' + t.id); const miss = [];
       d.fields.forEach((fd, i) => {
@@ -90,7 +91,7 @@ const SECRET = [/Maria/, /Gonzalez/, /\bMG\b/, /T\.K\./, /R\.P\./, /(?<!\d)\d{7}
       return { id: t.id, name: t.name, open: el('modal').classList.contains('on'), miss, printed: /Answer \d|Cell \d|Yes/.test(html) };
     }));
     const bad = all.filter((x) => !x.open || x.miss.length || !x.printed);
-    check(`all ${all.length} built-in templates open to fill in, with a box for every field, and print filled with the answers`, all.length >= 37 && !bad.length, JSON.stringify(bad));
+    check(`all ${all.length} built-in templates open to fill in, with a box for every field, and print filled with the answers`, all.length >= 36 && !bad.length, JSON.stringify(bad));
     // Save draft from Templates: where does the copy go?
     await p.evaluate(() => { closeAll(); tplOpenDoc('tp20'); docSave('tpl-tp20', true); });
     const pk = await p.evaluate(() => ({ t: el('mdTitle').innerText, b: el('fpBinder').value, sb: el('fpSub').value }));

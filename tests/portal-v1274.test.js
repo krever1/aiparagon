@@ -93,7 +93,7 @@ const LOG = ['Drug', 'Dose', 'Frequency Given', 'Side Effects', 'Reason for Use'
     const { ctx, page } = await demo('director');
     const T = await page.evaluate(() => { const t = tplById('tp1'); return { dest: t.dest, sub: t.sub, f: t.fields.map((x) => x.l) }; });
     check('the MAR template files to the Medical binder, MAR folder', T.dest === 'Medical' && T.sub === 'MAR', JSON.stringify(T));
-    check('…and its fields are the paper’s, the Daily Medication Log’s among them', LOG.every((l) => T.f.includes(l)) && T.f.includes('Record # (client ID)') && !T.f.some((l) => /name$/i.test(l) && !/physician|facility/i.test(l)), JSON.stringify(T.f));
+    check('…and its fields are the header only (MO/YR, Facility name, Record #): no medication field to type into', JSON.stringify(T.f) === JSON.stringify(['MO/YR', 'Facility name', 'Record # (client ID)']), JSON.stringify(T.f));
     const P = await page.evaluate(() => tplPrintHtml('tp1'));
     check('Print blank on Templates prints the paper MAR', /v1274-mar/.test(P) && /Medication Administration Record \(MAR\)/.test(P) && /Frequency Given:/.test(P), P.slice(0, 100));
     await run(page, () => tplOpenDoc('tp1'), null, 300);
@@ -101,6 +101,18 @@ const LOG = ['Drug', 'Dose', 'Frequency Given', 'Side Effects', 'Reason for Use'
     check('Fill it in opens the blank MAR to print (nothing about medications is typed into the portal)', F.prev && F.inputs === 0 && /Print the blank MAR/.test(F.title), JSON.stringify(F));
     await run(page, () => { closeAll(); openMAR(); }, null, 300);
     check('the old MAR sheet (which named the client and filled doses in) opens the blank MAR', await page.evaluate(() => !!el('v1274Prev') && !el('marPrev')));
+    // New from template on a client's file: no editable draft, the blank to print
+    const before = await page.evaluate(() => ({ docs: DOCS.length, filed: Object.keys(FILED_DOCS).length }));
+    await run(page, () => { closeAll(); tplStartFor('client', 'c1', 'tp1'); }, null, 300);
+    const S = await page.evaluate(() => { const m = el('modal'); return { title: (el('mdTitle') || {}).textContent || '', prev: !!el('v1274Prev'), cid: el('v1274Cid') && el('v1274Cid').value,
+      inputs: [...m.querySelectorAll('input,textarea,select')].filter((x) => x.offsetParent).map((x) => x.id || x.type),
+      drug: [...m.querySelectorAll('label')].some((l) => /^Drug/.test(l.textContent.trim())) || [...m.querySelectorAll('input,textarea')].some((x) => /drug/i.test((x.getAttribute('aria-label') || '') + (x.placeholder || ''))),
+      docs: DOCS.length, filed: Object.keys(FILED_DOCS).length }; });
+    check('New from template (tplStartFor) on the MAR opens “Print the blank MAR” on that client, with no input for Drug', /Print the blank MAR/.test(S.title) && S.prev && S.cid === 'c1' && !S.drug
+      && S.inputs.every((x) => x === 'v1274Cid' || x === 'v1274Ym'), JSON.stringify(S));
+    check('…and makes no draft document', S.docs === before.docs && S.filed === before.filed, JSON.stringify({ before, S }));
+    await run(page, () => { closeAll(); openDocEditor('tpl-tp1'); }, null, 300);
+    check('opening the MAR template’s fill-in form any other way opens the blank too', await page.evaluate(() => !!el('v1274Prev') && !document.querySelector('#modal [id^="dg"]')));
     // from a client's page the template opens on that client
     const cid = await page.evaluate(() => visibleClients()[1].id);
     await run(page, (cid) => { closeAll(); openClient(cid); tplOpenDoc('tp1'); }, cid, 300);
