@@ -187,7 +187,7 @@ Under them are the team's own **client logs** (a sleep log, a seizure log, anyth
 - The ⋯ at the top: **Print or save as PDF** and **Download files**.
 - A document's ⋯ has **Print or save as PDF** and **Download** for that one document.
 - Folder ⋯: Open, Add a document, Add a subfolder, Print or save as PDF, Download files, Rename folder, Delete folder.
-- Search looks through the binder. Tick documents to **Move to…**, print or save them as one PDF, download them, or delete them. Directors can drag a document onto a folder card or the binder in the path at the top.
+- Search looks through the binder, and **Filed** shows only what was filed in a period (This week to Last year, or Pick dates). The tick box in the table's header picks every document shown. Tick documents to **Move to…**, print or save them as one PDF, download them, **List as spreadsheet**, or delete them. Directors can drag a document onto a folder card or the binder in the path at the top.
 - **＋ Binder** (directors) makes a new client binder (such as School), which every client gets as a tab, and on Documents too.
 - **Not in a binder (n)** shows only when some of the client's documents are filed in a binder clients don't have (older ones); move them from there.
 
@@ -231,12 +231,15 @@ Staff complete training from their home page: Your training > Open, or Mark comp
 
 ### Safety log
 
-Logs filled in regularly. The period switch at the top: **This week** (the usual), **This month** or **Pick dates** (a from and a to).
+Logs filled in regularly. The period switch at the top: **This week** (the usual), **This month** or **Pick dates** (a from and a to, with quick picks: **Last 3 months**, **This year**, **Last year**, **Last 3 years**). Every log is kept for at least 3 years; nothing is deleted on its own. Picking a period older than the last 13 months reads those logs back first ("Reading the logs from … on").
+
+- **Safety logs (the period)**: the first card says what the period holds (fire drills, water readings, finished logs, signed paper logs). **Print this period** prints them as one packet: a contents page, the fire drills, the water readings, the signed paper logs, then each finished log on its own page. **Spreadsheet (Excel)** downloads the same as an .xlsx file: a Summary sheet, Fire drills, Water temperatures, a sheet for each log with a column for each of its lines, and Signed paper logs. It opens in Excel, Numbers or Google Sheets. Directors and staff; families don't see the Safety log.
 
 - **Digital inspections**: forms that score themselves, each saying how often it is due (for example "3 times a week" or "As needed"). Click one for **Start inspection** or **Preview** (directors, with the gear on, also get **✎ Edit**, which opens the log in the form builder, and **✕ Remove**).
 - **Completed logs**: every log finished in the period (this week unless another period is picked), newest first, so it starts fresh each week. Tick the ones you want (or **All shown**), then **Print or save as PDF** (each log on its own page) or, directors, **File to a binder** (pick the binder and folder). Each row still has View / print.
 - **Past logs by month**: every finished log, a folder for each month, newest first. **Print month** prints the whole month (oldest first, each log on its own page); click a month to open it and tick single logs to print or file.
 - **Signed paper logs**: **Upload signed log** files a wet-ink copy to the Facility binder against its period.
+- The full **Fire drill log** and **Water temperature log** (click the card) list the entries of the period picked at the top; tick some to print, or **Select all**.
 - **Fire drill log**: **Log a drill** (home, shift, time started, evacuation time, all residents accounted for, issues). A warning shows when no drill was logged this month.
 - **Water temperature log**: **Add reading** (kitchen sink, bathrooms, refrigerator, freezer, time checked). Readings over the limit show in red; the limit is 120°F at fixtures unless the director changes it.
 - **Logs due**: each of the team's logs that is due daily, weekly or monthly, with how many times it has been done today, this week or this month against how often it is due (a month runs by the calendar month), the last person to do it and **Run now**. The card names the week ("This week: Monday, December 7th – Sunday, December 13th"). A log done as often as it is due turns green, says "Done this week" (or today, this month) and moves to the bottom.
@@ -270,6 +273,8 @@ The binders: completed and filed paperwork, organized the way licensing expects.
   - Binder ⋯: Add a document, Add a folder, Rename binder, Print or save as PDF, Download files, Delete binder. Folder ⋯: Open, Add a document to this folder, Add a subfolder, Print or save as PDF, Download files, Rename folder, Delete folder. A subfolder's ⋯ is the same, without Add a subfolder. Folders stop at Binder › Folder › Subfolder.
   - Directors rename a binder, folder, subfolder or document by clicking its name with the gear on (edit mode), or from its ⋯. Two binders can't share a name, nor two folders in one binder, nor two documents in one place; a binder name is at most 80 characters.
   - **Picking to print or download**: tick documents, tick folders on a binder's page, or tick whole binders on the shelf, then **Print or save as PDF** (one document, each on its own page, with its e-signature and who signed it and when) or **Download files** (a .zip of the stored files, each with its own name, and a page for each filled-in form). A binder's or folder's ⋯ does the same for all of it.
+  - **Filed** (next to the search box): Any date, This week, This month, Last 3 months, This year, Last year or **Pick dates** (a from and a to). The table shows only what was filed in that period and says so. **☑ Pick all N shown** (directors) picks every document the filter shows, every page of it, ready to print, download or list.
+  - **▦ List as spreadsheet** (in the bar once something is picked): an .xlsx with a row per document: its name, binder and folder, type, the date it was filed, who filed it, and who signed it and when.
   - With two or more documents a window opens first: each folder with its documents, all ticked. Untick anything to leave out; for printing, **↑ ↓** set the order of the folders and of the documents in each (for that printout only; the binder keeps its own order). Then **Print or save as PDF** or **Download**. A record with no stored file (the sample ones) downloads as a page saying so.
   - A filed document shows "✓ Signed" with who and when, or a **Sign** button. Its ⋯: Open, Rename, **Move to…**, **File in a client’s binder…** (moves it into one client's binder and folder), **Print or save as PDF**, **Download**, Delete.
 - **Moving documents** (directors, no edit mode needed): press on a document and drag it onto a folder card, a binder card or the binder in the path at the top (that takes it out of its folder). A chip under the pointer says what is moving and the place it would land lights up; Esc puts it back. It works with a mouse, a finger or a pen. Tick several and drag one of them to move them all. Or tick them and use the bar: **Move to…** (pick the binder and folder), **Delete**, Clear. A document keeps its name, signature and stored file when it moves. Dragging near the top or bottom of the window scrolls the page.
@@ -556,6 +561,8 @@ The written-report clock starts (24 hours unless the protocol says otherwise) an
 
 **36. Run an inspection.** Safety log > Digital inspections > the inspection > Start inspection (or the team's words for it) > answer each line > Complete & file to logs.
 
+**36b. Print or download the safety logs for a period.** Safety log > Pick dates > a quick pick (Last 3 months, This year, Last year, Last 3 years) or a from and a to > the first card: **Print this period**, or **Spreadsheet (Excel)**.
+
 **37. Upload a signed paper log.** Safety log > Signed paper logs > Upload signed log. To get paper first: open the log > Print for wet signatures.
 
 ### Forms and documents
@@ -597,6 +604,8 @@ Use the blank form, not a filled-in copy. "Find boxes" looks again later.
 **46a. Rename a folder, subfolder or document.** Turn on edit mode (the gear) > click its name > type > Enter. Or its ⋯ > Rename.
 
 **46b. Print or download several documents.** Documents (or a client's binder tab) > open the binder > tick the documents (and folders) > Print or save as PDF, or Download files. A whole binder or folder: its ⋯ > Print or save as PDF, or Download files. In the window, untick what to leave out and use ↑ ↓ to set the print order. One document: its ⋯ > Print or save as PDF, or Download.
+
+**46b2. Print or list the documents of a period.** Documents (or a client's binder tab) > open the binder or folder > **Filed** > a period (or Pick dates) > **☑ Pick all N shown** (or the header tick box on a client's tab) > Print or save as PDF, Download files, or **List as spreadsheet**.
 
 **46c. File a paper document with a phone.** Documents > open the binder > Add a document > 📷 Take a photo instead > photograph each page > a title and where it goes > Save as PDF.
 

@@ -43,6 +43,7 @@ function makeStore(seed) {
       let r = rows(t).filter((x) => fl.every((f) => test(x, f)));
       const ord = new URLSearchParams(qs).get('order');
       if (ord) { const [c, dir] = ord.split('.'); r = r.slice().sort((a, b) => (String(a[c]) < String(b[c]) ? -1 : String(a[c]) > String(b[c]) ? 1 : 0) * (dir === 'desc' ? -1 : 1)); }
+      const off = parseInt(new URLSearchParams(qs).get('offset'), 10); if (off > 0) r = r.slice(off);   // v12.72: pages, as PostgREST does
       const lim = parseInt(new URLSearchParams(qs).get('limit'), 10); if (lim > 0) r = r.slice(0, lim);   // as PostgREST does
       return { status: 200, body: r };
     }
