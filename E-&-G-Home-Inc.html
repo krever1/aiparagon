@@ -4077,6 +4077,22 @@ body.v1260-dragging,body.v1260-dragging *{cursor:grabbing!important;user-select:
 .v1271-gcal{display:flex;align-items:center;gap:8px;margin-top:6px;font-size:12.5px;font-weight:600;color:var(--ink)}
 .v1271-gcal .inp{width:auto;max-width:100%;min-width:0;padding:4px 8px;height:auto;font-size:12.5px}
 /*@@v1271css-end*/
+/* v12.72: the period on the Safety log, the date filter on documents */
+.v1272-dates{display:inline-flex;flex-wrap:wrap;align-items:center;gap:6px}
+.v1272-quick{display:inline-flex;flex-wrap:wrap;gap:5px}
+.v1272-quick button{font:inherit;font-size:12.5px;padding:4px 10px;border-radius:999px;border:1px solid var(--line);background:#fff;color:var(--ink);cursor:pointer;min-height:28px}
+.v1272-quick button.on{background:var(--navy);border-color:var(--navy);color:#fff}
+.v1272-per .card-h{display:flex;flex-wrap:wrap;gap:10px;align-items:flex-start;justify-content:space-between}
+.v1272-per .card-h .right{display:flex;flex-wrap:wrap;gap:6px}
+.v1272-per .card-h>div:first-child{min-width:0}
+.v1272-keep{padding-top:0}
+.v1272-df{display:inline-flex;flex-wrap:wrap;align-items:center;gap:6px;min-width:0}
+.v1272-dsel{display:inline-flex;align-items:center;gap:6px}
+.v1272-dl{font-size:13px;color:var(--muted)}
+.v1272-df select.inp{width:auto;max-width:170px}
+.v1272-df input[type=date].inp{width:auto;max-width:160px}
+@media (max-width:900px){ .v1272-quick button{min-height:32px} .v1272-df{width:100%} .v1272-df .v1272-all{min-height:32px} }
+/*@@v1272css-end*/
 </style>
 </head>
 <body>
@@ -23002,7 +23018,7 @@ function saveTplAssign(tid){
    The director sets their own email + password — either on the welcome screen or later
    from Account settings. Real Supabase Auth when the project is configured;
    a clearly-labelled local credential otherwise so the pilot still works. */
-const APP_VERSION='v12.71 beta';                                     // v12.22: the one build label, on the sign-in screen and in the sidebar
+const APP_VERSION='v12.72 beta';                                     // v12.22: the one build label, on the sign-in screen and in the sidebar
 try{ const vs=document.getElementById('verStamp'); if(vs) vs.textContent=APP_VERSION; }catch(e){}
 let AUTH={ email:'', session:null, mode:'none' };   // mode: supabase | local | none
 /* ── v9.28: per-user layer ─────────────────────────────────────────────
@@ -26619,23 +26635,23 @@ async function sbHydrate(){
   }catch(e){}
   const [tasks,inc,fd,wt,logs,docs,creds,appts,tpls,cnotes,notifs]=await Promise.all([
     sbGet('np_demo_tasks'), sbGet('np_demo_incidents','select=*&order=inc_date.desc'),
-    sbGet('np_demo_fire_drills','select=*&order=drill_date.desc'),
-    sbGet('np_demo_water_temps','select=*&order=reading_date.desc&limit=40'),
+    v1272Paged('np_demo_fire_drills','select=*&drill_date=gte.'+v1272Start()+'&order=drill_date.desc'),     // v12.72: every drill and reading
+    v1272Paged('np_demo_water_temps','select=*&reading_date=gte.'+v1272Start()+'&order=reading_date.desc'),  //   of the last 13 months (it read 40 readings)
     sbGet('np_demo_med_logs','select=*&order=created_at.desc&limit=400'),
-    sbGet('np_demo_documents','select=*&order=created_at.desc'),
+    v1272Paged('np_demo_documents','select=*&order=created_at.desc'),   // v12.72: past the first 1000
     sbGet('np_demo_credentials','select=*&order=sid'),
     sbGet('np_demo_appointments','select=*&order=appt_date'),
     sbGet('np_demo_templates'),
-    sbGet('np_demo_client_notes','select=*&order=created_at.desc'),
+    v1272Paged('np_demo_client_notes','select=*&order=created_at.desc'),
     sbGet('np_demo_notifications','select=*&order=created_at.desc&limit=400')]);
   const [lib,sigs,exdocs,insps,apts,thr,msgs,slogs]=await Promise.all([
     sbGet('np_demo_library','select=*&order=created_at'),
-    sbGet('np_demo_doc_signatures','select=*&order=created_at'),
-    sbGet('np_demo_example_docs','select=*'),
-    sbGet('np_demo_inspections','select=*&order=created_at.desc'),
+    v1272Paged('np_demo_doc_signatures','select=*&order=created_at'),
+    v1272Paged('np_demo_example_docs','select=*&order=doc_id'),
+    v1272Insps(),                                                       // v12.72: the forms, and the finished logs of the last 13 months
     sbGet('np_demo_appointments','select=id,gcal_id,gcal_event_id'),
     sbGet('np_demo_threads','select=*&order=created_at'),
-    sbGet('np_demo_messages','select=*&order=created_at'),
+    v1272Paged('np_demo_messages','select=*&order=created_at'),
     sbGet('np_demo_signed_logs','select=*&order=uploaded_at.desc')]);
   try{
     const tpls=await sbGet('np_demo_templates','select=*');
@@ -26658,9 +26674,9 @@ async function sbHydrate(){
     sbGet('np_demo_audit_log','select=*&order=at.desc&limit=120'),
     sbGet('np_demo_doc_activity','select=*&order=created_at.desc&limit=5'),
     sbGet('np_demo_checklist_logs','select=*&order=created_at.desc&limit=3000').then(r=>Array.isArray(r)?r.slice().reverse():r),   // v12.62: the newest (it read the oldest 500)
-    sbGet('np_demo_vitals','select=*&order=reading_date.desc&limit=800'),
-    sbGet('np_demo_adls','select=*&order=log_date.desc&limit=800'),
-    sbGet('np_demo_whereabouts','select=*&order=log_date.desc&limit=800')]);
+    v1272Paged('np_demo_vitals','select=*&reading_date=gte.'+v1272Start()+'&order=reading_date.desc'),   // v12.72: 13 months, not the newest 800
+    v1272Paged('np_demo_adls','select=*&log_date=gte.'+v1272Start()+'&order=log_date.desc'),
+    v1272Paged('np_demo_whereabouts','select=*&log_date=gte.'+v1272Start()+'&order=log_date.desc')]);
   /* v9.94: the care record and the accountability log. Nothing is seeded — these tables
      start empty for every agency and fill from what staff actually record. */
   VITALS=(dbVitals||[]).map(r=>({dbId:r.id,cid:r.cid,date:String(r.reading_date).slice(0,10),time:r.reading_time||'',
@@ -26888,13 +26904,7 @@ async function sbHydrate(){
       else INSP_TEMPLATES.push({id:r.id,name:r.title,folder:r.folder,desc:'',questions:r.questions,perWeek:r.per_week||0,obs:!!r.has_obs,
         builtin:(/^insp-(temps|drills)-/.exec(r.id)||[])[1]});              // v12.22: a built-in log stays one, so it is not made again
     } else if(r.kind==='completed'){
-      if(!INSP_DONE.some(x=>x.id===r.id)){
-        const den=r.score_den||0, num=r.score_num||0;
-        INSP_DONE.push({id:r.id,tid:r.template_id,title:r.title,folder:r.folder,num,den,pct:den?Math.round(num/den*100):0,
-          by:r.created_by||'',at:tsFmt(r.created_at,{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'}),
-          date:r.created_at?iso(new Date(r.created_at)):'',              // v12.42: or every weekly count drops to 0 after a reload
-          responses:r.responses||[]});
-      }
+      if(!INSP_DONE.some(x=>x.id===r.id)) INSP_DONE.push(v1272Done(r));   // v12.72: one mapping, shared with older periods
     }
   });
   exdocs.forEach(r=>{
@@ -26927,8 +26937,8 @@ async function sbHydrate(){
     if(r.cat&&r.cat.startsWith('Completed — ')){ const nb=normBinder(r.cat.slice(12), r.sub_binder||''); const k=nb.b; if(!(COMPLETED[k]||[]).some(x=>x.n===r.n)) (COMPLETED[k]=COMPLETED[k]||[]).push({n:r.n, sub:(r.storage_path?'Uploaded · ':'Completed form · ')+(r.uploaded_by||'')+' · '+fmtDate(r.doc_date), sb:nb.sb, at:r.doc_date||T, path:r.storage_path||null, url:r.url||null}); } });   // v12.22: with its stored file
   if(tasks.length){ TASKS.length=0; tasks.forEach(r=>TASKS.push({id:r.id,title:r.title,sid:r.sid,cid:r.cid,due:r.due,stage:r.stage,pri:r.pri,cat:r.category||'',notes:r.notes||[],doneAt:r.done_at||undefined,signoff:r.signoff||null,subs:r.subs||[]})); }
   if(inc.length){ INCIDENTS.length=0; inc.forEach(r=>INCIDENTS.push({id:r.id,cid:r.cid,type:r.type,date:r.inc_date,time:r.inc_time,sev:r.sev,status:r.status,by:r.reported_by,summary:r.summary,notified:r.notified||[],recips:r.recips||[],hoursLeft:r.hours_left,protoAck:r.proto_ack||[]})); }
-  if(fd.length){ FIREDRILLS.length=0; fd.forEach(r=>FIREDRILLS.push({dbId:r.id,date:r.drill_date,time:r.drill_time,home:r.home,shift:r.shift,evac:r.evac,by:r.conducted_by,wet:r.wet,notes:r.notes||'',note:r.notes||''})); }   // v12.19: with its row id and notes
-  if(wt.length){ WATERTEMP.length=0; wt.forEach(r=>WATERTEMP.push({dbId:r.id,date:r.reading_date,home:r.home,temp:r.temp,fridge:r.fridge!=null?+r.fridge:null,freezer:r.freezer!=null?+r.freezer:null,by:r.recorded_by,wet:r.wet,loc:r.location||''})); }
+  if(fd.length){ FIREDRILLS.length=0; fd.forEach(r=>FIREDRILLS.push(v1272Drill(r))); }   // v12.19: with its row id and notes (v12.72: one mapping, shared with older periods)   // v12.19: with its row id and notes
+  if(wt.length){ WATERTEMP.length=0; wt.forEach(r=>WATERTEMP.push(v1272Temp(r))); }
   logs.forEach(r=>{ if(!LOGS.some(l=>l.mid===r.mid&&l.date===r.log_date&&l.time===r.log_time)) LOGS.unshift({id:r.id,cid:r.cid,mid:r.mid,date:r.log_date,time:r.log_time,status:r.status,by:r.recorded_by,sig:r.sig}); });
   docs.forEach(r=>{
     if(r.storage_path&&!r.path) r.path=r.storage_path;
@@ -28853,14 +28863,14 @@ function v1260Files(who,o,opts){
   const canDoc=state.role!=='family'&&(dir||!isStaff||id===meSid()), cat=isStaff?'Certification':'General';
   const list=v1260OwnDocs(id), keys=v1260Keys(who), first=isStaff?String(o.name||'').split(' ')[0]:o.uci;
   const up=(b,sb)=>()=>uploadDoc(id,cat,{b,sb,who});
-  const q=String(state.fQ||'').trim().toLowerCase(), match=ds=>q?ds.filter(d=>(d.n+' '+v1260DWhere(d)+' '+(d.cat||'')).toLowerCase().includes(q)):ds;
+  const q=String(state.fQ||'').trim().toLowerCase(), match=ds=>v1272FDates(q?ds.filter(d=>(d.n+' '+v1260DWhere(d)+' '+(d.cat||'')).toLowerCase().includes(q)):ds);   // v12.72: and by date
   const sorted=ds=>match(ds).slice().sort((a,b)=>String(b.at||'').localeCompare(String(a.at||'')));
   const inB=k=>list.filter(d=>docBinderOf(d)===k);
   if(L.b&&L.b!=='__loose'&&!keys.includes(L.b)){ L.b=''; L.sub=null; }
-  const table=(ds,title,note,pk)=>{ const rows=sorted(ds), pg=pageOf(rows,pk);
+  const table=(ds,title,note,pk)=>{ const rows=v1272FShown(sorted(ds)), pg=pageOf(rows,pk), dw=v1272DWord('f');   // v12.72
     return `<section class="card v1257-tcard"><div class="card-h"><h2>${title}</h2><div class="sub">${note}</div></div>
-      <div class="v1257-th v1260-th"><span></span><span>Name</span><span>Type</span><span>Updated</span><span></span></div>
-      <div class="card-b flush v1260-rows">${pg.map(d=>v1260DRow(d,who)).join('')||`<div class="v1256-empty">${q?'Nothing here matches “'+v1256Esc(state.fQ)+'”.':'Nothing filed here yet.'}</div>`}</div>${pager(rows.length,pk)}</section>`; };
+      <div class="v1257-th v1260-th">${v1272FHead()}<span>Name</span><span>Type</span><span>Updated</span><span></span></div>
+      <div class="card-b flush v1260-rows">${pg.map(d=>v1260DRow(d,who)).join('')||`<div class="v1256-empty">${q?'Nothing here matches “'+v1256Esc(state.fQ)+'”.':dw?'Nothing here was filed '+v1256Esc(dw)+'.':'Nothing filed here yet.'}</div>`}</div>${pager(rows.length,pk)}</section>`; };
   const crumbs=tabMode?[]:[{t:isStaff?'Staff folder':'Binders',fn:()=>v1260FGo(who,id,'')}];   // v12.71
   const own=v1256Esc(who+':'+id);
   const tools=`<div class="v1256-tools v1257-tools v1260-ftools"><label class="v1256-search">${ico('search',15)}<input type="search" class="inp" id="v1260FQ" placeholder="Search ${v1256Esc(first)}’s files" aria-label="Search files" value="${v1256Esc(state.fQ||'')}" oninput="v1260FFilter(this.value)"></label>
@@ -30434,6 +30444,272 @@ libSecShow=function(){ const r=_libSecShow1271.apply(this,arguments);
   try{ const bk=(el('libKey')||{}).value||'', wh=el('libWhere'); if(wh&&v1271IsClientB(bk)) wh.textContent+=` A document for one client is filed in their own ${FOLDER_NAMES[bk]||bk}, from their page.`; }catch(e){}
   return r; };
 /*@@v1271js-end*/
+/* ══ v12.72: safety logs kept and read back for any period; documents by date (Ezra's notes, Dec 14) ══
+   The database keeps every reading, drill and finished log: nothing is deleted on its own. The page reads the last
+   13 months as it opens, a page of 1000 rows at a time (Supabase hands over 1000 at most), and reads further back
+   when an older period is picked. Any period prints as one packet or downloads as a spreadsheet (.xlsx). */
+const V1272={floor:'',busy:null,tried:{},docShown:[],fShown:[]};
+const V1272_KEEP_YEARS=3;
+function v1272Floor0(){ return iso(addDays(TODAY,-400)); }
+function v1272Start(){ if(!V1272.floor) V1272.floor=v1272Floor0(); return V1272.floor; }
+async function v1272Paged(t,q,max){
+  const out=[]; for(let p=0;p<(max||40);p++){
+    const r=await sbGetX(t,q+'&limit=1000&offset='+(p*1000));
+    if(!Array.isArray(r)) return out; out.push(...r); if(r.length<1000) break; }
+  return out;
+}
+async function v1272Insps(){
+  const [a,b]=await Promise.all([sbGet('np_demo_inspections','select=*&kind=eq.template&order=created_at.desc'),
+    v1272Paged('np_demo_inspections','select=*&kind=eq.completed&created_at=gte.'+v1272Start()+'&order=created_at.desc')]);
+  return (a||[]).concat(b||[]);
+}
+function v1272Drill(r){ return {dbId:r.id,date:r.drill_date,time:r.drill_time,home:r.home,shift:r.shift,evac:r.evac,by:r.conducted_by,wet:r.wet,notes:r.notes||'',note:r.notes||''}; }
+function v1272Temp(r){ return {dbId:r.id,date:r.reading_date,home:r.home,temp:r.temp,fridge:r.fridge!=null?+r.fridge:null,freezer:r.freezer!=null?+r.freezer:null,by:r.recorded_by,wet:r.wet,loc:r.location||''}; }
+function v1272Done(r){ const den=r.score_den||0, num=r.score_num||0;
+  return {id:r.id,tid:r.template_id,title:r.title,folder:r.folder,num,den,pct:den?Math.round(num/den*100):0,
+    by:r.created_by||'',at:tsFmt(r.created_at,{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'}),
+    date:r.created_at?iso(new Date(r.created_at)):'',responses:r.responses||[]}; }   // v12.42: the date, or every weekly count drops to 0 after a reload
+/* an older period: read what is missing, from the date picked up to what is already here */
+async function v1272Ensure(from){
+  from=String(from||'').slice(0,10);
+  if(!/^\d{4}-\d{2}-\d{2}$/.test(from)||!V1272.floor||from>=V1272.floor||!sbOn()||!ORG_ID||!realSession()) return false;
+  if(V1272.busy) return V1272.busy;
+  if(V1272.tried[from]) return false;
+  V1272.tried[from]=1;
+  const to=V1272.floor;
+  V1272.busy=(async()=>{
+    toast('Reading the logs from '+v1272D(from)+' on…');
+    const [fd,wt,ins]=await Promise.all([
+      v1272Paged('np_demo_fire_drills',`select=*&drill_date=gte.${from}&drill_date=lt.${to}&order=drill_date.desc`),
+      v1272Paged('np_demo_water_temps',`select=*&reading_date=gte.${from}&reading_date=lt.${to}&order=reading_date.desc`),
+      v1272Paged('np_demo_inspections',`select=*&kind=eq.completed&created_at=gte.${from}&created_at=lt.${to}&order=created_at.desc`)]);
+    const has=(L,id)=>id!=null&&L.some(x=>x.dbId===id);
+    fd.forEach(r=>{ if(!has(FIREDRILLS,r.id)) FIREDRILLS.push(v1272Drill(r)); });
+    wt.forEach(r=>{ if(!has(WATERTEMP,r.id)) WATERTEMP.push(v1272Temp(r)); });
+    ins.forEach(r=>{ if(!INSP_DONE.some(x=>x.id===r.id)) INSP_DONE.push(v1272Done(r)); });
+    V1272.floor=from; V1272.busy=null;
+    const n=fd.length+wt.length+ins.length;
+    if(state.view==='safety') render();
+    toast(n?`Read ${n} older ${n===1?'entry':'entries'} back to ${v1272D(from)}.`:`Nothing was logged before ${v1272D(to)}.`);
+    return true;
+  })().catch(e=>{ V1272.busy=null; console.warn('[v12.72] older logs',e); toast('The older logs could not be read. Check your connection and pick the period again.'); delete V1272.tried[from]; return false; });
+  return V1272.busy;
+}
+function v1272D(d){ d=String(d||'').slice(0,10); if(!/^\d{4}-\d{2}-\d{2}$/.test(d)) return ''; const [y,m,dd]=d.split('-').map(Number); return V1260_MO[m-1]+' '+dd+', '+y; }
+/* the Safety log's period: This week, This month, or Pick dates with quick picks back three years and more */
+const V1272_QUICK=[['3m','Last 3 months'],['year','This year'],['lastyear','Last year'],['3y','Last 3 years']];
+function v1272QuickRange(k){
+  const d=new Date(T+'T12:00:00'), y=d.getFullYear();
+  if(k==='3m') return [iso(new Date(y,d.getMonth()-3,d.getDate(),12)),T];
+  if(k==='year') return [y+'-01-01',T];
+  if(k==='lastyear') return [(y-1)+'-01-01',(y-1)+'-12-31'];
+  if(k==='3y') return [iso(new Date(y-V1272_KEEP_YEARS,d.getMonth(),d.getDate(),12)),T];
+  return null; }
+function v1272Quick(k){ const r=v1272QuickRange(k); if(!r) return; state.safeRange='range'; state.safeFrom=r[0]; state.safeTo=r[1]; state.safeQuick=k; state.pgv1260ld=0; render(); }
+v1260RangeSeg=function(){
+  const r=['month','range'].includes(state.safeRange)?state.safeRange:'';
+  const [a,b]=v1260Range();
+  if(r==='range'&&a<(V1272.floor||a)&&!V1272.busy) setTimeout(()=>v1272Ensure(a),0);
+  const qk=r==='range'?(V1272_QUICK.find(([k])=>{ const q=v1272QuickRange(k); return q&&q[0]===a&&q[1]===b; })||[])[0]:'';
+  return `<div class="seg v1260-rseg">${[['','This week'],['month','This month'],['range','Pick dates']].map(([v,l])=>`<button class="${r===v?'active':''}" aria-pressed="${r===v}" onclick="state.safeRange='${v}';state.pgv1260ld=0;render()">${l}</button>`).join('')}</div>
+    ${r==='range'?`<span class="v1260-dates v1272-dates"><input class="inp" type="date" aria-label="From" value="${a}" onchange="state.safeFrom=this.value;render()"> to <input class="inp" type="date" aria-label="To" value="${b}" onchange="state.safeTo=this.value;render()">
+      <span class="v1272-quick" role="group" aria-label="Quick picks">${V1272_QUICK.map(([k,l])=>`<button type="button" class="chip${qk===k?' on':''}" aria-pressed="${qk===k}" onclick="v1272Quick('${k}')">${l}</button>`).join('')}</span></span>`:''}`;
+};
+v1260RangeWord=function(){ const r=state.safeRange||''; if(r==='month') return 'this month';
+  if(r==='range'){ const [a,b]=v1260Range(); return 'between '+v1272D(a)+' and '+v1272D(b); } return 'this week'; };
+/* what the period holds */
+function v1272Period(){
+  const [a,b]=v1260Range(), inR=d=>{ const s=String(d||'').slice(0,10); return !!s&&s>=a&&s<=b; };
+  const drills=FIREDRILLS.filter(d=>!hid('drill',drillKey(d))&&inR(d.date)).sort((x,y)=>String(x.date+(x.time||'')).localeCompare(String(y.date+(y.time||''))));
+  const temps=WATERTEMP.filter(w=>!hid('temp',tempKey(w))&&inR(w.date)).sort((x,y)=>String(x.date).localeCompare(String(y.date))||String(x.home||'').localeCompare(String(y.home||'')));
+  const done=INSP_DONE.filter(s=>inR(s.date)).sort((x,y)=>String(x.date||'').localeCompare(String(y.date||''))||String(x.at||'').localeCompare(String(y.at||'')));
+  const signed=SIGNED_LOGS.filter(l=>{ const f=String(l.from||'').slice(0,10), t=String(l.to||l.from||'').slice(0,10); return f&&f<=b&&(t||f)>=a; });
+  return {a,b,drills,temps,done,signed,n:drills.length+temps.length+done.length+signed.length};
+}
+function v1272PeriodCard(){
+  const P=v1272Period(), can=state.role!=='family';
+  const parts=[P.drills.length&&v1256Plural(P.drills.length,'fire drill'),P.temps.length&&v1256Plural(P.temps.length,'water reading'),
+    P.done.length&&v1256Plural(P.done.length,'finished log'),P.signed.length&&v1256Plural(P.signed.length,'signed paper log')].filter(Boolean);
+  const older=V1272.floor&&P.a<V1272.floor&&sbOn()&&ORG_ID&&realSession();
+  return `<section class="card v1272-per" id="v1272Per"><div class="card-h"><div><h2>Safety logs ${esc(v1260RangeWord())}</h2>
+      <div class="sub">${state.safeRange==='range'?'':esc(v1272D(P.a))+' to '+esc(v1272D(P.b))+' · '}${parts.length?esc(parts.join(' · ')):'nothing logged'}</div></div>
+    ${can?`<div class="right"><button type="button" class="btn navy sm" onclick="v1272Print()" ${P.n?'':'disabled'}>⎙ Print this period</button>
+      <button type="button" class="btn ghost sm" onclick="v1272Xlsx()" ${P.n?'':'disabled'}>⇩ Spreadsheet (Excel)</button></div>`:''}</div>
+    <div class="card-b v1272-keep tiny muted">${V1272.busy?'Reading older logs…':older?'Reading the logs before '+esc(v1272D(V1272.floor))+'…':`Every log is kept for at least ${V1272_KEEP_YEARS} years, nothing is deleted on its own. Pick dates to see any period${can?', then print it or download it as a spreadsheet':''}.`}</div></section>`;
+}
+const _v1260DoneCard1272=v1260DoneCard;
+v1260DoneCard=function(){ return v1272PeriodCard()+_v1260DoneCard1272.apply(this,arguments); };
+/* the full log of drills or readings follows the period too, a page at a time */
+const _logEntries1272=logEntries;
+logEntries=function(kind){ const L=_logEntries1272(kind);
+  if(kind==='drills'||kind==='temps') return L.filter(x=>v1260InRange(x.date));
+  return L.map(x=>Object.assign(x,{date:x.d&&x.d.from||x.date,cols:[x.d.name||x.d.kind||'Signed log',x.d.home||'',[x.d.from,x.d.to].filter(Boolean).map(v1272D).join(' – '),x.d.by||'']})); };
+const _logPaneCard1272=logPaneCard;
+logPaneCard=function(){ const h=_logPaneCard1272.apply(this,arguments); if(!h) return h;
+  return h.replace('every entry · tick the ones you want to print','Entries '+esc(v1260RangeWord())+' · tick the ones you want to print, or change the period at the top'); };
+/* print: one packet, a cover with what is in it, then each part */
+function v1272Sheet(P){
+  const tb=(head,rows)=>`<table><thead><tr>${head.map(h=>`<th>${esc(h)}</th>`).join('')}</tr></thead><tbody>${rows.map(r=>`<tr>${r.map(c=>`<td>${esc(c==null?'':c)}</td>`).join('')}</tr>`).join('')}</tbody></table>`;
+  const cover=`<div class="v1260-cover"><h2>Safety logs</h2><div class="p-sub">${esc(agencyName())} · ${esc(v1272D(P.a))} to ${esc(v1272D(P.b))} · printed ${esc(fmtLong(T))} by ${esc(auditActor())}</div>
+    <ol class="v1260-toc">${[P.drills.length&&`<li><b>Fire drills</b> <span>${P.drills.length}</span></li>`,P.temps.length&&`<li><b>Water temperatures</b> <span>${P.temps.length}</span></li>`,
+      P.signed.length&&`<li><b>Signed paper logs</b> <span>${P.signed.length}</span></li>`,...P.done.map(s=>`<li><b>${esc(s.title)}</b> <span>${esc(s.date?dayLong(s.date):'')} · by ${esc(s.by)}</span></li>`)].filter(Boolean).join('')}</ol></div>`;
+  const drills=P.drills.length?`<div class="v1260-doc"><h2>Fire drills</h2>${tb(['Date','Time','Home','Shift','Evacuation','Conducted by','Notes'],P.drills.map(d=>[v1272D(d.date),hm12(d.time),d.home,d.shift,d.evac,d.by,d.notes||d.note||'']))}</div>`:'';
+  const temps=P.temps.length?`<div class="v1260-doc"><h2>Water temperatures</h2>${tb(['Date','Home','Fixtures °F','Fridge °F','Freezer °F','Result','By','Comment'],P.temps.map(w=>[v1272D(w.date),w.home,w.temp,w.fridge,w.freezer,tempFlag(w).txt,w.by,w.note||LOG_CMT[tempCKey(w)]||'']))}<div class="siglines"><div class="sig">Reviewer signature / date</div></div></div>`:'';
+  const signed=P.signed.length?`<div class="v1260-doc"><h2>Signed paper logs</h2>${tb(['Log','Home','Period','Uploaded by','Note'],P.signed.map(l=>[l.name||l.kind,l.home,[l.from,l.to].filter(Boolean).map(v1272D).join(' – '),l.by,l.note||'']))}<p class="tiny">The signed copies themselves are filed in the binder each one names.</p></div>`:'';
+  return cover+drills+temps+signed+P.done.map(s=>`<div class="v1260-doc">${inspSheet(s)}</div>`).join('');
+}
+function v1272Print(){
+  if(state.role==='family') return; const P=v1272Period(); if(!P.n) return toast('Nothing was logged '+v1260RangeWord()+'.');
+  printSheet(v1272Sheet(P)); logAudit('Printed safety logs',v1272D(P.a)+' to '+v1272D(P.b)+' · '+P.n);
+}
+/* the spreadsheet: a summary sheet, fire drills, water temperatures, each log with a column per line, signed paper logs */
+function v1272Sheets(P){
+  const sheets=[{name:'Summary',rows:[['Safety logs'],['Team',agencyName()],['From',P.a],['To',P.b],['Downloaded',T+' by '+auditActor()],[],['Log','Entries'],
+    ['Fire drills',P.drills.length],['Water temperatures',P.temps.length],['Signed paper logs',P.signed.length],
+    ...[...new Set(P.done.map(s=>s.title))].map(t=>[t,P.done.filter(s=>s.title===t).length])]}];
+  if(P.drills.length) sheets.push({name:'Fire drills',rows:[['Date','Time','Home','Shift','Evacuation','Conducted by','Notes'],...P.drills.map(d=>[d.date,hm12(d.time),d.home,d.shift,d.evac,d.by,d.notes||d.note||''])]});
+  if(P.temps.length) sheets.push({name:'Water temperatures',rows:[['Date','Home','Fixtures °F','Fridge °F','Freezer °F','Result','Recorded by','Comment'],
+    ...P.temps.map(w=>[w.date,w.home,v1272Num(w.temp),v1272Num(w.fridge),v1272Num(w.freezer),tempFlag(w).txt,w.by,w.note||LOG_CMT[tempCKey(w)]||''])]});
+  const byLog={}; P.done.forEach(s=>{ const k=s.tid||s.title; (byLog[k]=byLog[k]||[]).push(s); });
+  Object.values(byLog).forEach(L=>{
+    const labels=[]; L.forEach(s=>(s.responses||[]).forEach(r=>{ if(r&&r.label&&!labels.includes(r.label)) labels.push(r.label); }));
+    const built=(inspTpl(L[0].tid)||{}).builtin;
+    sheets.push({name:L[0].title||'Log',rows:[['Date','Time','Completed by',...(built?[]:['Score','Percent']),...labels],
+      ...L.map(s=>{ const tm=(String(s.at||'').match(/\b\d{1,2}:\d{2}\s*[AP]M\b/i)||[])[0]||'';
+        const v=l=>{ const r=(s.responses||[]).find(x=>x&&x.label===l); return r?v1272Num(r.v)+(r.note?(r.v!==''&&r.v!=null?' · ':'')+'Note: '+r.note:''):''; };
+        return [s.date,tm,s.by,...(built?[]:[s.num+'/'+s.den,s.pct/100]),...labels.map(v)]; })],pct:built?-1:4});
+  });
+  if(P.signed.length) sheets.push({name:'Signed paper logs',rows:[['Log','Home','From','To','Uploaded by','Signed','Note'],...P.signed.map(l=>[l.name||l.kind,l.home,l.from,l.to,l.by,l.signed?'Yes':'No',l.note||''])]});
+  return sheets;
+}
+function v1272Num(v){ if(typeof v==='number') return v; const s=String(v==null?'':v).trim(); return /^-?\d+(\.\d+)?$/.test(s)&&s.length<15?+s:s; }
+async function v1272Xlsx(){
+  if(state.role==='family') return; const P=v1272Period(); if(!P.n) return toast('Nothing was logged '+v1260RangeWord()+'.');
+  const ok=await v1272XlsxSave(v1272Sheets(P),'Safety logs '+P.a+' to '+P.b);
+  if(ok){ logAudit('Downloaded safety logs',v1272D(P.a)+' to '+v1272D(P.b)+' · '+P.n); toast('Downloaded the spreadsheet: '+ok+'. It opens in Excel, Numbers or Google Sheets.'); }
+}
+/* a small .xlsx writer (one bold, frozen header row per sheet; numbers as numbers), zipped with JSZip */
+const v1272X=s=>String(s==null?'':s).replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F￾￿]/g,'').slice(0,32000).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+function v1272Col(i){ let s=''; i++; while(i>0){ const m=(i-1)%26; s=String.fromCharCode(65+m)+s; i=Math.floor((i-1)/26); } return s; }
+function v1272SheetNames(sheets){ const used=new Set();
+  return sheets.map(sh=>{ let b=String(sh.name||'Sheet').replace(/[\[\]:*?\/\\]/g,'-').replace(/^'+|'+$/g,'').replace(/\s+/g,' ').trim().slice(0,31)||'Sheet', n=b, k=2;
+    while(used.has(n.toLowerCase())){ const t=' '+k++; n=b.slice(0,31-t.length)+t; } used.add(n.toLowerCase()); return n; }); }
+function v1272SheetXml(sh){
+  const rows=sh.rows||[], w=[];
+  rows.forEach(r=>(r||[]).forEach((c,j)=>{ const l=String(c==null?'':c).length; w[j]=Math.max(w[j]||0,Math.min(60,l)); }));
+  const cols=w.length?'<cols>'+w.map((x,j)=>`<col min="${j+1}" max="${j+1}" width="${Math.max(10,x+2)}" customWidth="1"/>`).join('')+'</cols>':'';
+  const data=rows.map((r,i)=>`<row r="${i+1}">`+(r||[]).map((c,j)=>{ const ref=v1272Col(j)+(i+1), st=i===0?' s="1"':(sh.pct>=0&&j===sh.pct&&typeof c==='number'?' s="2"':'');
+    if(typeof c==='number'&&isFinite(c)) return `<c r="${ref}"${st}><v>${c}</v></c>`;
+    if(c==null||c==='') return '';
+    return `<c r="${ref}" t="inlineStr"${st}><is><t xml:space="preserve">${v1272X(c)}</t></is></c>`; }).join('')+'</row>').join('');
+  return `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetViews><sheetView workbookViewId="0"><pane ySplit="1" topLeftCell="A2" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews>${cols}<sheetData>${data}</sheetData></worksheet>`;
+}
+async function v1272XlsxBlob(sheets){
+  const JS=await loadJSZip(); if(!JS) return null;
+  const z=new JS(), names=v1272SheetNames(sheets), N='http://schemas.openxmlformats.org';
+  z.file('[Content_Types].xml',`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="${N}/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/>${names.map((_,i)=>`<Override PartName="/xl/worksheets/sheet${i+1}.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>`).join('')}</Types>`);
+  z.file('_rels/.rels',`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="${N}/package/2006/relationships"><Relationship Id="rId1" Type="${N}/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>`);
+  z.file('xl/workbook.xml',`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><workbook xmlns="${N}/spreadsheetml/2006/main" xmlns:r="${N}/officeDocument/2006/relationships"><sheets>${names.map((n,i)=>`<sheet name="${v1272X(n)}" sheetId="${i+1}" r:id="rId${i+1}"/>`).join('')}</sheets></workbook>`);
+  z.file('xl/_rels/workbook.xml.rels',`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="${N}/package/2006/relationships">${names.map((_,i)=>`<Relationship Id="rId${i+1}" Type="${N}/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet${i+1}.xml"/>`).join('')}<Relationship Id="rId${names.length+1}" Type="${N}/officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>`);
+  z.file('xl/styles.xml',`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><styleSheet xmlns="${N}/spreadsheetml/2006/main"><numFmts count="1"><numFmt numFmtId="164" formatCode="0%"/></numFmts><fonts count="2"><font><sz val="11"/><name val="Calibri"/></font><font><b/><sz val="11"/><name val="Calibri"/></font></fonts><fills count="2"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill></fills><borders count="1"><border><left/><right/><top/><bottom/><diagonal/></border></borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="3"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/><xf numFmtId="0" fontId="1" fillId="0" borderId="0" xfId="0" applyFont="1"/><xf numFmtId="164" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/></cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>`);
+  sheets.forEach((sh,i)=>z.file(`xl/worksheets/sheet${i+1}.xml`,v1272SheetXml(sh)));
+  return {blob:await z.generateAsync({type:'blob',mimeType:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}),names};
+}
+async function v1272XlsxSave(sheets,title){
+  const out=await v1272XlsxBlob(sheets); if(!out){ toast('The download could not start. Check your connection and try again.'); return ''; }
+  const a=document.createElement('a'); a.href=URL.createObjectURL(out.blob); a.download=v1260Safe(title)+'.xlsx'; document.body.appendChild(a); a.click();
+  window.__v1272Xlsx={name:a.download,sheets:out.names.map((n,i)=>({name:n,rows:sheets[i].rows}))};
+  setTimeout(()=>{ URL.revokeObjectURL(a.href); a.remove(); },4000);
+  return a.download;
+}
+/* ── documents by date: a date filter on the Documents page and on a client's or staff member's files; Pick all shown
+   picks every document the filter shows (every page of it), ready to print, download or list as a spreadsheet ── */
+const V1272_DR=[['','Any date'],['week','This week'],['month','This month'],['3m','Last 3 months'],['year','This year'],['lastyear','Last year'],['range','Pick dates']];
+function v1272DF(scope){ const k=scope==='f'?'fDate':'docDate'; return state[k]||(state[k]={r:''}); }
+function v1272DocDay(at){ const s=String(at||'').trim(); if(/^\d{4}-\d{2}-\d{2}/.test(s)) return s.slice(0,10); const t=Date.parse(s); return isNaN(t)?'':iso(new Date(t)); }
+function v1272DRange(scope){ const f=v1272DF(scope), d=new Date(T+'T12:00:00'), y=d.getFullYear();
+  if(!f.r) return null;
+  if(f.r==='week') return [weekStart(),iso(addDays(new Date(weekStart()+'T12:00:00'),6))];
+  if(f.r==='month') return [iso(new Date(y,d.getMonth(),1,12)),iso(new Date(y,d.getMonth()+1,0,12))];
+  if(f.r==='range'){ const a=f.from||iso(addDays(TODAY,-30)), b=f.to||T; return a<=b?[a,b]:[b,a]; }
+  return v1272QuickRange(f.r); }
+function v1272DWord(scope){ const f=v1272DF(scope), r=v1272DRange(scope); if(!r) return '';
+  const l=(V1272_DR.find(x=>x[0]===f.r)||[])[1]||''; return f.r==='range'?v1272D(r[0])+' to '+v1272D(r[1]):l.toLowerCase(); }
+function v1272InDates(at,scope){ const r=v1272DRange(scope); if(!r) return true; const d=v1272DocDay(at); return !!d&&d>=r[0]&&d<=r[1]; }
+function v1272DSet(scope,f,v){ const D=v1272DF(scope); D[f]=v; if(f==='r'&&v==='range'&&!D.from){ D.from=iso(addDays(TODAY,-30)); D.to=T; }
+  Object.keys(state).forEach(k=>{ if(scope==='f'?/^pgv1260/.test(k):/^pgv125[67]/.test(k)) state[k]=0; }); render();
+  const n=el(scope==='f'?'v1272FD':'v1272DD'); if(n&&f==='r') n.focus(); }
+function v1272DateHtml(scope){
+  const f=v1272DF(scope), r=v1272DRange(scope), id=scope==='f'?'v1272FD':'v1272DD', shown=scope==='f'?V1272.fShown:V1272.docShown;
+  const canPick=scope==='f'?shown.length>0:(state.role==='director'&&shown.length>0);
+  return `<span class="v1272-df"><label class="v1272-dsel"><span class="v1272-dl">Filed</span><select class="inp" id="${id}" aria-label="Filed when" data-nofill="1" onchange="v1272DSet('${scope}','r',this.value)">${V1272_DR.map(([v,l])=>`<option value="${v}" ${f.r===v?'selected':''}>${v?l:'Any date'}</option>`).join('')}</select></label>
+    ${f.r==='range'?`<input class="inp" type="date" aria-label="From" value="${r[0]}" onchange="v1272DSet('${scope}','from',this.value)"> <span class="tiny muted">to</span> <input class="inp" type="date" aria-label="To" value="${r[1]}" onchange="v1272DSet('${scope}','to',this.value)">`:''}
+    ${r&&canPick?`<button type="button" class="btn ghost sm v1272-all" data-keep="1" onclick="v1272PickShown('${scope}')">☑ Pick all ${shown.length} shown</button>`:''}</span>`;
+}
+function v1272PickShown(scope){
+  if(scope==='f'){ V1272.fShown.forEach(id=>V1260_DSEL.add(id)); }
+  else { if(state.role!=='director') return; V1272.docShown.forEach(id=>V1257_SEL.add(id)); }
+  render(); toast(`Picked ${v1256Plural((scope==='f'?V1272.fShown:V1272.docShown).length,'document')}. Print, download or list them from the bar.`);
+}
+/* the Documents page */
+const _v1257Match1272=v1257Match;
+v1257Match=function(items){ return _v1257Match1272(items).filter(x=>v1272InDates(x.fl.at,'doc')); };
+const _v1257Table1272=v1257Table;
+v1257Table=function(items,o){
+  const r=v1272DRange('doc'); o=Object.assign({},o);
+  V1272.docShown=v1257Sorted(v1257Match(items),o.recent).map(x=>x.key+V1257_SEP+x.fl.n);
+  if(r){ o.note='Filed '+v1272DWord('doc')+(o.note?' · '+o.note:''); o.empty='Nothing here was filed '+v1272DWord('doc')+'. Pick another date above.'; }
+  return _v1257Table1272(items,o);
+};
+v1257PickAll=function(on){
+  const ids=V1272.docShown.length?V1272.docShown:[...document.querySelectorAll('#view .v1257-dr')].map(r=>r.dataset.dk);
+  ids.forEach(id=>{ if(on) V1257_SEL.add(id); else V1257_SEL.delete(id); });
+  document.querySelectorAll('#view .v1257-dr').forEach(r=>{ const c=r.querySelector('.v1256-ck'); if(c) c.checked=V1257_SEL.has(r.dataset.dk); });
+  v1257BarPaint();
+};
+/* the date control goes in after the table has said what it shows, so Pick all shown can count it */
+function v1272DocDress(){
+  document.querySelectorAll('#view .v1257-tools').forEach(t=>{ if(t.classList.contains('v1260-ftools')||t.querySelector('.v1272-df')) return;
+    const b=t.querySelector('#v1257Bar'); if(b) b.insertAdjacentHTML('beforebegin',v1272DateHtml('doc')); });
+  document.querySelectorAll('#view .v1260-ftools').forEach(t=>{ if(t.querySelector('.v1272-df')) return;
+    const b=t.querySelector('#v1260DBar'); if(b) b.insertAdjacentHTML('beforebegin',v1272DateHtml('f')); });
+}
+/* a client's or staff member's files: the same filter */
+function v1272FDates(ds){ return ds.filter(d=>v1272InDates(d.at,'f')); }
+function v1272CanPickDoc(d){ return state.role==='director'||(!!d.cid&&d.cid===meSid()&&state.role!=='family'); }
+function v1272FShown(rows){ V1272.fShown=rows.filter(v1272CanPickDoc).map(v1260DId); return rows; }
+function v1272FAll(on){ V1272.fShown.forEach(id=>{ if(on) V1260_DSEL.add(id); else V1260_DSEL.delete(id); });
+  document.querySelectorAll('#view .v1260-dr .v1256-ck').forEach(c=>{ const r=c.closest('.v1260-dr'); if(r) c.checked=V1260_DSEL.has(r.dataset.did); }); v1260DBarPaint(); }
+function v1272FHead(){ const n=V1272.fShown.length; if(!n) return '<span></span>';
+  const all=V1272.fShown.every(id=>V1260_DSEL.has(id));
+  return `<label class="v1256-ckw" onclick="event.stopPropagation()"><input type="checkbox" class="v1256-ck" data-keep="1" aria-label="Pick all ${n} shown" ${all?'checked':''} onchange="v1272FAll(this.checked)"></label>`; }
+const _go1272=go;
+go=function(v){ state.docDate={r:''}; state.fDate={r:''}; return _go1272.apply(this,arguments); };
+const _render1272=render;
+render=function(){ const r=_render1272.apply(this,arguments); try{ v1272DocDress(); }catch(e){ console.warn('[v12.72] dates',e); } return r; };
+/* a list of the picked documents as a spreadsheet: name, where, type, date, who filed it, who signed it */
+function v1272ListRow(it){ return [it.n,it.where,it.type||'',it.date||'',it.by||'',it.sg?it.sg.by:'',it.sg?it.sg.at:'']; }
+async function v1272ListSave(rows,title){
+  if(!rows.length) return toast('Pick the documents to list first.');
+  const ok=await v1272XlsxSave([{name:'Documents',rows:[['Document','Where','Type','Filed','Filed by','Signed by','Signed'],...rows]}],title);
+  if(ok){ logAudit('Downloaded a list of documents',String(rows.length)); toast('Downloaded the list: '+ok+'.'); }
+}
+function v1272CompRows(){
+  const seen=new Set(), out=[]; const add=(key,fl)=>{ const id=key+V1257_SEP+fl.n; if(seen.has(id)) return; seen.add(id);
+    const it=v1260ItemComp(key,fl), f=fl.fid&&FILED_DOCS[fl.fid]; out.push(v1272ListRow(Object.assign(it,{type:f?'Form':(fileExt(fl.n,fl.url)||'PDF'),date:v1272DocDay(fl.at),by:(String(fl.sub||'').split(' · ')[1]||'')}))); };
+  [...V1260_FSEL].forEach(id=>{ if(id.startsWith('b:')){ const k=id.slice(2); v1260CompIn(k,null).forEach(fl=>add(k,fl)); }
+    else { const i=id.indexOf('::'), k=id.slice(2,i); v1260CompIn(k,id.slice(i+2)).forEach(fl=>add(k,fl)); } });
+  [...V1257_SEL].forEach(id=>{ const i=id.indexOf(V1257_SEP), k=id.slice(0,i), fl=(COMPLETED[k]||[]).find(x=>x.n===id.slice(i+1)); if(fl) add(k,fl); });
+  return out; }
+function v1272DocRows(){ return v1260DPicked().map(d=>{ const it=v1260ItemDoc(d), f=d.fid&&FILED_DOCS[d.fid];
+  return v1272ListRow(Object.assign(it,{type:f?'Form':(fileExt(d.n,d.url)||'PDF'),date:v1272DocDay(d.at),by:d.by||''})); }); }
+const _v1257BarHtml1272=v1257BarHtml;
+v1257BarHtml=function(){ const h=_v1257BarHtml1272.apply(this,arguments); if(!h) return h;
+  return h.replace('onclick="v1260SelExport(\'zip\')">⇩ Download files</button>','onclick="v1260SelExport(\'zip\')">⇩ Download files</button>\n    <button type="button" class="btn ghost sm" data-keep="1" onclick="v1272ListSave(v1272CompRows(),\'Documents list\')">▦ List as spreadsheet</button>'); };
+const _v1260DBarHtml1272=v1260DBarHtml;
+v1260DBarHtml=function(){ const h=_v1260DBarHtml1272.apply(this,arguments); if(!h) return h;
+  return h.replace('onclick="v1260DExport(\'zip\')">⇩ Download files</button>','onclick="v1260DExport(\'zip\')">⇩ Download files</button>\n    <button type="button" class="btn ghost sm" data-keep="1" onclick="v1272ListSave(v1272DocRows(),\'Documents list\')">▦ List as spreadsheet</button>'); };
+/*@@v1272js-end*/
 captureSamples();   // end of script, every seed declared — still guaranteed before any hydration response lands
 
 </script>

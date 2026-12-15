@@ -353,6 +353,7 @@ function makeBackend(opts) {
       let r = rows(t).filter((x) => vis(x) && fl.every((f) => test(x, f)));
       const ord = new URLSearchParams(qs).get('order');
       if (ord) { const [c, dir] = ord.split(',')[0].split('.'); r = r.slice().sort((a, b2) => (String(a[c]) < String(b2[c]) ? -1 : String(a[c]) > String(b2[c]) ? 1 : 0) * (dir === 'desc' ? -1 : 1)); }
+      const off = +new URLSearchParams(qs).get('offset'); if (off) r = r.slice(off);   // v12.72: pages, as PostgREST does
       const lim = +new URLSearchParams(qs).get('limit'); if (lim) r = r.slice(0, lim);
       return json(200, r);
     }
