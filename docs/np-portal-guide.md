@@ -1,5 +1,5 @@
 # Care portal guide (Spectrum Care Advisory OS)
-Reflects v12.55 (Dec 2, 2026), with the face sheet and the Nurse and Administrator access levels as of v12.73 and the MAR as of v12.74 (Dec 15, 2026); the parts written earlier reflect v12.41 (Nov 3, 2026). For build history, open items and backend notes, see CLAUDE.md section 2.
+Reflects v12.55 (Dec 2, 2026), with the face sheet and the Nurse and Administrator access levels as of v12.73, the MAR as of v12.74 and the face sheet's details as of v12.75 (Dec 15, 2026); the parts written earlier reflect v12.41 (Nov 3, 2026). For build history, open items and backend notes, see CLAUDE.md section 2.
 
 This guide says what each page of the care portal is for and how to do things in it. It is written for the AI Paragon team and for np-bot, which answers the team's questions in Slack.
 
@@ -168,6 +168,7 @@ Titled with the client's UCI, then home, program and guardian. Standing alerts s
 **Overview**
 
 - **Face sheet** (v12.73; it was the Profile card): a photo, then UCI, home, program, age, in service since, guardian, standing alerts. The photo spot says "No photo yet" until one is added: **Upload photo** (from the computer or phone) or **Take a photo** (the camera on a phone or tablet). The photo is filed like any of the client's files, in their Agency binder, Face Sheet folder; the newest photo there is the one shown, and **Change photo** adds a new one. **Print** prints the face sheet with the photo. No SSN goes on the face sheet; the client is named by UCI only. Editing the details is a director action in edit mode.
+  - Under them (v12.75), the details from the paper face sheet in three groups: **About the person** (gender, ethnicity, hair color, eye color, primary language, other communication modes, religious preference, identifying marks, general physical appearance), **Placement** (facility, facility address, facility phone, facility contact person, admission date, admitted from, legal status) and **Health** (allergies). A detail not filled in shows a dash, and the card says how many of the 17 are filled in. **Fill in details** (or **Update details**; staff and directors) opens the form. The facility, its address, phone and contact are the home's: filled in once, they show for everyone in that home, and the facility is the home's name until someone names it. The person's name, date of birth and ID numbers (Social Security, Medi-Cal) stay on the paper copy: a detail with an ID number in it (7 digits or more) is turned away. **Upload the paper face sheet** files the signed paper copy in the Agency binder, Face Sheet folder. **Print** prints the details too.
 - **Weekly checklist**: tick items as done; each tick records name, date and time. Anyone but family can add an item; only a director removes one. When every item is ticked, the week is filed to this client's Daily Logs binder. Each week starts clear on the team's first day of the week. **Past weeks** (under the list) keeps every earlier week: its dates, how many were done and what was ticked, with **Print**. When a new week starts, last week is filed to this client's Daily Logs binder too, done or not (once, even with several people signed in). The team's **Weekly checklist** page (open it from Home's weekly checklist number) lists every client's items for this week, with **Past weeks** for all clients underneath, each week with **Print week**.
 - **Internal notes**: staff-only notes. "@name" notifies a teammate.
 - **Recent activity**: click an entry to go where it happened.
@@ -505,6 +506,8 @@ For each, choose Who and How (In the portal, Email). Staff see their own under S
 **13. Add a client.** Clients > Add client > Client ID (UCI, exactly 7 digits), Age, Home, Program, Guardian, Standing alerts (comma separated), How to support this person > Save client. A second window offers to add a progress note, IPP goals or the weekly checklist. A UCI already in use is refused.
 
 **14. Edit a client's details.** Open the client > the gear (Customize layout) > Edit on the Face sheet card > Done editing. Director only.
+
+**14b. Fill in a client's face sheet.** Open the client > Overview > Face sheet > Fill in details > fill in what you know > Save face sheet. The facility's address, phone and contact are shared by everyone in the same home. Keep the name, date of birth, Social Security and Medi-Cal numbers on the paper copy, and upload it with **Upload the paper face sheet**.
 
 **14a. Add a client's photo.** Open the client > Overview > Face sheet > Upload photo, or Take a photo on a phone or tablet. It goes in their Agency binder, Face Sheet folder. To change it, add a new one (Change photo); to take it off, delete it from that folder.
 
