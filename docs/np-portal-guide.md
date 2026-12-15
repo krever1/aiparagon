@@ -32,7 +32,7 @@ Clients are identified by their **UCI**, the 7-digit client ID from the regional
 
 - Menu: Today (My shift, My tasks, Calendar), Care (Clients, Safety log, Accountability).
 
-**Access levels (v12.73).** On top of the two sign-in roles a director can make someone a **Nurse** or an **Administrator** (Access level, on Add staff and a staff page). A Nurse signs in as staff and also opens each client's **Medical binder**; other staff don't see the Medical binder at all. An Administrator is a director: their invite gives director access. The Staff roster has an **Access** column (Staff, Nurse, Administrator).
+**Access levels (v12.73).** On top of the two sign-in roles a director can make someone a **Nurse** or an **Administrator** (Access level, on Add staff and a staff page). A Nurse signs in as staff, with staff access (each client's **Medical binder** included, as for all staff). An Administrator is a director: their invite gives director access. The Staff roster has an **Access** column (Staff, Nurse, Administrator).
 
 **Family.** Sees one client only: appointments, documents shared with them, and messages.
 
@@ -181,7 +181,7 @@ Under them are the team's own **client logs** (a sleep log, a seizure log, anyth
 
 **Appointments.** This client's appointments with a week strip, All, Upcoming, Past week, Past month, a search box and **Add appointment**. Click one to see it beside the list.
 
-**The binder tabs.** Each client has their own binders: the Daily Logs binder, the Medical binder, the Agency binder (face sheet, emergency info, insurance, IPP, SIR) and the Behavioral binder, plus any client binder the team added. The Medical binder is for directors and nurses only (v12.73): other staff don't get its tab or its documents. Each binder is a tab on the client's page, and the same binder shows on Documents under Client binders (one set of files, not two copies). A tab opens on the binder's folders as cards, then every document in it; click a folder card to open the folder, and **‹ Back** goes up a level, stopping at the binder.
+**The binder tabs.** Each client has their own binders: the Daily Logs binder, the Medical binder, the Agency binder (face sheet, emergency info, insurance, IPP, SIR) and the Behavioral binder, plus any client binder the team added. Each binder is a tab on the client's page, and the same binder shows on Documents under Client binders (one set of files, not two copies). A tab opens on the binder's folders as cards, then every document in it; click a folder card to open the folder, and **‹ Back** goes up a level, stopping at the binder.
 
 - The line under the heading says how many documents the binder holds and that it is synced with their binders on the Documents page.
 - **New from template**: pick a blank form; it opens as a draft in this client's files.
@@ -512,7 +512,7 @@ For each, choose Who and How (In the portal, Email). Staff see their own under S
 
 **17. Invite another director.** Your name > Settings > Team access > Invite a director > Full name, Email, Access level (Director or Administrator, both director access), Title > Create invite link > Email the invite now.
 
-**17a. Make someone a Nurse or an Administrator.** Staff > their name > Access level > pick one > Save (or Add staff / Edit details > Access level). A Nurse sees the Medical binder from their next visit. Administrator is director access, which comes with an invite: send them one (Invite) after picking it. To take director access away from someone who already signed in as an Administrator, remove their sign-in (Settings > Team access) and invite them again as Staff or Nurse.
+**17a. Make someone a Nurse or an Administrator.** Staff > their name > Access level > pick one > Save (or Add staff / Edit details > Access level). Administrator is director access, which comes with an invite: send them one (Invite) after picking it. To take director access away from someone who already signed in as an Administrator, remove their sign-in (Settings > Team access) and invite them again as Staff or Nurse.
 
 **18. Remove someone's sign-in.** Your name > Settings > Team access > Remove > Remove access. Their sign-in stops opening the workspace and any invite sent to them stops working. Their staff record stays.
 

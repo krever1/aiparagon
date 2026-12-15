@@ -15876,7 +15876,7 @@ function viewProfile(){
              ...(state.role==='director'?[[realSession()?'Team website':'Website',ONB.domain?`<a href="https://${esc(ONB.domain)}" target="_blank" style="color:var(--navy);font-weight:700">${esc(ONB.domain)}</a> <button class="btn ghost sm" onclick="editSite()">✎</button>`:'<span class="muted">Not provided</span> <button class="btn ghost sm" onclick="editSite()">＋ Add website</button>']]:[]),
              ['Role',esc(realSession()?((PERSON&&PERSON.title)||ME[state.role].role||ME[state.role].label||''):(ONB.roleTitle||ME[state.role].label||''))],
              ['Timezone',`${esc(tzEff().replace(/_/g,' '))}${TZ_FORCE?'':' (automatic)'} <button class="btn ghost sm" onclick="editTz()">✎</button>`],
-             ['Permission',state.role==='director'?'Administrator — full control of the organization':state.role==='staff'?(v1273Nurse()?'Nurse — staff access plus the Medical binder':'Care staff — assigned clients only'):'Family — one client only']]
+             ['Permission',state.role==='director'?'Administrator — full control of the organization':state.role==='staff'?(v1273Nurse()?'Nurse — staff access, including the Medical binder':'Care staff — assigned clients only'):'Family — one client only']]
             .map(([k,v])=>`<tr><td class="muted" style="width:110px">${k}</td><td>${v}</td></tr>`).join('')}
         </tbody></table></div>
       </section>
@@ -30744,12 +30744,12 @@ v1260DBarHtml=function(){ const h=_v1260DBarHtml1272.apply(this,arguments); if(!
 /*@@v1272js-end*/
 /* ══ v12.73 (Ezra's meeting notes, phase 3 of 4) ══════════════════════════════════════════════════════════════
    Nurse and Administrator are access levels on top of the database's two roles, not new roles: an Administrator
-   is a director (their invite gives director access), a Nurse signs in as staff and also opens each client's
-   Medical binder, which other staff no longer see. The page decides what each level sees (roleMayView, STAFF_NO
-   and FAMILY_OK are unchanged); the levels are one team settings row, `levels`, keyed by staff record. */
+   is a director (their invite gives director access), a Nurse signs in as staff, with staff access (which already
+   includes each client's Medical binder). What staff see is unchanged (roleMayView, STAFF_NO and FAMILY_OK too);
+   the levels are one team settings row, `levels`, keyed by staff record. */
 let LEVELS={s5:'nurse'};                                                // sid -> 'nurse' | 'admin'; anyone else is Staff (the sample nurse, demo only)
 const V1273_LV={staff:'Staff',nurse:'Nurse',admin:'Administrator'};
-const V1273_LVN={staff:'Staff access: their clients, logs, tasks and messages.',nurse:'Staff access, plus each client’s Medical binder.',admin:'Director access: the whole team, settings and staff.'};
+const V1273_LVN={staff:'Staff access: their clients, logs, tasks and messages.',nurse:'Staff access, including each client’s Medical binder.',admin:'Director access: the whole team, settings and staff.'};
 function v1273Lv(sid){ const v=sid&&LEVELS[sid]; return v==='nurse'||v==='admin'?v:'staff'; }
 function v1273LvRank(sid){ return ({admin:0,nurse:1,staff:2})[v1273Lv(sid)]; }
 function v1273LvPill(sid){ const v=v1273Lv(sid); return `<span class="pill ${v==='admin'?'ok':v==='nurse'?'info':'neutral'} v1273-lv" data-lv="${v}">${V1273_LV[v]}</span>`; }
@@ -30773,7 +30773,7 @@ function v1273LvSays(ch){
   if(!ch) return '';
   if(ch.lv==='admin') return 'Administrator is director access: it starts with their invite, so send them one (✉ Invite).';
   if(ch.was==='admin') return 'If they already signed in as an Administrator, they keep director access until you remove their sign-in (Settings › Team access) and invite them again.';
-  return ch.lv==='nurse'?'They see each client’s Medical binder from their next visit.':'They no longer see the Medical binder from their next visit.';
+  return '';
 }
 function v1273LvForm(sid){
   const st=staff(sid); if(!st||state.role!=='director') return;
@@ -30789,19 +30789,6 @@ function v1273LvFormSave(sid){
 }
 /* the signed-in person */
 function v1273Nurse(){ return state.role==='staff'&&v1273Lv(meSid())==='nurse'; }
-function v1273MedOk(){ return state.role!=='staff'||v1273Nurse(); }
-/* a client's binders: the Medical binder only for directors and nurses */
-const _v1260Keys1273=v1260Keys;
-v1260Keys=function(who){ const ks=_v1260Keys1273.apply(this,arguments); return who==='client'&&!v1273MedOk()?ks.filter(k=>k!=='Medical'):ks; };
-/* and its documents stay out of a staff member's lists, search and Ask Spectrum (put aside, back when allowed) */
-let V1273_MED=[];
-function v1273MedSync(){
-  try{
-    if(!v1273MedOk()){
-      for(let i=DOCS.length-1;i>=0;i--){ const d=DOCS[i]; if(d&&d.cid&&client(d.cid)&&docBinderOf(d)==='Medical'){ V1273_MED.unshift(d); DOCS.splice(i,1); } }
-    }else if(V1273_MED.length){ DOCS.push(...V1273_MED.splice(0)); }
-  }catch(e){ console.warn('[v12.73] medical',e); }
-}
 
 /* ── the face sheet: the client's main record, with a photo ── */
 const V1273_IMG=/\.(png|jpe?g|webp|gif)$/i;
@@ -30891,7 +30878,7 @@ async function v1273FsPrint(cid){
   logAudit('Printed face sheet',c.uci);
 }
 const _render1273=render;
-render=function(){ v1273MedSync(); const r=_render1273.apply(this,arguments); try{ v1273PhFill(); }catch(e){} return r; };
+render=function(){ const r=_render1273.apply(this,arguments); try{ v1273PhFill(); }catch(e){} return r; };
 /*@@v1273js-end*/
 captureSamples();   // end of script, every seed declared — still guaranteed before any hydration response lands
 

@@ -6,10 +6,10 @@
 //    UCI as the client's identifier;
 // 2. signed in: the photo goes to the storage bucket and the documents table, and shows again after a reload through a
 //    signed link;
-// 3. Nurse and Administrator: access levels on Add staff, a staff page, the invites and the Staff list; plain staff
-//    no longer see a client's Medical binder, a nurse does, directors do; the pages each role may open are unchanged;
+// 3. Nurse and Administrator: access levels on Add staff, a staff page, the invites and the Staff list; what staff
+//    see is unchanged (the Medical binder included), and so are the pages each role may open;
 // 4. a real team against the stand-in backend: an Administrator's invite gives director access, a Nurse's staff access,
-//    the nurse sees the Medical binder and a plain staff member does not; the levels are one team settings row;
+//    the nurse and a plain staff member both keep the Medical binder; the levels are one team settings row;
 // 5. a phone: the face sheet fits.
 // Usage: node tests/portal-v1273.test.js [baseline.html]
 const H = require('./lib/portal-harness');
@@ -214,23 +214,23 @@ const photoOf = (page, w, h, color) => page.evaluate(([w, h, color]) => {
     const DM = await page.evaluate(() => DOCS.filter((d) => d.cid && client(d.cid) && docBinderOf(d) === 'Medical').length);
     await page.evaluate(() => signIn('staff')); await page.waitForTimeout(300);
     await run(page, () => openClient('c5'), null, 300);
-    const SS = await page.evaluate(() => { const r = { me: meSid(), lv: v1273Lv(meSid()), keys: v1260Keys('client'), med: DOCS.filter((d) => docBinderOf(d) === 'Medical').length };
+    const SS = await page.evaluate(() => { const r = { me: meSid(), lv: v1273Lv(meSid()), keys: v1260Keys('client'), med: DOCS.filter((d) => d.cid && client(d.cid) && docBinderOf(d) === 'Medical').length };
       state.tab = 'b:Medical'; render(); r.tabAfter = state.tab; uploadDoc('c5'); r.up = [...el('udBinderKey').options].map((o) => o.value); closeAll();
       go('profile'); r.perm = el('view').innerText.match(/Permission\s*\n?\s*([^\n]+)/); r.perm = r.perm && r.perm[1]; return r; });
     const st1 = await page.evaluate(() => { openClient('c5'); return [...document.querySelectorAll('.v1271-tabs button')].map((b) => b.textContent.trim()); });
-    check('staff: a client’s page has no Medical binder tab', !st1.includes('Medical binder') && st1.includes('Daily Logs binder') && st1.includes('Agency binder'), JSON.stringify(st1));
-    check('…its documents are out of their lists (so search and Ask Spectrum don’t see them either), and a Medical tab link lands on another binder', SS.lv === 'staff' && SS.med === 0 && DM > 0 && SS.tabAfter !== 'b:Medical', JSON.stringify(SS));
-    check('…the upload window offers no Medical binder', !SS.up.includes('Medical') && SS.up.includes('Agency'), JSON.stringify(SS.up));
+    check('staff access is unchanged: a client’s page still has the Medical binder tab', st1.includes('Medical binder') && st1.includes('Daily Logs binder') && st1.includes('Agency binder'), JSON.stringify(st1));
+    check('…and every Medical document, and the Medical tab opens', SS.lv === 'staff' && SS.med === DM && DM > 0 && SS.tabAfter === 'b:Medical', JSON.stringify(SS));
+    check('…the upload window still offers the Medical binder', SS.up.includes('Medical') && SS.up.includes('Agency'), JSON.stringify(SS.up));
     check('…Account settings: Care staff', /Care staff/.test(SS.perm || ''), SS.perm);
     await page.evaluate(() => { LEVELS[meSid()] = 'nurse'; render(); }); await page.waitForTimeout(200);
     const NS = await page.evaluate(() => { openClient('c5'); const r = { tabs: [...document.querySelectorAll('.v1271-tabs button')].map((b) => b.textContent.trim()), med: DOCS.filter((d) => d.cid && client(d.cid) && docBinderOf(d) === 'Medical').length };
       go('profile'); r.perm = (el('view').innerText.match(/Permission\s*\n?\s*([^\n]+)/) || [])[1]; go('team'); r.view = state.view; return r; });
     check('a nurse: the Medical binder tab and every Medical document', NS.tabs.includes('Medical binder') && NS.med === DM, JSON.stringify(NS));
-    check('…Account settings: Nurse, staff access plus the Medical binder', /Nurse — staff access plus the Medical binder/.test(NS.perm || ''), NS.perm);
+    check('…Account settings: Nurse, staff access including the Medical binder', /Nurse — staff access, including the Medical binder/.test(NS.perm || ''), NS.perm);
     check('…still staff otherwise: the director’s pages stay closed (the Staff page)', NS.view !== 'team', NS.view);
     await page.evaluate(() => { delete LEVELS[meSid()]; signIn('director'); }); await page.waitForTimeout(300);
-    const DB = await page.evaluate(() => ({ med: DOCS.filter((d) => d.cid && client(d.cid) && docBinderOf(d) === 'Medical').length, put: V1273_MED.length }));
-    check('back as a director: every Medical document is there again', DB.med === DM && DB.put === 0, JSON.stringify(DB));
+    const DB = await page.evaluate(() => ({ med: DOCS.filter((d) => d.cid && client(d.cid) && docBinderOf(d) === 'Medical').length }));
+    check('back as a director: every Medical document is there', DB.med === DM, JSON.stringify(DB));
     // the pages each role may open did not change
     const RV = await page.evaluate(() => ({ staffNo: STAFF_NO.join(','), famOk: FAMILY_OK.join(',') }));
     check('the pages each role may open are as before (STAFF_NO, FAMILY_OK)', RV.staffNo === 'team,trainhub,templates,forms,directory,changelog,stafffiles,compliance,billing,integrations,newclient,staffpage' && RV.famOk === 'home,calendar,docs,messages,profile,meds', JSON.stringify(RV));
@@ -325,7 +325,7 @@ const photoOf = (page, w, h, color) => page.evaluate(([w, h, color]) => {
     const see = (page) => page.evaluate((cid) => { closeAll(); openClient(cid); return { me: meSid(), lv: v1273Lv(meSid()), tabs: [...document.querySelectorAll('.v1271-tabs button')].map((b) => b.textContent.trim()), lab: DOCS.some((d) => d.n === 'Lab work Dec.pdf') }; }, cid);
     const vN = await see(S.rn.page), vS = await see(S.dsp.page), vA = await see(S.adm.page);
     check('team: Noel, signed in, is a Nurse: the Medical binder tab and its lab work', vN.lv === 'nurse' && vN.me === PEOPLE[1].sid && vN.tabs.includes('Medical binder') && vN.lab, JSON.stringify(vN));
-    check('team: Sam, signed in, is staff: no Medical binder tab, no lab work', vS.lv === 'staff' && !vS.tabs.includes('Medical binder') && !vS.lab && vS.tabs.includes('Agency binder'), JSON.stringify(vS));
+    check('team: Sam, signed in, is staff: the Medical binder tab and its lab work too (staff access unchanged)', vS.lv === 'staff' && vS.tabs.includes('Medical binder') && vS.lab && vS.tabs.includes('Agency binder'), JSON.stringify(vS));
     check('team: Ivy, a director, sees it all', vA.tabs.includes('Medical binder') && vA.lab, JSON.stringify(vA));
     const team = await S.adm.page.evaluate(() => { closeAll(); go('team'); return { v: state.view, rows: [...document.querySelectorAll('#view table.tb tbody tr')].map((r) => (r.querySelector('.v1273-lv') || {}).textContent) }; });
     check('team: Ivy opens the Staff page, with each level listed', team.v === 'team' && team.rows.includes('Administrator') && team.rows.includes('Nurse') && team.rows.includes('Staff'), JSON.stringify(team));
