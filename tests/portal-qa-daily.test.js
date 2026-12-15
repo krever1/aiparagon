@@ -483,9 +483,9 @@ function faithful(B, extra) {
     await btn(page, '#view', 'Add appointment').click(); await settle(page, 300);
     check('client > Appointments > Add appointment starts with this client picked', await page.evaluate((c) => el('apClient').value === c, cid1));
     await page.evaluate(() => closeAll());
-    await page.locator('#view .tabs button:has-text("Files")').click(); await settle(page, 300);
+    await page.locator('#view .tabs button:has-text("Directory")').click(); await settle(page, 300);   // v12.71: Providers & contacts moved from Files to Directory
     await btn(page, '#view', 'Add contact').click(); await settle(page, 250); await page.fill('#cdN', 'Dr. Chen'); await page.fill('#cdR', 'Primary care'); await btn(page, '#modal', 'Save').click(); await settle(page, 300);
-    check('client > Files: the providers and contacts card saves a contact', JSON.stringify(B.prog(org, 'clientdir') || {}).includes('Dr. Chen'));
+    check('client > Directory: the providers and contacts card saves a contact', JSON.stringify(B.prog(org, 'clientdir') || {}).includes('Dr. Chen'));
     await reload(sp); await openClient(sp, UCI1);
     const st = await view(sp);
     check('client (staff): after a reload Tom sees the standing alerts bar, the new guardian and the director’s note', /Standing alerts\s*\n?\s*Allergy: latex · Fall risk/.test(st) && /Sister on file/.test(st) && /key is in the office/.test(st), st.slice(0, 400));

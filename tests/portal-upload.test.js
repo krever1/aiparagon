@@ -50,8 +50,8 @@ const FORM = path.join(H.FORMS, 'alta-medication-reason-for-use.pdf');
       title: !!el('ovDoneTitle').offsetParent, date: el('ovDoneDate').value, where: [...el('ovDoneWhere').options].map((o) => o.textContent), who: !!el('ovDoneWho').offsetParent,
       drop: el('ovDropT').textContent, go: el('ovGo').textContent, say: el('ovDoneSay').textContent }));
     check('a completed form: no AI note, no language, no "Upload the blank form"', !d.ai && !d.lang && !d.lock, JSON.stringify(d));
-    check('...a title, the date on it (today) and where to file it: a binder in Documents, a client’s file, a staff member’s file', d.title && /^\d{4}-\d\d-\d\d$/.test(d.date) && d.where.join('|') === 'A binder in Documents|A client’s file|A staff member’s file' && !d.who, JSON.stringify(d));
-    check('..."Choose the file" (PDF, Word or a photo) and the button says File it', /^Choose the file/.test(d.drop) && d.go === 'File it' && /binder on the Documents page/.test(d.say), JSON.stringify(d));
+    check('...a title, the date on it (today) and where to file it: a binder in Documents, a client’s file, a staff member’s file', d.title && /^\d{4}-\d\d-\d\d$/.test(d.date) && d.where.join('|') === 'A binder in Documents|A client’s file|A staff member’s file' && d.who, JSON.stringify(d));   // v12.71: started from the Medical binder (every client’s), it starts on A client’s file
+    check('..."Choose the file" (PDF, Word or a photo) and the button says File it', /^Choose the file/.test(d.drop) && d.go === 'File it' && /that client’s file/.test(d.say), JSON.stringify(d));
     await page.setInputFiles('#ovFile', FORM); await page.waitForTimeout(150);
     check('picking the file fills in its title', await page.evaluate(() => el('ovDoneTitle').value) === 'alta medication reason for use');
     await page.selectOption('#ovDoneWhere', 'client'); await page.waitForTimeout(100);
@@ -66,23 +66,23 @@ const FORM = path.join(H.FORMS, 'alta-medication-reason-for-use.pdf');
   {
     const { ctx, page } = await demo();
     const nTpl = await page.evaluate(() => TEMPLATES5.length);
-    const start = async () => { await page.evaluate(() => { closeAll(); go('forms'); ovUploadStart('Agency', 'done'); }); await page.waitForTimeout(250); await page.setInputFiles('#ovFile', FORM); await page.waitForTimeout(100); };
+    const start = async () => { await page.evaluate(() => { closeAll(); go('forms'); ovUploadStart('Facility', 'done'); }); await page.waitForTimeout(250); await page.setInputFiles('#ovFile', FORM); await page.waitForTimeout(100); };
     // a binder, in a subfolder
     await start();
     await page.fill('#ovDoneTitle', 'Medication reason, Dr. Chen signed');
-    await page.selectOption('#udBinderKey', 'Medical'); await page.waitForTimeout(100);
+    await page.selectOption('#udBinderKey', 'Facility'); await page.waitForTimeout(100);
     const sub = await page.evaluate(() => [...el('udSub').options].map((o) => o.value).find((v) => v && v !== '__add__'));
     await page.selectOption('#udSub', sub);
     await page.click('#ovGo'); await page.waitForTimeout(600);
-    let r = await page.evaluate(() => ({ open: el('modal').classList.contains('on'), tpl: TEMPLATES5.length, top: (COMPLETED.Medical || [])[0], doc: DOCS[0], tag: DOCTAG['|' + DOCS[0].n] }));
+    let r = await page.evaluate(() => ({ open: el('modal').classList.contains('on'), tpl: TEMPLATES5.length, top: (COMPLETED.Facility || [])[0], doc: DOCS[0], tag: DOCTAG['|' + DOCS[0].n] }));
     check('filed in a binder: no template is made', !r.open && r.tpl === nTpl, JSON.stringify({ open: r.open, tpl: r.tpl, nTpl }));
-    check('...it is in the Medical binder, in the subfolder picked, as "Completed form"', r.top && r.top.n === 'Medication reason, Dr. Chen signed.pdf' && r.top.sb === sub && r.doc.cat === 'Completed form' && !r.doc.cid && r.tag && r.tag.b === 'Medical' && r.tag.sb === sub, JSON.stringify(r));
-    check('...and it says where it went', (await toastText(page)) === `Filed in the Medical binder / ${sub} on the Documents page.`, await toastText(page));
-    const act = await page.evaluate(() => ({ row: (COMPLETED.Medical || [])[0].sub, a: DOC_ACT[0] && { k: DOC_ACT[0].k, w: DOC_ACT[0].w } }));
-    check('...its binder row and Recent activity say uploaded and name the binder, never "Agency" (v12.38.2)', /^Uploaded by \S/.test(act.row) && act.a && act.a.k === 'uploaded' && act.a.w === `Medical binder / ${sub}`, JSON.stringify(act));
+    check('...it is in the Facility binder, in the subfolder picked, as "Completed form"', r.top && r.top.n === 'Medication reason, Dr. Chen signed.pdf' && r.top.sb === sub && r.doc.cat === 'Completed form' && !r.doc.cid && r.tag && r.tag.b === 'Facility' && r.tag.sb === sub, JSON.stringify(r));
+    check('...and it says where it went', (await toastText(page)) === `Filed in the Facility binder / ${sub} on the Documents page.`, await toastText(page));
+    const act = await page.evaluate(() => ({ row: (COMPLETED.Facility || [])[0].sub, a: DOC_ACT[0] && { k: DOC_ACT[0].k, w: DOC_ACT[0].w } }));
+    check('...its binder row and Recent activity say uploaded and name the binder, never "Agency" (v12.38.2)', /^Uploaded by \S/.test(act.row) && act.a && act.a.k === 'uploaded' && act.a.w === `Facility binder / ${sub}`, JSON.stringify(act));
     await page.evaluate(() => { closeAll(); go('templates'); }); await page.waitForTimeout(400);
-    await page.click('#view [data-binder-row="Medical"] .v1256-open'); await page.waitForTimeout(300);   // v12.56: a binder opens on its own page
-    check('...it shows in the Medical binder on the Documents page', await page.evaluate(() => /Medical binder/.test(document.querySelector('#view h1').textContent) && /Medication reason, Dr\. Chen signed/.test(el('view').innerText)));
+    await page.click('#view [data-binder-row="Facility"] .v1256-open'); await page.waitForTimeout(300);   // v12.56: a binder opens on its own page
+    check('...it shows in the Facility binder on the Documents page', await page.evaluate(() => /Facility binder/.test(document.querySelector('#view h1').textContent) && /Medication reason, Dr\. Chen signed/.test(el('view').innerText)));
     // a client's file: the client must be picked
     await start();
     await page.selectOption('#ovDoneWhere', 'client'); await page.waitForTimeout(100);
@@ -125,7 +125,7 @@ const FORM = path.join(H.FORMS, 'alta-medication-reason-for-use.pdf');
     await page.fill('#liEmail', DIR); await page.fill('#liPw', S.password); await page.click('#liGo');
     await page.waitForFunction(() => typeof realSession === 'function' && realSession() && el('app').classList.contains('on'), null, { timeout: 15000 });
     await page.waitForTimeout(800);
-    await page.evaluate(() => { closeAll(); go('forms'); ovUploadStart('Agency', 'done'); }); await page.waitForTimeout(250);
+    await page.evaluate(() => { closeAll(); go('forms'); ovUploadStart('Facility', 'done'); }); await page.waitForTimeout(250);   // v12.71: the team's binder is Facility
     await page.setInputFiles('#ovFile', FORM); await page.fill('#ovDoneTitle', 'Signed agreement');
     await page.click('#ovGo'); await page.waitForTimeout(1200);
     const up = calls.filter((c) => /^POST \/storage\/v1\/object\/np-demo-docs\//.test(c));
@@ -215,8 +215,10 @@ const FORM = path.join(H.FORMS, 'alta-medication-reason-for-use.pdf');
     await page.waitForTimeout(500);
     const tid = await page.evaluate(() => { const id = ovT().id; ovSave(); return id; }); await page.waitForTimeout(600);
     const inTemplates = () => page.evaluate((nm) => { closeAll(); go('forms'); v1256TplGo('Agency', ''); const sec = el('v1256Rows'); return sec ? sec.innerText.split(nm).length - 1 : -1; }, NAME);   // v12.56: the Agency binder's own page
-    const inDocuments = () => page.evaluate((nm) => { closeAll(); state.docFocus = null; go('templates'); state.openBinder = 'Agency'; state.openSubs = subsOf('Agency').map((g) => subKey('Agency', g)).concat([subKey('Agency', '')]); render();
-      return [...document.querySelectorAll('#view .comp-line')].filter((x) => x.textContent.includes(nm)).length; }, NAME);
+    // v12.71: the Agency binder is every client’s own, so a filled-in copy is filed for a client and shows in their Agency binder tab
+    const CID = await page.evaluate(() => visibleClients()[0].id);
+    const inDocuments = () => page.evaluate(([nm, cid]) => { closeAll(); state.docFocus = null; go('clients'); openClient(cid); v1271TabGo(cid, 'Agency');
+      return [...document.querySelectorAll('#view .v1260-dr')].filter((x) => x.textContent.includes(nm)).length; }, [NAME, CID]);
     let s = await page.evaluate((id) => ({ n: TEMPLATES5.length, dest: tplById(id).dest }), tid);
     check('kept in Agency binder templates: one blank template, in Templates only', s.n === n0 + 1 && s.dest === 'Agency' && (await inTemplates()) === 1 && (await inDocuments()) === 0, JSON.stringify(s));
     const fillIn = async (drug) => {
@@ -224,14 +226,17 @@ const FORM = path.join(H.FORMS, 'alta-medication-reason-for-use.pdf');
       await page.evaluate((drug) => { const set = (lab, v) => { const n = [...document.querySelectorAll('#mdBody .ov-in')].find((x) => x.title === lab); if (n) { n.value = v; n.dispatchEvent(new Event('input', { bubbles: true })); } }; set('Consumer', '1234567'); set('Drug, row 1', drug); }, drug);
       return page.evaluate(() => { const b = [...document.querySelectorAll('#mdFoot button')].find((x) => /Sign and finalize/.test(x.textContent)); return (b ? b.getAttribute('onclick') : '').replace(/^docFinalise\('(.*)'\)$/, '$1'); });
     };
-    const fileIt = async () => { await page.waitForTimeout(400); const pk = await page.evaluate(() => ({ t: el('mdTitle').textContent, b: el('fpBinder') && el('fpBinder').value })); await page.evaluate(() => fpGo()); await page.waitForTimeout(800); return pk; };
+    const fileIt = async () => { await page.waitForTimeout(400); const pk = await page.evaluate(() => ({ t: el('mdTitle').textContent, b: el('fpBinder') && el('fpBinder').value }));
+      await page.evaluate(() => fpGo()); await page.waitForTimeout(200);
+      pk.asked = await page.evaluate(() => el('modal').classList.contains('on') && /Pick the client: the Agency binder is kept per client/.test(el('toastTxt').textContent));   // v12.71: no client binder without a client
+      await page.evaluate((cid) => { el('fpClient').value = cid; fpGo(); }, CID); await page.waitForTimeout(800); return pk; };
     const clean = () => page.evaluate((id) => !/Metformin|Lisinopril|Dr\. Feld/.test(JSON.stringify(tplById(id))), tid);
     // Save draft
     const d1 = await fillIn('Metformin');
     await page.evaluate((id) => docSave(id, true), d1);
     const pk1 = await fileIt();
     s = await page.evaluate((nm) => Object.values(FILED_DOCS).filter((f) => f.name === nm).map((f) => ({ st: f.status, refs: (f.refs || []).map((r) => r.cid || r.b), drug: (f.values || {})['Drug, row 1'] })), NAME);
-    check('Save draft on a filled-in copy: the picker starts on the Agency binder, and the draft is filed in Documents', pk1.b === 'Agency' && s.some((f) => f.st === 'draft' && f.refs.includes('Agency') && f.drug === 'Metformin') && (await inDocuments()) === 1, JSON.stringify({ pk1, s }));
+    check('Save draft on a filled-in copy: the picker starts on the Agency binder, asks for the client, and the draft is filed in their Agency binder', pk1.b === 'Agency' && pk1.asked && s.some((f) => f.st === 'draft' && f.refs.includes(CID) && !f.refs.includes('Agency') && f.drug === 'Metformin') && (await inDocuments()) === 1, JSON.stringify({ pk1, s }));
     { const st = { n: await page.evaluate(() => TEMPLATES5.length), shown: await inTemplates(), clean: await clean() }; check('...Templates still has the one blank template, with no answers in it', st.n === n0 + 1 && st.shown === 1 && st.clean, JSON.stringify(st)); }
     // Sign and finalize
     const d2 = await fillIn('Lisinopril');
@@ -242,7 +247,7 @@ const FORM = path.join(H.FORMS, 'alta-medication-reason-for-use.pdf');
     await page.evaluate(() => { const b = [...document.querySelectorAll('#mdFoot button')].find((x) => /Sign and finalize/.test(x.textContent)); if (b) b.click(); });
     const pk2 = await fileIt();
     s = await page.evaluate((nm) => Object.values(FILED_DOCS).filter((f) => f.name === nm).map((f) => ({ st: f.status, refs: (f.refs || []).map((r) => r.cid || r.b), drug: (f.values || {})['Drug, row 1'] })), NAME);
-    check('Sign and finalize: signed, and filed in Documents in the Agency binder', sig && pk2.b === 'Agency' && s.some((f) => f.st === 'final' && f.refs.includes('Agency') && f.drug === 'Lisinopril') && (await inDocuments()) === 2, JSON.stringify({ sig, pk2, s }));
+    check('Sign and finalize: signed, and filed in the client’s Agency binder', sig && pk2.b === 'Agency' && pk2.asked && s.some((f) => f.st === 'final' && f.refs.includes(CID) && f.drug === 'Lisinopril') && (await inDocuments()) === 2, JSON.stringify({ sig, pk2, s }));
     { const st = { n: await page.evaluate(() => TEMPLATES5.length), shown: await inTemplates(), clean: await clean() }; check('...Templates still has the one blank template, with no answers or signature in it', st.n === n0 + 1 && st.shown === 1 && st.clean, JSON.stringify(st)); }
     await ctx.close();
   }

@@ -314,11 +314,12 @@ const STOP = +(process.env.QA_STOP || 99);                        // development
     await card(page, 'Dashboard page names').locator('button:has-text("Rename pages")').click(); await settle(page, 300);
     await page.fill('#modal input[data-lbl="clients"]', 'People we support');
     await btn(page, '#modal', 'Save names').click(); await settle(page, 700);
-    await go(page, 'templates');
+    await go(page, 'forms');   // v12.71: the Agency binder is every client's, so it is renamed where the binders are listed (Templates)
     await page.locator('#layGear').click(); await settle(page, 300);
     await page.locator('#view .rn-live[data-rnk="binder:Agency"]').first().click(); await settle(page, 200);
     await page.fill('#view .rn-inp', 'Alta binder'); await page.press('#view .rn-inp', 'Enter'); await settle(page, 700);
     await btn(page, '#view', 'Done editing').click(); await settle(page, 400);
+    await go(page, 'templates');
     const nm = await page.evaluate(() => ({ nav: [...document.querySelectorAll('#nav .nav-item')].map((b) => [...b.childNodes].filter((x) => x.nodeType === 3).map((x) => x.textContent).join('').trim()), docs: el('view').innerText }));
     check('Names: the menu and the binder show the team\'s words (sidebar, Documents)', nm.nav.includes('People we support') && /Alta binder/.test(nm.docs), nm.nav.join('|'));
     // houses (how-to 12; v12.59: Calendar settings › Houses) and appointment types (the Calendar page's gear)

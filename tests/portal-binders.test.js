@@ -56,36 +56,36 @@ const PDF = (t) => Buffer.from(`%PDF-1.4\n1 0 obj<</Type/Catalog/Pages 2 0 R>>en
   };
   const fill = (lab, v) => page.evaluate(([lab, v]) => { const d = docById(window.__did); const i = d.fields.findIndex((f) => f.l === lab); const n = el('dg' + i); n.value = v; n.dispatchEvent(new Event('input', { bubbles: true })); }, [lab, v]);
 
-  // ---------------- 1. an upload in a team binder, renamed and deleted after a reload ----------------
-  await run(() => { go('templates'); uploadDoc('', 'General', { b: 'Medical', sb: 'Lab Works' }); });
+  // ---------------- 1. an upload in a team binder, renamed and deleted after a reload ----------------   (v12.71: the team binder is Facility; Medical is every client’s)
+  await run(() => { go('templates'); uploadDoc('', 'General', { b: 'Facility', sb: 'Licensing' }); });
   await page.setInputFiles('#udFile', { name: 'lab-result.pdf', mimeType: 'application/pdf', buffer: PDF('lab') });
   await page.fill('#udTitle', 'Lab result');
   await run(() => uploadDocSave(''), null, 900);
   await reload();
-  check('a binder upload is back after a reload with its file record (not the binder copy) in the document list', await page.evaluate(() => { const it = (COMPLETED.Medical || []).find((x) => x.n === 'Lab result.pdf'); const a = it && agencyFileOf('Medical', it); return !!a && a.cat === 'General' && !DOCS.some((d) => /^Completed — /.test(d.cat || '')); }));
-  await run(() => renameFiledTo('Medical', 'Lab result.pdf', 'Lab result Oct'));
+  check('a binder upload is back after a reload with its file record (not the binder copy) in the document list', await page.evaluate(() => { const it = (COMPLETED.Facility || []).find((x) => x.n === 'Lab result.pdf'); const a = it && agencyFileOf('Facility', it); return !!a && a.cat === 'General' && !DOCS.some((d) => /^Completed — /.test(d.cat || '')); }));
+  await run(() => renameFiledTo('Facility', 'Lab result.pdf', 'Lab result Oct'));
   await reload();
-  check('renamed after a reload: no record keeps the old name', (await page.evaluate(() => (COMPLETED.Medical || []).some((x) => x.n === 'Lab result Oct.pdf'))) && !rows((r) => r.n === 'Lab result.pdf').length && rows((r) => r.n === 'Lab result Oct.pdf').length === 2,
+  check('renamed after a reload: no record keeps the old name', (await page.evaluate(() => (COMPLETED.Facility || []).some((x) => x.n === 'Lab result Oct.pdf'))) && !rows((r) => r.n === 'Lab result.pdf').length && rows((r) => r.n === 'Lab result Oct.pdf').length === 2,
     JSON.stringify(rows((r) => /Lab result/.test(r.n)).map((r) => [r.n, r.cat])));
   opened.length = 0;
-  await run(() => compOpen((COMPLETED.Medical || []).find((x) => x.n === 'Lab result Oct.pdf')), null, 800);
+  await run(() => compOpen((COMPLETED.Facility || []).find((x) => x.n === 'Lab result Oct.pdf')), null, 800);
   check('...and it still opens its file', opened.some((u) => /sign\/np-demo-docs\/.+token=qa/.test(u)), JSON.stringify(opened));
-  await run(() => { const i = (COMPLETED.Medical || []).findIndex((x) => x.n === 'Lab result Oct.pdf'); completedRemove('Medical', i); }, null, 300);
+  await run(() => { const i = (COMPLETED.Facility || []).findIndex((x) => x.n === 'Lab result Oct.pdf'); completedRemove('Facility', i); }, null, 300);
   await confirmDel();
   await reload();
-  check('deleted after a reload: its records and its stored file are gone', !(await page.evaluate(() => (COMPLETED.Medical || []).some((x) => /Lab result/.test(x.n)))) && !rows((r) => /Lab result/.test(r.n)).length && !files(/lab-result/).length,
+  check('deleted after a reload: its records and its stored file are gone', !(await page.evaluate(() => (COMPLETED.Facility || []).some((x) => /Lab result/.test(x.n)))) && !rows((r) => /Lab result/.test(r.n)).length && !files(/lab-result/).length,
     JSON.stringify(rows((r) => /Lab result/.test(r.n)).map((r) => [r.n, r.cat])) + ' ' + files(/lab-result/).join());
 
   // a completed form filed straight into a binder (v12.38)
-  await run(() => { go('forms'); ovUploadStart('Medical', 'done'); });
+  await run(() => { go('forms'); ovUploadStart('Facility', 'done'); });
   await page.setInputFiles('#ovFile', { name: 'consent.pdf', mimeType: 'application/pdf', buffer: PDF('consent') });
   await page.fill('#ovDoneTitle', 'Consent');
   await run(() => ovUploadGo(), null, 900);
   await reload();
-  await run(() => renameFiledTo('Medical', 'Consent.pdf', 'Consent signed'));
+  await run(() => renameFiledTo('Facility', 'Consent.pdf', 'Consent signed'));
   await reload();
   check('a completed form in a binder, renamed after a reload: its own record follows', !rows((r) => r.n === 'Consent.pdf').length && rows((r) => r.n === 'Consent signed.pdf' && r.cat === 'Completed form').length === 1, JSON.stringify(rows((r) => /Consent/.test(r.n)).map((r) => [r.n, r.cat])));
-  await run(() => { const i = (COMPLETED.Medical || []).findIndex((x) => /Consent/.test(x.n)); completedRemove('Medical', i); }, null, 300);
+  await run(() => { const i = (COMPLETED.Facility || []).findIndex((x) => /Consent/.test(x.n)); completedRemove('Facility', i); }, null, 300);
   await confirmDel();
   await reload();
   check('...deleted: its records and stored file are gone', !rows((r) => /Consent/.test(r.n)).length && !files(/consent/).length, JSON.stringify(rows((r) => /Consent/.test(r.n)).map((r) => [r.n, r.cat])) + ' ' + files(/consent/).join());
@@ -98,7 +98,7 @@ const PDF = (t) => Buffer.from(`%PDF-1.4\n1 0 obj<</Type/Catalog/Pages 2 0 R>>en
   await reload();
   await run(() => { const d = DOCS.find((x) => x.cid === 'cl-a' && x.n === 'CBC.pdf'); docRenameTo(d.id, 'cl-a', d.n, 'CBC Oct'); });
   await reload();
-  check('a client’s document renamed: its team-binder copy is renamed too, in the database', (await page.evaluate(() => (COMPLETED.Medical || []).some((x) => x.n === 'CBC Oct.pdf'))) && !rows((r) => r.n === 'CBC.pdf').length, JSON.stringify(rows((r) => /CBC/.test(r.n)).map((r) => [r.n, r.cat, r.cid])));
+  check('a client’s document renamed: no record keeps the old name, and there is no team-binder copy (v12.71: the Medical binder is the client’s own)', !(await page.evaluate(() => Object.keys(COMPLETED).some((k) => (COMPLETED[k] || []).some((x) => /^CBC/.test(x.n))))) && !rows((r) => r.n === 'CBC.pdf').length && rows((r) => r.n === 'CBC Oct.pdf' && r.cid === 'cl-a').length === 1 && !rows((r) => /CBC/.test(r.n) && !r.cid).length, JSON.stringify(rows((r) => /CBC/.test(r.n)).map((r) => [r.n, r.cat, r.cid])));
   await run(() => editDocMeta('cl-a', 'CBC Oct.pdf'));
   await page.fill('#edN', 'CBC final');
   await run(() => saveDocMeta('cl-a', 'CBC Oct.pdf'), null, 400);
@@ -107,14 +107,19 @@ const PDF = (t) => Buffer.from(`%PDF-1.4\n1 0 obj<</Type/Catalog/Pages 2 0 R>>en
   check('a new title from "Edit category and date" keeps it in Medical / Lab Works', pl && pl.b === 'Medical' && pl.sb === 'Lab Works', JSON.stringify(pl));
   await run(() => { window.__printed = []; exportClientBinder('cl-a'); });
   check('a client’s binder export lists it under Medical / Lab Works', await page.evaluate(() => /CBC final\.pdf<\/td><td>Medical binder<\/td><td>Lab Works<\/td>/.test(window.__printed.pop() || '')));
-  // linked into another client's file, it opens
+  // a facility document linked into a client's file, it opens (v12.71: a client's own documents are in their binders, so a link comes from the Facility binder)
+  await run(() => { go('templates'); uploadDoc('', 'General', { b: 'Facility', sb: 'Policies and Procedures' }); });
+  await page.setInputFiles('#udFile', { name: 'house-rules.pdf', mimeType: 'application/pdf', buffer: PDF('rules') });
+  await page.fill('#udTitle', 'House rules');
+  await run(() => uploadDocSave(''), null, 900);
+  await reload();
   await run(() => linkDocForm('cl-b'));
-  await page.fill('#ldQ', 'CBC final'); await page.waitForTimeout(150);
+  await page.fill('#ldQ', 'House rules'); await page.waitForTimeout(150);
   await run(() => linkDocGo(0), null, 400);
   await reload();
   opened.length = 0;
-  await run(() => { const d = DOCS.find((x) => x.cid === 'cl-b' && x.n === 'CBC final.pdf'); openStoredDoc(d.id, d.n); }, null, 800);
-  check('a document linked into another client’s file opens its file', opened.some((u) => /sign\/np-demo-docs\/.+token=qa/.test(u)), JSON.stringify(opened));
+  await run(() => { const d = DOCS.find((x) => x.cid === 'cl-b' && x.n === 'House rules.pdf'); openStoredDoc(d.id, d.n); }, null, 800);
+  check('a facility document linked into a client’s file opens its file', opened.some((u) => /sign\/np-demo-docs\/.+token=qa/.test(u)), JSON.stringify(opened));
   // a client's own upload with no binder copy: deleting it deletes its file
   await run(() => { go('clients'); openClient('cl-b', 'documents'); uploadDoc('cl-b', 'General', { b: 'Agency', sb: '', who: 'client' }); });
   await page.setInputFiles('#udFile', { name: 'id-card.pdf', mimeType: 'application/pdf', buffer: PDF('id') });
@@ -124,7 +129,7 @@ const PDF = (t) => Buffer.from(`%PDF-1.4\n1 0 obj<</Type/Catalog/Pages 2 0 R>>en
   await run(() => delDoc('cl-b', 'ID card.pdf'), null, 300);
   await confirmDel();
   check('deleting it from the client’s file deletes its stored file too', !files(/id-card/).length && !rows((r) => r.n === 'ID card.pdf').length, files(/id-card/).join());
-  check('...while a file the team binder still uses is kept', files(/cbc/).length === 1);
+  check('...while a file another client’s record still uses is kept', files(/cbc/).length === 1);
 
   // ---------------- 3. New from template, signed, after reloads ----------------
   await run(() => { go('clients'); openClient('cl-a', 'documents'); tplPickFor('client', 'cl-a'); });

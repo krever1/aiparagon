@@ -71,7 +71,7 @@ function check(label, ok, detail) {
 
     // the Documents page: binders are still renamed in place while editing
     await page.evaluate(() => { go('templates'); pageEdit(true); }); await page.waitForTimeout(300);
-    check('Documents, while editing: binder names can be typed over in place', await page.evaluate(() => !!document.querySelector('#view .rn-live[data-rnk="binder:Agency"]')));
+    check('Documents, while editing: binder names can be typed over in place (v12.71: the Facility binder on the Documents shelf)', await page.evaluate(() => !!document.querySelector('#view .rn-live[data-rnk="binder:Facility"]')));
     await page.evaluate(() => pageEdit(false));
 
     // Home keeps its own gear; Calendar's gear is Calendar settings

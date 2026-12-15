@@ -29,12 +29,15 @@ function check(label, ok, detail) {
     return { ctx, page };
   }
   const has = (page) => page.evaluate(() => typeof v1257DocMove === 'function');
-  const seed = (page) => page.evaluate(() => {
-    const m = subsOf('Medical'), d = subsOf('Daily');
-    COMPLETED.Medical = [{ n: 'qa-lab-nov.pdf', sub: 'Uploaded by QA', sb: m[0], at: '2026-11-24' }, { n: 'qa-lab-oct.pdf', sub: 'Uploaded by QA', sb: m[0], at: '2026-10-20' }, { n: 'qa-dental.pdf', sub: '', sb: '', at: '2026-11-02' }];
-    COMPLETED.Daily = [{ n: 'qa-drill.pdf', sub: '', sb: d[0], at: '2026-11-28' }];
+  // v12.71: Medical and Daily Logs are every client's binders now, so the team's documents are moved between two made-up team binders
+  const MK = () => { if (!CUSTOM_BINDERS.some((b) => b.key === 'tmA')) { CUSTOM_BINDERS.push({ key: 'tmA', name: 'QA records binder', sub: 'Team records', section: false }, { key: 'tmB', name: 'QA logs binder', sub: 'Team logs', section: false });
+    FOLDER_NAMES.tmA = 'QA records binder'; FOLDER_NAMES.tmB = 'QA logs binder'; SUB_BINDERS.tmA = ['Intake', 'Reviews', 'Licensing', 'Inspections', 'Contracts', 'Insurance', 'Vendors']; SUB_BINDERS.tmB = ['Drills', 'Temps']; } };
+  const seed = (page) => page.evaluate(`(${MK.toString()})()`).then(() => page.evaluate(() => {
+    const m = subsOf('tmA'), d = subsOf('tmB');
+    COMPLETED.tmA = [{ n: 'qa-lab-nov.pdf', sub: 'Uploaded by QA', sb: m[0], at: '2026-11-24' }, { n: 'qa-lab-oct.pdf', sub: 'Uploaded by QA', sb: m[0], at: '2026-10-20' }, { n: 'qa-dental.pdf', sub: '', sb: '', at: '2026-11-02' }];
+    COMPLETED.tmB = [{ n: 'qa-drill.pdf', sub: '', sb: d[0], at: '2026-11-28' }];
     return { m, d };
-  });
+  }));
   const find = (page, n) => page.evaluate((n) => { for (const k of Object.keys(COMPLETED)) { const x = (COMPLETED[k] || []).find((y) => y.n === n); if (x) return { b: k, sb: x.sb || '' }; } return null; }, n);
   const toast = (page) => page.evaluate(() => ({ t: (el('toastTxt') || {}).textContent || '', undo: !!el('toastUndo') }));
   async function drag(page, from, to) {                                // a real mouse drag, in steps
@@ -60,7 +63,7 @@ function check(label, ok, detail) {
       cli: document.querySelectorAll('#view [data-cbin]').length, stf: document.querySelectorAll('#view [data-sbin]').length, clients: visibleClients().length, staffN: visibleStaff().length }));
     check('APP_VERSION is v12.57 beta or later', /^v12\.(5[7-9]|[6-9]\d)(\.\d+)? beta$/.test(v.ver), v.ver);
     check('Documents opens on the Binder shelf: search, Sort, Undo and Redo at the top', v.eye === 'Binder shelf' && v.tools, JSON.stringify(v).slice(0, 200));
-    check('...then Agency binders, Recent documents, Client binders, Staff binders (Erica’s v1.5 order)', ['Agency binders', 'Recent documents', 'Client binders', 'Staff binders'].every((w, i, a) => v.h2.indexOf(w) > -1 && (i === 0 || v.h2.indexOf(a[i - 1]) < v.h2.indexOf(w))), v.h2.join('|'));
+    check('...then Client binders, Facility binders, Recent documents, Staff binders (v12.71: each client’s binders first)', ['Client binders', 'Facility binders', 'Recent documents', 'Staff binders'].every((w, i, a) => v.h2.indexOf(w) > -1 && (i === 0 || v.h2.indexOf(a[i - 1]) < v.h2.indexOf(w))), v.h2.join('|'));
     check('Recent documents: Name, Type, Updated, newest first, across every binder', v.head.join('|') === 'Name|Type|Updated' && v.recent.join('|') === 'qa-drill.pdf|qa-lab-nov.pdf|qa-dental.pdf|qa-lab-oct.pdf', JSON.stringify({ h: v.head, r: v.recent }));
     check('each client and each staff member has a binder card', v.cli === Math.min(15, v.clients) && v.stf === Math.min(15, v.staffN), JSON.stringify(v));
     await page.fill('#v1257Q', 'lab'); await page.waitForTimeout(250);
@@ -71,34 +74,34 @@ function check(label, ok, detail) {
     check('Sort by Name', (await page.evaluate(() => [...document.querySelectorAll('#view .v1257-dr')].map((r) => r.dataset.ddn).join('|'))) === 'qa-dental.pdf|qa-drill.pdf|qa-lab-nov.pdf|qa-lab-oct.pdf');
     await page.selectOption('#view .v1257-sort select', 'custom'); await page.waitForTimeout(200);
     // a recent document dragged onto another binder's card
-    if (ok) await drag(page, row(page, 'qa-dental.pdf'), page.locator('#view [data-binder-row="Daily"]'));
+    if (ok) await drag(page, row(page, 'qa-dental.pdf'), page.locator('#view [data-binder-row="tmB"]'));
     const d1 = await find(page, 'qa-dental.pdf'), t1 = await toast(page);
-    check('drag (no edit mode): a document dropped on a binder card moves into that binder, not under a tab', d1 && d1.b === 'Daily' && d1.sb === '', JSON.stringify(d1));
-    check('...and the message says where, with Undo on it', /^Moved qa-dental\.pdf to Daily Logs binder\.$/.test(t1.t) && t1.undo, JSON.stringify(t1));
+    check('drag (no edit mode): a document dropped on a binder card moves into that binder, not under a tab', d1 && d1.b === 'tmB' && d1.sb === '', JSON.stringify(d1));
+    check('...and the message says where, with Undo on it', /^Moved qa-dental\.pdf to QA logs binder\.$/.test(t1.t) && t1.undo, JSON.stringify(t1));
     if (ok) { await page.click('#toastUndo'); await page.waitForTimeout(300); }
     const d2 = await find(page, 'qa-dental.pdf');
-    check('Undo on the message puts it back where it was', d2 && d2.b === 'Medical' && d2.sb === '' && /^Undone: the move of qa-dental\.pdf\.$/.test((await toast(page)).t), JSON.stringify(d2));
+    check('Undo on the message puts it back where it was', d2 && d2.b === 'tmA' && d2.sb === '' && /^Undone: the move of qa-dental\.pdf\.$/.test((await toast(page)).t), JSON.stringify(d2));
     await page.click('#view .v1257-urb[aria-label^="Redo"]').catch(() => {}); await page.waitForTimeout(300);
-    check('Redo (the ↷ button) moves it again', ((await find(page, 'qa-dental.pdf')) || {}).b === 'Daily');
+    check('Redo (the ↷ button) moves it again', ((await find(page, 'qa-dental.pdf')) || {}).b === 'tmB');
     await page.keyboard.press('Control+z'); await page.waitForTimeout(300);
-    check('Ctrl+Z undoes it again', ((await find(page, 'qa-dental.pdf')) || {}).b === 'Medical');
+    check('Ctrl+Z undoes it again', ((await find(page, 'qa-dental.pdf')) || {}).b === 'tmA');
     await page.keyboard.press('Control+Shift+Z'); await page.waitForTimeout(300);
-    check('Ctrl+Shift+Z redoes it', ((await find(page, 'qa-dental.pdf')) || {}).b === 'Daily');
+    check('Ctrl+Shift+Z redoes it', ((await find(page, 'qa-dental.pdf')) || {}).b === 'tmB');
     await page.keyboard.press('Control+z'); await page.waitForTimeout(300);
     // picked documents: Move to…, Delete
     await page.check('#view .v1257-dr[data-ddn="qa-lab-nov.pdf"] .v1256-ck'); await page.check('#view .v1257-dr[data-ddn="qa-lab-oct.pdf"] .v1256-ck'); await page.waitForTimeout(150);
     const bar = await page.evaluate(() => (el('v1257Bar') || {}).innerText || '');
     check('picking two shows “2 documents picked” with Move to…, Delete and Clear', /2 documents picked/.test(bar) && /Move to/.test(bar) && /Delete/.test(bar) && /Clear/.test(bar), bar);
     await page.click('#v1257Bar button:has-text("Move to")'); await page.waitForTimeout(250);
-    await page.selectOption('#fpBinder', 'Agency'); await page.waitForTimeout(150);
-    const ag = await page.evaluate(() => subsOf('Agency')[1]);
+    await page.selectOption('#fpBinder', 'Facility'); await page.waitForTimeout(150);
+    const ag = await page.evaluate(() => subsOf('Facility')[1]);
     await page.selectOption('#fpSub', ag); await page.click('#mdFoot button:has-text("Move")'); await page.waitForTimeout(350);
     const mv = [await find(page, 'qa-lab-nov.pdf'), await find(page, 'qa-lab-oct.pdf')];
-    check('Move to… moves every picked document to the binder and tab chosen', mv.every((x) => x && x.b === 'Agency' && x.sb === ag), JSON.stringify(mv));
-    check('...and says so', (await toast(page)).t === `Moved 2 documents to Agency binder / ${ag}.`, (await toast(page)).t);
+    check('Move to… moves every picked document to the binder and tab chosen', mv.every((x) => x && x.b === 'Facility' && x.sb === ag), JSON.stringify(mv));
+    check('...and says so', (await toast(page)).t === `Moved 2 documents to Facility binder / ${ag}.`, (await toast(page)).t);
     await page.keyboard.press('Control+z'); await page.waitForTimeout(300);
-    const back = [await find(page, 'qa-lab-nov.pdf'), await find(page, 'qa-lab-oct.pdf')], m0 = await page.evaluate(() => subsOf('Medical')[0]);
-    check('one Undo puts both back, in their order', back.every((x) => x && x.b === 'Medical' && x.sb === m0) && (await page.evaluate(() => COMPLETED.Medical.map((x) => x.n).join('|'))).startsWith('qa-lab-nov.pdf|qa-lab-oct.pdf'), JSON.stringify(back) + (await toast(page)).t);
+    const back = [await find(page, 'qa-lab-nov.pdf'), await find(page, 'qa-lab-oct.pdf')], m0 = await page.evaluate(() => subsOf('tmA')[0]);
+    check('one Undo puts both back, in their order', back.every((x) => x && x.b === 'tmA' && x.sb === m0) && (await page.evaluate(() => COMPLETED.tmA.map((x) => x.n).join('|'))).startsWith('qa-lab-nov.pdf|qa-lab-oct.pdf'), JSON.stringify(back) + (await toast(page)).t);
     await page.check('#view .v1257-dr[data-ddn="qa-drill.pdf"] .v1256-ck'); await page.waitForTimeout(100);
     await page.click('#v1257Bar button:has-text("Delete")'); await page.waitForTimeout(200);
     const ask = await page.evaluate(() => ({ t: el('mdTitle').textContent, b: el('mdBody').innerText }));
@@ -113,30 +116,30 @@ function check(label, ok, detail) {
   {
     const { ctx, page } = await demo();
     const ok = await has(page); const { m } = ok ? await seed(page) : { m: [] };
-    await page.evaluate(() => { closeAll(); go('templates'); v1256DocGo('Medical'); }); await page.waitForTimeout(300);
+    await page.evaluate(() => { closeAll(); go('templates'); v1256DocGo('tmA'); }); await page.waitForTimeout(300);
     const b = await page.evaluate(() => ({ tabs: document.querySelectorAll('#view .v1256-fc[data-dtab]').length, cap: ((document.querySelector('#view .v1256-folders .v1257-sh') || {}).innerText || ''), hint: ((document.querySelector('#view .v1257-hint') || {}).textContent || ''), rows: document.querySelectorAll('#view .v1257-dr[draggable="true"]').length, edit: !!state.docEdit }));
     check('a binder’s page: its tabs (“Click a tab to open it.”), and its documents in one table, each draggable without edit mode', b.tabs === m.length + 1 && /Click a folder to open it/.test(b.cap) && b.rows === 3 && !b.edit, JSON.stringify(b));
     check('...with Erica’s line: drag onto a tab, a binder or the path at the top; Move to… does the same', /Drag documents onto a folder, a binder or the path at the top to move them\. Use Move to… to do the same without dragging/.test(b.hint), b.hint);
-    if (ok) await drag(page, row(page, 'qa-lab-nov.pdf'), page.locator(`#view .v1256-fc[data-dtab="Medical::${m[3]}"]`));
+    if (ok) await drag(page, row(page, 'qa-lab-nov.pdf'), page.locator(`#view .v1256-fc[data-dtab="tmA::${m[3]}"]`));
     check('drag a document onto a tab card: it moves under that tab', ((await find(page, 'qa-lab-nov.pdf')) || {}).sb === m[3], JSON.stringify(await find(page, 'qa-lab-nov.pdf')));
-    check('...and keeps its place in the binder', (await page.evaluate(() => COMPLETED.Medical[0].n)) === 'qa-lab-nov.pdf');
+    check('...and keeps its place in the binder', (await page.evaluate(() => COMPLETED.tmA[0].n)) === 'qa-lab-nov.pdf');
     // two picked, dragged as one
     await page.check('#view .v1257-dr[data-ddn="qa-lab-oct.pdf"] .v1256-ck'); await page.check('#view .v1257-dr[data-ddn="qa-dental.pdf"] .v1256-ck'); await page.waitForTimeout(100);
-    if (ok) await drag(page, row(page, 'qa-dental.pdf'), page.locator(`#view .v1256-fc[data-dtab="Medical::${m[5]}"]`));
+    if (ok) await drag(page, row(page, 'qa-dental.pdf'), page.locator(`#view .v1256-fc[data-dtab="tmA::${m[5]}"]`));
     const two = [await find(page, 'qa-lab-oct.pdf'), await find(page, 'qa-dental.pdf')];
     check('dragging one of two picked documents moves both', two.every((x) => x && x.sb === m[5]), JSON.stringify(two));
     // a tab's page: back out to the binder through the path at the top
-    await page.click(`#view .v1256-fc[data-dtab="Medical::${m[5]}"]`); await page.waitForTimeout(300);
+    await page.click(`#view .v1256-fc[data-dtab="tmA::${m[5]}"]`); await page.waitForTimeout(300);
     const tp = await page.evaluate(() => ({ h1: document.querySelector('#view h1').textContent.trim(), rows: [...document.querySelectorAll('#view .v1257-dr')].map((r) => r.dataset.ddn) }));
     check('a tab opens with only its documents', tp.rows.length === 2, JSON.stringify(tp));
-    if (ok) await drag(page, row(page, 'qa-dental.pdf'), page.locator('#view .v1256-cr[data-dbin="Medical"]'));
+    if (ok) await drag(page, row(page, 'qa-dental.pdf'), page.locator('#view .v1256-cr[data-dbin="tmA"]'));
     check('drag onto the binder in the path at the top: it leaves the tab (not under a tab)', ((await find(page, 'qa-dental.pdf')) || {}).sb === '', JSON.stringify(await find(page, 'qa-dental.pdf')));
     // rename can be undone
-    await page.evaluate(() => v1256DocGo('Medical')); await page.waitForTimeout(250);
-    await page.evaluate(() => renameFiledTo('Medical', 'qa-lab-oct.pdf', 'qa-lab-october')); await page.waitForTimeout(200);
-    const rn = await page.evaluate(() => COMPLETED.Medical.some((x) => x.n === 'qa-lab-october.pdf'));
+    await page.evaluate(() => v1256DocGo('tmA')); await page.waitForTimeout(250);
+    await page.evaluate(() => renameFiledTo('tmA', 'qa-lab-oct.pdf', 'qa-lab-october')); await page.waitForTimeout(200);
+    const rn = await page.evaluate(() => COMPLETED.tmA.some((x) => x.n === 'qa-lab-october.pdf'));
     await page.keyboard.press('Control+z'); await page.waitForTimeout(300);
-    check('a rename can be undone too (Ctrl+Z)', rn && await page.evaluate(() => COMPLETED.Medical.some((x) => x.n === 'qa-lab-oct.pdf') && !COMPLETED.Medical.some((x) => x.n === 'qa-lab-october.pdf')));
+    check('a rename can be undone too (Ctrl+Z)', rn && await page.evaluate(() => COMPLETED.tmA.some((x) => x.n === 'qa-lab-oct.pdf') && !COMPLETED.tmA.some((x) => x.n === 'qa-lab-october.pdf')));
     // the scroll follows a drag near the edge of the window
     await page.setViewportSize({ width: 1440, height: 700 }); await page.evaluate(() => window.scrollTo(0, 400)); await page.waitForTimeout(150);
     const r0 = row(page, 'qa-lab-nov.pdf'); await r0.scrollIntoViewIfNeeded(); const y0 = await page.evaluate(() => scrollY), bb = await r0.boundingBox();
@@ -204,7 +207,7 @@ function check(label, ok, detail) {
   {
     const { ctx, page } = await demo(null, { width: 390, height: 844 });
     if (await has(page)) await seed(page);
-    for (const [label, fn] of [['the shelf', () => { closeAll(); go('templates'); }], ['a binder', () => v1256DocGo('Medical')], ['a tab', () => v1256DocGo('Medical', subsOf('Medical')[0])], ['Templates', () => go('forms')]]) {
+    for (const [label, fn] of [['the shelf', () => { closeAll(); go('templates'); }], ['a binder', () => v1256DocGo('tmA')], ['a tab', () => v1256DocGo('tmA', subsOf('tmA')[0])], ['Templates', () => go('forms')]]) {
       await page.evaluate(fn); await page.waitForTimeout(300);
       check('phone (390): ' + label + ' fits, nothing scrolls sideways', await page.evaluate(() => document.scrollingElement.scrollWidth <= innerWidth + 1));
     }
@@ -231,27 +234,28 @@ function check(label, ok, detail) {
     await page.waitForFunction(() => !document.documentElement.classList.contains('np-boot'), null, { timeout: 15000 });
     await page.fill('#liEmail', DIR); await page.fill('#liPw', S.password); await page.click('#liGo'); await ready();
     const ok = await has(page);
-    for (const [f, t] of [['lab-a.pdf', 'Lab A'], ['lab-b.pdf', 'Lab B']]) {             // two uploads in the Medical binder, no tab
-      await run(() => { go('templates'); uploadDoc('', 'General', { b: 'Medical', sb: '' }); });
+    await page.evaluate(`(${MK.toString()})()`); await page.evaluate(() => { bindersSave(); subBindersSave(); }); await page.waitForTimeout(300);
+    for (const [f, t] of [['lab-a.pdf', 'Lab A'], ['lab-b.pdf', 'Lab B']]) {             // two uploads in a team binder, no tab
+      await run(() => { go('templates'); uploadDoc('', 'General', { b: 'tmA', sb: '' }); });
       await page.setInputFiles('#udFile', { name: f, mimeType: 'application/pdf', buffer: PDF(f) });
       await page.fill('#udTitle', t); await run(() => uploadDocSave(''), null, 900);
     }
     await reload();
-    const tabs = await page.evaluate(() => subsOf('Medical'));
-    check('signed in: two uploads in the Medical binder, under no tab, after a reload', JSON.stringify(await find(page, 'Lab A.pdf')) === '{"b":"Medical","sb":""}' && (await find(page, 'Lab B.pdf') || {}).b === 'Medical', saved(/Lab/));
+    const tabs = await page.evaluate(() => subsOf('tmA'));
+    check('signed in: two uploads in a team binder, under no tab, after a reload', JSON.stringify(await find(page, 'Lab A.pdf')) === '{"b":"tmA","sb":""}' && (await find(page, 'Lab B.pdf') || {}).b === 'tmA', saved(/Lab/));
 
-    await run(() => { closeAll(); go('templates'); v1256DocGo('Medical'); });
-    if (ok) await drag(page, row(page, 'Lab A.pdf'), page.locator(`#view .v1256-fc[data-dtab="Medical::${tabs[2]}"]`));
+    await run(() => { closeAll(); go('templates'); v1256DocGo('tmA'); });
+    if (ok) await drag(page, row(page, 'Lab A.pdf'), page.locator(`#view .v1256-fc[data-dtab="tmA::${tabs[2]}"]`));
     await reload();
     check('a document dragged onto a tab is still under it after a reload (saved)', (await find(page, 'Lab A.pdf') || {}).sb === tabs[2], JSON.stringify(await find(page, 'Lab A.pdf')) + ' ' + saved(/Lab A/));
 
     await run(() => { closeAll(); go('templates'); });
-    if (ok) await drag(page, row(page, 'Lab B.pdf'), page.locator('#view [data-binder-row="Daily"]').first());
+    if (ok) await drag(page, row(page, 'Lab B.pdf'), page.locator('#view [data-binder-row="tmB"]').first());
     await reload();
-    check('a document dragged onto another binder is still there after a reload', (await find(page, 'Lab B.pdf') || {}).b === 'Daily', JSON.stringify(await find(page, 'Lab B.pdf')) + ' ' + saved(/Lab B/));
+    check('a document dragged onto another binder is still there after a reload', (await find(page, 'Lab B.pdf') || {}).b === 'tmB', JSON.stringify(await find(page, 'Lab B.pdf')) + ' ' + saved(/Lab B/));
 
-    await run(() => { closeAll(); go('templates'); v1256DocGo('Medical'); });
-    if (ok) await drag(page, row(page, 'Lab A.pdf'), page.locator(`#view .v1256-fc[data-dtab="Medical::${tabs[4]}"]`));
+    await run(() => { closeAll(); go('templates'); v1256DocGo('tmA'); });
+    if (ok) await drag(page, row(page, 'Lab A.pdf'), page.locator(`#view .v1256-fc[data-dtab="tmA::${tabs[4]}"]`));
     const moved = (await find(page, 'Lab A.pdf') || {}).sb;
     await page.keyboard.press('Control+z'); await page.waitForTimeout(600);
     await reload();

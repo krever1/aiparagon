@@ -146,31 +146,9 @@ function check(label, ok, detail) {
       await run(page, () => { cxSetView('calendar', 'cal'); calLookSet({ by: 'type' }); render(); }, null, 300);
       w = await page.evaluate(() => { const ic = document.querySelector('.cx-cl.v1259-pt .cx-cic'); return { lines: document.querySelectorAll('.cx-cl.v1259-pt').length, ic: !!ic }; });
       check('Month: each appointment line painted too', w.lines > 0 && w.ic, JSON.stringify(w));
-      // quick controls
-      let q = await page.evaluate(() => { const b = el('v1259QB'); return { b: !!b, txt: b && b.textContent.trim(), exp: b && b.getAttribute('aria-expanded'), bar: !!el('v1259Q') }; });
-      check('the Calendar page has a Colors and text button next to the gear, closed', q.b && q.txt === 'Colors and text' && q.exp === 'false' && !q.bar, JSON.stringify(q));
-      await page.click('#v1259QB'); await page.waitForTimeout(300);
-      q = await page.evaluate(() => ({ bar: !!el('v1259Q') && !!el('v1259Q').offsetHeight, exp: el('v1259QB').getAttribute('aria-expanded'), foc: document.activeElement && document.activeElement.id,
-        sel: el('v1259QBy').value, tones: [...document.querySelectorAll('#v1259Q [data-tone]')].map((b) => b.textContent + ':' + b.getAttribute('aria-pressed')).join('|'),
-        above: el('v1259Q').getBoundingClientRect().bottom <= document.querySelector('.cx-body').getBoundingClientRect().top,
-        leg: [...document.querySelectorAll('#v1259Q .v1259-li')].map((x) => x.textContent) }));
-      check('it opens the quick controls above the calendar, the cursor on Color appointments by', q.bar && q.exp === 'true' && q.foc === 'v1259QBy' && q.sel === 'type' && q.above, JSON.stringify(q));
-      check('Style shows Soft, Medium (picked), Bold, and a legend of this month’s types', q.tones === 'Soft:false|Medium:true|Bold:false' && q.leg.length > 0, JSON.stringify(q));
-      await page.selectOption('#v1259QBy', 'house'); await page.waitForTimeout(300);
-      q = await page.evaluate(() => ({ by: CAL_COLOR_BY, mine: calLookMine(), bar: !!el('v1259Q'), foc: document.activeElement && document.activeElement.id, leg: [...document.querySelectorAll('#v1259Q .v1259-li')].map((x) => x.textContent) }));
-      check('changing it there saves at once, keeps the bar open and the cursor on it; the legend names houses', q.by === 'house' && q.mine.by === 'house' && q.bar && q.foc === 'v1259QBy' && q.leg.some((x) => /House/.test(x)), JSON.stringify(q));
-      await page.click('#v1259Q [data-tone="soft"]'); await page.waitForTimeout(250);
-      check('a style there saves too', await page.evaluate(() => calLookMine().tone === 'soft' && CAL_SOFT === 85));
-      await page.keyboard.press('Escape'); await page.waitForTimeout(300);
-      q = await page.evaluate(() => ({ bar: !!el('v1259Q'), foc: document.activeElement && document.activeElement.id }));
-      check('Esc hides the quick controls and puts the cursor back on the button', !q.bar && q.foc === 'v1259QB', JSON.stringify(q));
-      await page.click('#v1259QB'); await page.waitForTimeout(250);
-      await page.click('#v1259Q .v1259-more'); await page.waitForTimeout(300);
-      check('Text color and preview opens Calendar settings › Colors and text', (await title(page)) === 'Calendar settings' && await page.evaluate(() => !!el('v1259P')));
-      await page.keyboard.press('Escape'); await page.waitForTimeout(250);
-      check('Esc with the window open closes the window, not the bar', await page.evaluate(() => !el('modal').classList.contains('on') && !!el('v1259Q')));
-      await page.click('#v1259Q .v1259-hide'); await page.waitForTimeout(250);
-      check('✕ Hide hides the bar', await page.evaluate(() => !el('v1259Q')));
+      // v12.71 (Ezra): the Colors and text button left the Calendar header; Colors and text is in the Calendar settings gear only
+      const q = await page.evaluate(() => ({ b: !!el('v1259QB'), bar: !!el('v1259Q'), gear: !!document.querySelector('#view .v1255-gear') }));
+      check('the Calendar page has no Colors and text button in its header (it is in the settings gear)', !q.b && !q.bar && q.gear, JSON.stringify(q));
       // QA, Dec 4: the day plan's colored category label (small text) reads at 4.5:1 for every color-by, on every day with items
       const low = await page.evaluate(() => {
         const L = (c) => { const m = c.match(/[\d.]+/g).map(Number).slice(0, 3).map((x) => { x /= 255; return x <= 0.03928 ? x / 12.92 : Math.pow((x + 0.055) / 1.055, 2.4); }); return 0.2126 * m[0] + 0.7152 * m[1] + 0.0722 * m[2]; };

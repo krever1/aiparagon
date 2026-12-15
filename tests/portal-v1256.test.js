@@ -40,19 +40,19 @@ function check(label, ok, detail) {
     await page.evaluate(() => { closeAll(); go('forms'); }); await page.waitForTimeout(300);
     const ok = await has(page);
     const sh = await shelf(page);
-    check('Templates opens on a shelf of binder cards: Agency, Medical, Daily Logs, then Other templates', sh.map((x) => x.n).join('|') === 'Agency binder|Medical binder|Daily Logs binder|Other templates', JSON.stringify(sh.map((x) => x.n)));
+    check('Templates opens on a shelf of binder cards: Agency, Medical, Daily Logs, Behavioral, Facility (v12.71), then Other templates', sh.map((x) => x.n).join('|') === 'Agency binder|Medical binder|Daily Logs binder|Behavioral binder|Facility binder|Other templates', JSON.stringify(sh.map((x) => x.n)));
     const R = ok ? await rows(page) : [];
     const want = ok ? await page.evaluate(() => v1256TplRows().length) : -1;
     check('below it, All templates lists every template in one table (the binders, their subfolders and the rest)', R.length > 50 && R.length === want, R.length + ' of ' + want);
     const counts = ok ? await page.evaluate(() => binderKeys().map((b) => [b, v1256TplRows().filter((r) => r.b === b).length, subsOf(b).length])) : [];
-    check('each binder card says how many templates and folders it holds', counts.length === 3 && counts.every(([b, n, f]) => { const c = sh.find((x) => x.b === b); return c && c.meta === `${n} template${n === 1 ? '' : 's'} · ${f} folder${f === 1 ? '' : 's'}`; }), JSON.stringify({ counts, sh }));
+    check('each binder card says how many templates and folders it holds', counts.length === 5 && counts.every(([b, n, f]) => { const c = sh.find((x) => x.b === b); return c && c.meta === `${n} template${n === 1 ? '' : 's'} · ${f} folder${f === 1 ? '' : 's'}`; }), JSON.stringify({ counts, sh }));
     const head = await page.evaluate(() => [...document.querySelectorAll('#view .v1256-th span')].map((s) => s.textContent.trim()).filter(Boolean));
     check('the table’s columns: Template, Status, Completed copies file to', head.join('|') === 'Template|Status|Completed copies file to', head.join('|'));
     const face = R.find((r) => r.n === 'Face sheet'), pdf = R.find((r) => r.n === 'Weekly Staff Schedule');
     check('a template made in the portal: FORM, Ready, files to its binder and tab, and Fill out', face && face.badge === 'FORM' && face.st === 'Ready' && face.to === 'Agency binder / Face Sheet' && face.act === 'Fill out', JSON.stringify(face));
     check('a plain PDF from the library: PDF, Print and file, and Open', pdf && pdf.badge === 'PDF' && pdf.st === 'Print and file' && pdf.act === 'Open', JSON.stringify(pdf));
     // an uploaded form with no boxes yet needs setting up
-    if (ok) await page.evaluate(() => { TEMPLATES5.push({ id: 'qa-setup', name: 'QA uploaded blank', fields: [], dest: 'Daily', sub: 'Fire Drills & Safety', overlay: { kind: 'pdf', file: 'blank.pdf', pages: [{ w: 612, h: 792 }] } }); render(); });
+    if (ok) await page.evaluate(() => { TEMPLATES5.push({ id: 'qa-setup', name: 'QA uploaded blank', fields: [], dest: 'Facility', sub: 'Fire Drills & Safety', overlay: { kind: 'pdf', file: 'blank.pdf', pages: [{ w: 612, h: 792 }] } }); render(); });
     const ns = ok ? (await rows(page)).find((r) => r.n === 'QA uploaded blank') : null;
     check('an uploaded form with no boxes yet: Needs setup, and Set up fields', ns && ns.st === 'Needs setup' && ns.act === 'Set up fields' && ns.badge === 'PDF', JSON.stringify(ns));
     if (ok) { await page.click('#view .v1256-tr[data-k="t:qa-setup"] .v1256-act .btn'); await page.waitForTimeout(400); }
@@ -76,20 +76,20 @@ function check(label, ok, detail) {
     await page.fill('#v1256Q', ''); await page.waitForTimeout(150);
 
     // ---------------- 2. a binder's own page, and a subfolder's ----------------
-    await page.click('#view .v1256-bc[data-binder="Daily"] .v1256-open').catch(() => {}); await page.waitForTimeout(300);
+    await page.click('#view .v1256-bc[data-binder="Facility"] .v1256-open').catch(() => {}); await page.waitForTimeout(300);
     const bp = await page.evaluate(() => ({ h1: document.querySelector('#view h1').textContent, crumb: ((document.querySelector('#view .v1256-crumb') || {}).innerText || '').replace(/\s+/g, ' '),
-      folders: [...document.querySelectorAll('#view .v1256-fc:not(.v1256-fadd) .v1256-fc-c b')].map((b) => b.textContent.trim()), tabs: subsOf('Daily'),
+      folders: [...document.querySelectorAll('#view .v1256-fc:not(.v1256-fadd) .v1256-fc-c b')].map((b) => b.textContent.trim()), tabs: subsOf('Facility'),
       rows: [...document.querySelectorAll('#v1256Rows .v1256-tr')].map((r) => tplRowPlace(r.dataset.k).b), gear: !!el('layGear') }));
-    check('a binder opens on its own page: the crumb, its name, its tabs as folder cards (Folder), then its templates only', bp.h1 === 'Daily Logs binder' && bp.crumb === 'All template binders › Daily Logs binder' && bp.folders.join('|') === bp.tabs.join('|') && bp.rows.length > 5 && bp.rows.every((b) => b === 'Daily'), JSON.stringify(bp).slice(0, 300));
+    check('a binder opens on its own page: the crumb, its name, its tabs as folder cards (Folder), then its templates only', bp.h1 === 'Facility binder' && bp.crumb === 'All template binders › Facility binder' && bp.folders.join('|') === bp.tabs.join('|') && bp.rows.length >= 2 && bp.rows.every((b) => b === 'Facility'), JSON.stringify(bp).slice(0, 300));
     check('the binder page keeps the Customize layout gear in its header', bp.gear);
     const fc = await page.evaluate(() => [...document.querySelectorAll('#view .v1256-fc:not(.v1256-fadd)')].map((f) => f.querySelector('.v1256-fc-n').textContent.trim()));
     check('each folder card says Folder and how many templates', fc.length && fc.every((t) => /^Folder (\d+ templates?|No templates yet)$/.test(t)), JSON.stringify(fc.slice(0, 4)));
     // the keyboard opens a folder card
     await page.focus('#view .v1256-fc:has-text("Fire Drills & Safety")'); await page.keyboard.press('Enter'); await page.waitForTimeout(300);
     const fp = await page.evaluate(() => ({ loc: state.tplLoc, h1: document.querySelector('#view h1').textContent, crumb: document.querySelector('#view .v1256-crumb').innerText.replace(/\s+/g, ' '), rows: [...document.querySelectorAll('#v1256Rows .v1256-tr')].map((r) => tplRowPlace(r.dataset.k).sub) }));
-    check('a folder card opens on Enter: that subfolder’s page, with only its forms and the crumb back', fp.loc && fp.loc.sub === 'Fire Drills & Safety' && fp.h1 === 'Fire Drills & Safety' && fp.crumb === 'All template binders › Daily Logs binder › Fire Drills & Safety' && fp.rows.length && fp.rows.every((s) => s === 'Fire Drills & Safety'), JSON.stringify(fp));
-    await page.click('#view .v1256-crumb button:has-text("Daily Logs binder")'); await page.waitForTimeout(250);
-    check('the crumb goes back to the binder', await page.evaluate(() => state.tplLoc && state.tplLoc.b === 'Daily' && !state.tplLoc.sub));
+    check('a folder card opens on Enter: that subfolder’s page, with only its forms and the crumb back', fp.loc && fp.loc.sub === 'Fire Drills & Safety' && fp.h1 === 'Fire Drills & Safety' && fp.crumb === 'All template binders › Facility binder › Fire Drills & Safety' && fp.rows.length && fp.rows.every((s) => s === 'Fire Drills & Safety'), JSON.stringify(fp));
+    await page.click('#view .v1256-crumb button:has-text("Facility binder")'); await page.waitForTimeout(250);
+    check('the crumb goes back to the binder', await page.evaluate(() => state.tplLoc && state.tplLoc.b === 'Facility' && !state.tplLoc.sub));
     await page.evaluate(() => go('home')); await page.waitForTimeout(100); await page.evaluate(() => go('forms')); await page.waitForTimeout(250);
     check('the sidebar opens Templates at the shelf again', await page.evaluate(() => !state.tplLoc && !!document.querySelector('#view .v1256-shelf')));
     // Other templates
@@ -142,30 +142,30 @@ function check(label, ok, detail) {
     const { ctx, page } = await demo();
     await page.evaluate(() => { closeAll(); go('templates'); }); await page.waitForTimeout(300);
     const sh = (await shelf(page)).filter((x) => x.b);   // v12.57: client and staff binders are cards too
-    check('Documents: the team binders sit on the same shelf, each saying its files and folders (v12.60: tabs are folders)', sh.length === 3 && sh.map((x) => x.b).join('|') === 'Agency|Medical|Daily' && sh.every((x) => /^\d+ files? · \d+ folders?$/.test(x.meta)), JSON.stringify(sh));
-    check('...then Recent documents, Client binders and Staff binders (v12.57, Erica’s v1.5 order)', await page.evaluate(() => { const t = el('view').innerText, i = (w) => t.indexOf(w); return i('Agency binders') > -1 && i('Agency binders') < i('Recent documents') && i('Recent documents') < i('Client binders') && i('Client binders') < i('Staff binders'); }));
-    if (await has(page)) await page.evaluate(() => { (COMPLETED.Medical = COMPLETED.Medical || []).unshift({ n: 'qa-dental-visit.pdf', sub: 'Uploaded by QA', sb: 'Dental', at: T }); render(); });
-    await page.click('#view [data-binder-row="Medical"] .v1256-open').catch(() => {}); await page.waitForTimeout(300);
+    check('Documents: the facility binder sits on the shelf, saying its files and folders (v12.71: the others are each client’s)', sh.length === 1 && sh.map((x) => x.b).join('|') === 'Facility' && sh.every((x) => /^\d+ files? · \d+ folders?$/.test(x.meta)), JSON.stringify(sh));
+    check('Client binders first, then the Facility binder, Recent documents and Staff binders (v12.71)', await page.evaluate(() => { const t = el('view').innerText, i = (w) => t.indexOf(w); return i('Client binders') > -1 && i('Client binders') < i('Facility binder') && i('Facility binder') < i('Recent documents') && i('Recent documents') < i('Staff binders'); }));
+    if (await has(page)) await page.evaluate(() => { (COMPLETED.Facility = COMPLETED.Facility || []).unshift({ n: 'qa-dental-visit.pdf', sub: 'Uploaded by QA', sb: 'Licensing', at: T }); render(); });
+    await page.click('#view [data-binder-row="Facility"] .v1256-open').catch(() => {}); await page.waitForTimeout(300);
     const bp = await page.evaluate(() => ({ h1: document.querySelector('#view h1').textContent.trim(), crumb: ((document.querySelector('#view .v1256-crumb') || {}).innerText || '').replace(/\s+/g, ' '),
-      tabs: [...document.querySelectorAll('#view .v1256-fc:not(.v1256-fadd) .v1256-fc-c b')].map((b) => b.textContent.trim()), want: topFolders('Medical'),
+      tabs: [...document.querySelectorAll('#view .v1256-fc:not(.v1256-fadd) .v1256-fc-c b')].map((b) => b.textContent.trim()), want: topFolders('Facility'),
       tag: (document.querySelector('#view .v1256-fc .v1256-tag') || {}).textContent, doc: ([...document.querySelectorAll('#view .comp-line')].find((r) => /qa-dental-visit/.test(r.innerText)) || {}).innerText || '',
       sec: [...document.querySelectorAll('#view .card-h h2')].map((h) => h.textContent), add: !!document.querySelector('#view .page-h .btn.navy'), gear: !!el('layGear') }));
-    check('a binder opens on its own page: All binders › the binder, its name, its folders as folder cards (Folder)', bp.h1 === 'Medical binder' && bp.crumb === 'All binders › Medical binder' && bp.tabs.join('|') === bp.want.join('|') && bp.tag === 'Folder', JSON.stringify(bp).slice(0, 900));
-    check('...then every document in it, each saying its tab', /Dental · Uploaded by QA/.test(bp.doc.replace(/\s+/g, ' ')), bp.doc);
+    check('a binder opens on its own page: All binders › the binder, its name, its folders as folder cards (Folder)', bp.h1 === 'Facility binder' && bp.crumb === 'All binders › Facility binder' && bp.tabs.join('|') === bp.want.join('|') && bp.tag === 'Folder', JSON.stringify(bp).slice(0, 900));
+    check('...then every document in it, each saying its tab', /Licensing · Uploaded by QA/.test(bp.doc.replace(/\s+/g, ' ')), bp.doc);
     check('...its resources (v12.62: no Forms that file here), with Add a document and the gear in its header', bp.sec.includes('Documents in this binder') && bp.sec.includes('Resources and guidelines') && !bp.sec.includes('Forms that file here') && bp.add && bp.gear, JSON.stringify(bp.sec));
-    await page.click('#view .v1256-fc:has-text("Dental")'); await page.waitForTimeout(300);
+    await page.click('#view .v1256-fc:has-text("Licensing")'); await page.waitForTimeout(300);
     const tp = await page.evaluate(() => ({ h1: document.querySelector('#view h1').textContent.trim(), crumb: document.querySelector('#view .v1256-crumb').innerText.replace(/\s+/g, ' '), docs: [...document.querySelectorAll('#view .comp-line .row-copy strong')].map((b) => b.textContent.trim()) }));
-    check('a tab opens on its own page with only its documents and the crumb back', tp.h1 === 'Dental' && tp.crumb === 'All binders › Medical binder › Dental' && tp.docs.length === 1 && /qa-dental-visit/.test(tp.docs[0]), JSON.stringify(tp));
+    check('a tab opens on its own page with only its documents and the crumb back', tp.h1 === 'Licensing' && tp.crumb === 'All binders › Facility binder › Licensing' && tp.docs.length === 1 && /qa-dental-visit/.test(tp.docs[0]), JSON.stringify(tp));
     await page.click('#view .v1256-crumb button:has-text("All binders")'); await page.waitForTimeout(250);
     check('All binders goes back to the shelf', await page.evaluate(() => !state.openBinder && !!document.querySelector('#view .v1256-dshelf')));
-    await page.click('#view [data-binder-row="Agency"] .v1256-open'); await page.waitForTimeout(250);
+    await page.click('#view [data-binder-row="Facility"] .v1256-open'); await page.waitForTimeout(250);
     await page.evaluate(() => go('home')); await page.evaluate(() => go('templates')); await page.waitForTimeout(250);
     check('the sidebar opens Documents at the shelf again', await page.evaluate(() => !state.openBinder && !!document.querySelector('#view .v1256-dshelf')));
     // edit mode: tabs can be dragged to reorder, binders too
-    await page.evaluate(() => { pageEdit(true); state.openBinder = 'Agency'; render(); }); await page.waitForTimeout(250);
-    check('editing: a tab card can be dragged (⠿) to reorder, and Add a tab is there', await page.evaluate(() => { const c = document.querySelectorAll('#view .v1256-fc[draggable="true"][data-sub]'); return c.length === subsOf('Agency').length && !!document.querySelector('#view .v1256-fc[data-sub] .v1247-h') && !!document.querySelector('#view .v1256-fadd.tab-add'); }));
+    await page.evaluate(() => { pageEdit(true); state.openBinder = 'Facility'; render(); }); await page.waitForTimeout(250);
+    check('editing: a tab card can be dragged (⠿) to reorder, and Add a tab is there', await page.evaluate(() => { const c = document.querySelectorAll('#view .v1256-fc[draggable="true"][data-sub]'); return c.length === subsOf('Facility').length && !!document.querySelector('#view .v1256-fc[data-sub] .v1247-h') && !!document.querySelector('#view .v1256-fadd.tab-add'); }));
     await page.evaluate(() => { state.openBinder = ''; render(); }); await page.waitForTimeout(200);
-    check('editing: binder cards can be dragged to reorder', await page.evaluate(() => document.querySelectorAll('#view .v1256-bc[draggable="true"][data-bkey]').length === 3));
+    check('editing: binder cards can be dragged to reorder', await page.evaluate(() => document.querySelectorAll('#view .v1256-bc[draggable="true"][data-bkey]').length === v1271TeamKeys().length));
     await page.evaluate(() => pageEdit(false));
     await ctx.close();
   }
@@ -173,8 +173,8 @@ function check(label, ok, detail) {
   // ---------------- 6. a phone, and staff ----------------
   {
     const { ctx, page } = await demo(null, { width: 390, height: 844 });
-    const spots = [['Templates', () => { closeAll(); go('forms'); }], ['a template binder', () => v1256TplGo('Daily', '')], ['a subfolder', () => v1256TplGo('Daily', 'Fire Drills & Safety')], ['In progress', () => { go('forms'); v1256TplTab('prog'); }],
-      ['Documents', () => { closeAll(); go('templates'); }], ['a document binder', () => v1256DocGo('Agency')], ['a tab', () => v1256DocGo('Agency', 'Face Sheet')]];
+    const spots = [['Templates', () => { closeAll(); go('forms'); }], ['a template binder', () => v1256TplGo('Facility', '')], ['a subfolder', () => v1256TplGo('Facility', 'Fire Drills & Safety')], ['In progress', () => { go('forms'); v1256TplTab('prog'); }],
+      ['Documents', () => { closeAll(); go('templates'); }], ['a document binder', () => v1256DocGo('Facility')], ['a tab', () => v1256DocGo('Facility', 'Licensing')]];
     const bad = [];
     for (const [n, fn] of spots) { const ok = await page.evaluate(fn).then(() => true, () => false); await page.waitForTimeout(200); if (!ok || !(await wide(page))) bad.push(n); }
     check('390px: no page scrolls sideways (Templates, a binder, a subfolder, In progress, Documents, a binder, a tab)', !bad.length, bad.join(', '));

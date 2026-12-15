@@ -78,7 +78,7 @@ const NOW = new Date(2026, 10, 11, 9, 0, 0);
   let { ctx, page } = await signedIn();
   await watchToasts(page);
   let A = await card(page, 'Agency'), M = await card(page, 'Medical'), D = await card(page, 'Daily');
-  check('each binder lists its forms in its own tabs as subfolders, after the forms in no subfolder', A && A.top.length > 0 && A.sf.length > 0 && M.sf.some((s) => s.n === 'Lab Works') && D.sf.some((s) => s.n === 'Fire Drills & Safety'), JSON.stringify({ a: A && A.sf.map((s) => s.n), m: M && M.sf.map((s) => s.n) }));
+  check('each binder lists its forms in its own tabs as subfolders, after the forms in no subfolder', A && A.top.length > 0 && A.sf.length > 0 && M.sf.some((s) => s.n === 'Lab Works') && D.sf.some((s) => s.n === 'MAR'), JSON.stringify({ a: A && A.sf.map((s) => s.n), m: M && M.sf.map((s) => s.n) }));
   check('a binder opens on its own page: All template binders › the binder, its tabs as folder cards with a count, then its templates', /All template binders/.test(A.crumb) && A.h1 === 'Agency binder' && A.sf.length === (await page.evaluate(() => subsOf('Agency').length)) && A.sf.every((s) => s.c === s.rows.length), JSON.stringify(A.sf.slice(0, 3)) + ' ' + A.crumb);
   check('the subfolders follow the binder’s tab order', (() => { const tabs = ['Face Sheet', 'Emergency Information', 'Insurance']; const got = A.sf.map((s) => s.n).filter((n) => tabs.includes(n)); return got.join() === tabs.filter((t) => got.includes(t)).join(); })());
   await sfToggle(page, 'Medical', 'Lab Works');
