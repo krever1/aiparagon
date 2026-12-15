@@ -472,7 +472,7 @@ function faithful(B, extra) {
     await page.evaluate(() => pageEdit()); await settle(page, 300);
     await page.locator('#view [data-rowlist^="weekly"] .checkrow:has-text("Water the plants") button:has-text("✕")').first().click(); await settle(page, 250);
     await page.locator('#mdFoot .btn.danger').click(); await settle(page, 300);
-    await page.locator('#view .card:has(h2:text-is("Profile")) button:has-text("Edit")').first().click(); await settle(page, 300);
+    await page.locator('#view .card:has(h2:text-is("Face sheet")) button:has-text("Edit")').first().click(); await settle(page, 300);
     await page.fill('#ecGuard', 'Sister on file'); await page.fill('#ecAlerts', 'Allergy: latex, Fall risk'); await btn(page, '#modal', 'Save changes').click(); await settle(page, 400);
     await page.evaluate(() => pageEdit()); await settle(page, 200);
     const cr = B.rows('np_demo_clients').find((c) => c.id === cid1) || {};

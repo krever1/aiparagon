@@ -4093,6 +4093,24 @@ body.v1260-dragging,body.v1260-dragging *{cursor:grabbing!important;user-select:
 .v1272-df input[type=date].inp{width:auto;max-width:160px}
 @media (max-width:900px){ .v1272-quick button{min-height:32px} .v1272-df{width:100%} .v1272-df .v1272-all{min-height:32px} }
 /*@@v1272css-end*/
+/* v12.73: the face sheet's photo, access level pills */
+.v1273-fsb{display:flex;flex-wrap:wrap;gap:18px;align-items:flex-start}
+.v1273-fsg{flex:1 1 240px;min-width:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:12px 18px}
+.v1273-fsg b{overflow-wrap:anywhere}
+.v1273-ph{flex:0 0 132px;width:132px;display:flex;flex-direction:column;gap:6px}
+.v1273-pic{width:132px;height:160px;border-radius:10px;border:1px solid var(--line);background:#F4F2EC;display:flex;align-items:center;justify-content:center;overflow:hidden;color:var(--muted)}
+.v1273-pic img{width:100%;height:100%;object-fit:cover;display:block}
+.v1273-pic .v1273-none{display:flex;flex-direction:column;align-items:center;gap:6px;font-size:12px;text-align:center;padding:8px}
+.v1273-pic svg{width:46px;height:46px;opacity:.55}
+.v1273-ph label.btn{justify-content:center;cursor:pointer;width:100%}
+.v1273-ph input[type=file]{display:none}
+.v1273-lv{font-size:11.5px;white-space:nowrap}
+.v1273-pfs{display:flex;gap:18px;align-items:flex-start}
+.v1273-pfs img,.v1273-pfs .v1273-pph{width:150px;height:180px;object-fit:cover;border:1px solid #999;flex:0 0 150px}
+.v1273-pfs .v1273-pph{display:flex;align-items:center;justify-content:center;color:#777;font-size:12px}
+.v1273-pfs table{flex:1 1 auto}
+@media (max-width:600px){ .v1273-ph{flex-basis:104px;width:104px} .v1273-pic{width:104px;height:126px} .v1273-ph label.btn{min-height:32px;font-size:12px;padding:4px 6px} }
+/*@@v1273css-end*/
 </style>
 </head>
 <body>
@@ -12208,12 +12226,12 @@ function viewTeam(){
     <div class="card-h"><h2>Staff roster</h2><div class="sub">Click anyone to open their full file · click any column to sort</div>
       <div class="right">${tblFilter('staff','Filter staff…')}</div></div>
     <div class="card-b flush"><table class="tb">
-      <thead><tr>${tblHead('staff','name','Staff')}${tblHead('staff','role','Role')}${tblHead('staff','home','Home')}<th>Certifications</th>${tblHead('staff','out','Trainings outstanding')}<th>Onboarding</th>${tblHead('staff','open','Open tasks')}<th></th></tr></thead>
-      <tbody>${tblApply('staff',visibleStaff(),{name:x=>x.name,role:x=>x.role,home:x=>x.home,out:x=>trainingsOutstanding(x.id),open:x=>TASKS.filter(t=>t.sid===x.id&&t.stage!=='Done').length}).map(s=>{
+      <thead><tr>${tblHead('staff','name','Staff')}${tblHead('staff','role','Role')}${tblHead('staff','lv','Access')}${tblHead('staff','home','Home')}<th>Certifications</th>${tblHead('staff','out','Trainings outstanding')}<th>Onboarding</th>${tblHead('staff','open','Open tasks')}<th></th></tr></thead>
+      <tbody>${tblApply('staff',visibleStaff(),{name:x=>x.name,role:x=>x.role,lv:x=>v1273LvRank(x.id),home:x=>x.home,out:x=>trainingsOutstanding(x.id),open:x=>TASKS.filter(t=>t.sid===x.id&&t.stage!=='Done').length}).map(s=>{
         const out=trainingsOutstanding(s.id), open=TASKS.filter(t=>t.sid===s.id&&t.stage!=='Done').length;
         return `<tr class="click" onclick="openStaffPage('${s.id}')">
         <td><div class="tb-name">${stAv(s)}<div><div>${esc(stName(s))}</div><div class="tiny muted">Since ${yearOf(s.hired)}</div></div></div></td>
-        <td class="muted">${esc(s.role)}</td><td>${esc(s.home)}</td>
+        <td class="muted">${esc(s.role)}</td><td>${v1273LvPill(s.id)}</td><td>${esc(s.home)}</td>
         <td>${credCell(s.id)}</td>
         <td><span class="pill ${out?'warn':'ok'}" title="Required or assigned courses not yet completed">${out?out+' to do':'All done'}</span></td>
         <td>${v1271ObCell(s.id)}</td>
@@ -12402,12 +12420,13 @@ function viewStaffPage(){
   if(!st) return `<div class="empty">Staff member not found.</div>`;
   return `<div class="page-h"><div style="display:flex;align-items:center;gap:14px">
       <div style="transform:scale(1.6);transform-origin:left center;margin-right:16px">${stAv(st)}</div>
-      <div><h1>${esc(stName(st))}</h1><div class="sub" style="display:flex;align-items:center;gap:6px">${esc(st.role)} · ${homeDot(st.home,8)}${esc(st.home)} · hired ${fmtDate(st.hired)} · full staff file</div></div></div>
+      <div><h1>${esc(stName(st))}</h1><div class="sub" style="display:flex;align-items:center;gap:6px">${v1273LvPill(sid)} ${esc(st.role)} · ${homeDot(st.home,8)}${esc(st.home)} · hired ${fmtDate(st.hired)} · full staff file</div></div></div>
     <div class="right">
       ${state.role==='director'?`<button class="btn ghost" onclick="openAssign('${sid}')">＋ Task</button>`:''}
       ${state.role==='director'?`<button class="btn ghost" onclick="openShiftForm(null,'${sid}')">＋ Shift</button>`:''}
       ${state.role==='director'?`<button class="btn ghost ed-only" onclick="openStaffForm('${sid}')">✎ Edit details</button>`:''}
       ${state.role==='director'?`<button class="btn ghost" onclick="accessForm('${sid}')">Client access</button>`:''}
+      ${state.role==='director'?`<button class="btn ghost" onclick="v1273LvForm('${sid}')">Access level</button>`:''}
       ${(state.role==='director'&&state.layoutEdit)?`<button class="btn gold" onclick="pageEdit()">✓ Done editing</button>`:''}
       <button class="btn navy" onclick="reminderForm('${sid}')">Send reminder</button></div></div>
   ${staffPageBody(sid)}`;
@@ -15857,7 +15876,7 @@ function viewProfile(){
              ...(state.role==='director'?[[realSession()?'Team website':'Website',ONB.domain?`<a href="https://${esc(ONB.domain)}" target="_blank" style="color:var(--navy);font-weight:700">${esc(ONB.domain)}</a> <button class="btn ghost sm" onclick="editSite()">✎</button>`:'<span class="muted">Not provided</span> <button class="btn ghost sm" onclick="editSite()">＋ Add website</button>']]:[]),
              ['Role',esc(realSession()?((PERSON&&PERSON.title)||ME[state.role].role||ME[state.role].label||''):(ONB.roleTitle||ME[state.role].label||''))],
              ['Timezone',`${esc(tzEff().replace(/_/g,' '))}${TZ_FORCE?'':' (automatic)'} <button class="btn ghost sm" onclick="editTz()">✎</button>`],
-             ['Permission',state.role==='director'?'Administrator — full control of the organization':state.role==='staff'?'Care staff — assigned clients only':'Family — one client only']]
+             ['Permission',state.role==='director'?'Administrator — full control of the organization':state.role==='staff'?(v1273Nurse()?'Nurse — staff access, including the Medical binder':'Care staff — assigned clients only'):'Family — one client only']]
             .map(([k,v])=>`<tr><td class="muted" style="width:110px">${k}</td><td>${v}</td></tr>`).join('')}
         </tbody></table></div>
       </section>
@@ -23018,7 +23037,7 @@ function saveTplAssign(tid){
    The director sets their own email + password — either on the welcome screen or later
    from Account settings. Real Supabase Auth when the project is configured;
    a clearly-labelled local credential otherwise so the pilot still works. */
-const APP_VERSION='v12.72 beta';                                     // v12.22: the one build label, on the sign-in screen and in the sidebar
+const APP_VERSION='v12.73 beta';                                     // v12.22: the one build label, on the sign-in screen and in the sidebar
 try{ const vs=document.getElementById('verStamp'); if(vs) vs.textContent=APP_VERSION; }catch(e){}
 let AUTH={ email:'', session:null, mode:'none' };   // mode: supabase | local | none
 /* ── v9.28: per-user layer ─────────────────────────────────────────────
@@ -24314,6 +24333,7 @@ function openStaffForm(sid){
       <div class="field"><label>Role / title</label><input class="inp" id="sfRole" value="${st?esc(st.role):''}" placeholder="Direct Support Professional"></div>
       <div class="field"><label>Primary home</label>${homeField('sfHome',st&&st.home||'',{allHomes:true})}</div>
     </div>
+    ${v1273LvField('sfLevel',st?v1273Lv(st.id):'staff')}
     <div class="row2">
       <div class="field"><label>Date of hire</label><input class="inp" type="date" id="sfHired" value="${st&&st.hired?st.hired:T}"></div>
       <div class="field"><label>Work email (for reminders)</label><input class="inp" id="sfEmail" value="${st&&st.email?esc(st.email):''}" placeholder="name@example.org"></div>
@@ -24339,7 +24359,8 @@ function inviteStaff(sid){
   const st=staff(sid); if(!st) return;
   openModal('Invite '+esc(st.name)+' to the portal',`
     <div class="field"><label>Send to</label><input class="inp" id="ivEmail" type="email" value="${esc(st.email||'')}" placeholder="name@example.org"></div>
-    <div class="tiny muted">They get a link to a registration page already set up as <b>${esc(st.name)}</b> — they choose a password and land straight in the staff view, with their own settings.</div>`,
+    <div class="tiny muted">They get a link to a registration page already set up as <b>${esc(st.name)}</b> — they choose a password and land straight in the ${v1273Lv(sid)==='admin'?'director view':'staff view'}, with their own settings.</div>
+    ${v1273LvField('ivLevel',v1273Lv(sid))}`,
     `<button class="btn ghost" onclick="closeAll()">Cancel</button><button class="btn navy" onclick="inviteCreate('${sid}')">Create invite link</button>`);
 }
 /* v12.33: the page says which email and to whom; the relay writes it from its own fixed wording (it used to take
@@ -24351,7 +24372,7 @@ function sendPortalEmail(to,kind,fields){
 function inviteSendNow(sid,email,link,nm,rl,isDir){
   const st=sid?staff(sid):{name:nm||'there',role:rl||''}; if(!st) return;
   const org=(ONB.org&&ONB.org!=='Spectrum')?ONB.org:'the team';
-  sendPortalEmail(email,'invite',{org,name:st.name,role:st.role||'',link,dir:!!isDir})   // v12.33: the relay writes the invite
+  sendPortalEmail(email,'invite',{org,name:st.name,role:st.role||'',link,dir:!!isDir||(!!sid&&v1273Lv(sid)==='admin')})   /* v12.73: an Administrator's invite says director */   // v12.33: the relay writes the invite
     .then(async r=>{
       if(r&&r.ok===false){ const d=await r.json().catch(()=>({})); return toast((d&&d.error?d.error+' ':'')+'The invite was not sent \u2014 use Copy link or Gmail instead.'); }
       logAudit('Emailed portal invite',`${st.name} · ${email}`); toast('Invite emailed to '+email+'.'); })
@@ -24364,6 +24385,8 @@ function inviteDirector(){
   openModal('Invite a director',`
     <div class="field"><label>Full name</label><input class="inp" id="idName" placeholder="e.g. Jordan Lee"></div>
     <div class="field"><label>Email</label><input class="inp" id="idEmail" type="email" placeholder="name@example.org"></div>
+    <div class="field"><label>Access level</label><select class="inp" id="idLevel" onchange="el('idTitle').value=this.value==='admin'?'Administrator':'Director'"><option value="director">Director</option><option value="admin">Administrator</option></select>
+      <div class="tiny muted">Both have director access: the whole team, settings and staff.</div></div>
     <div class="field"><label>Title</label><input class="inp" id="idTitle" value="Director" placeholder="e.g. Executive Director"></div>
     <div class="tiny muted">They get a link to set their own password and land in this team with full director access. The link works once, for this email only, and expires in 14 days.</div>`,
     `<button class="btn ghost" onclick="closeAll()">Cancel</button><button class="btn navy" id="idGo" onclick="inviteDirectorCreate()">Create invite link</button>`);
@@ -24398,10 +24421,11 @@ async function inviteCreate(sid){
   const st=staff(sid); if(!st) return;
   const email=(el('ivEmail').value||'').trim().toLowerCase();
   if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) return toast('Enter a valid email address.');
+  if(el('ivLevel')) v1273LvSet(sid,el('ivLevel').value);             // v12.73: the level picked here is the one the invite gives
   const link=await inviteMake(sid,email);                            // v12.42: like Add staff, the link shows only once the invite is saved
   if(!link) return toast('The invite did not save, so there is no link yet. Check your connection and try again.');
   const su=encodeURIComponent('You\u2019re invited to the '+(ONB.org&&ONB.org!=='Spectrum'?ONB.org:'team')+' dashboard');
-  const bd=encodeURIComponent('Hi '+st.name.split(' ')[0]+',\n\nYou\u2019ve been invited to our dashboard portal. Create your account here:\n'+link+'\n\nThe link signs you up as '+st.name+' in the staff view. It works once.');
+  const bd=encodeURIComponent('Hi '+st.name.split(' ')[0]+',\n\nYou\u2019ve been invited to our dashboard portal. Create your account here:\n'+link+'\n\nThe link signs you up as '+st.name+(v1273Lv(sid)==='admin'?' with director access (Administrator).':' in the staff view.')+' It works once.');
   openModal('Invite link ready',`
     <div class="field"><label>Registration link for ${esc(st.name)}</label><input class="inp" id="ivLink" value="${esc(link)}" readonly onclick="this.select()"></div>
     <div style="display:flex;gap:8px;flex-wrap:wrap">
@@ -24557,14 +24581,17 @@ function saveStaff(sid){
   const auto=name.split(/\s+/).map(w=>w[0]).slice(0,2).join('.').toUpperCase()+'.';
   const rec={name, init:(el('sfInit').value||'').trim()||auto, role:(el('sfRole').value||'').trim()||'Direct Support Professional',
     home:el('sfHome').value, hired:el('sfHired').value||T, email:(el('sfEmail').value||'').trim()};
+  const lv=el('sfLevel')?el('sfLevel').value:'';                       // v12.73: Staff, Nurse or Administrator
   if(sid){
     Object.assign(staff(sid),rec);
     sbUpsert('np_demo_staff',Object.assign({id:sid},rec));
     logAudit('Edited staff record',rec.name);
-    toast(rec.name+' updated.');
+    const ch=v1273LvSet(sid,lv);                                        // v12.73
+    toast(rec.name+' updated.'+(ch?' '+v1273LvSays(ch):''));
   }else{
     const id='s'+Date.now();
     STAFF.push(Object.assign({trainings:{},hrs:0,id},rec)); CREDS[id]=CREDS[id]||[];
+    v1273LvSet(id,lv,true);                                             // v12.73: before the invite, so an Administrator's invite gives director access
     const saved=sbUpsert('np_demo_staff',Object.assign({id},rec));   // v12.15: certifications are written once the person is
     [[el('sfCert1'),el('sfExp1')],[el('sfCert2'),el('sfExp2')]].forEach(([cEl,eEl])=>{
       const n=cEl&&(cEl.value||'').trim(); if(!n) return;
@@ -26832,6 +26859,7 @@ async function sbHydrate(){
       if(r.key==='notifrules'&&r.value&&r.value.rules){ Object.assign(NOTIF_RULES,r.value.rules); if(r.value.cadence) NOTIF_CADENCE=r.value.cadence; notifLoad(r.value,'legacy'); }
       if(r.key==='notifremind'&&r.value) notifLoad(r.value,'own');     // v12.20
       if(r.key==='access'&&r.value&&r.value.map){ ACCESS=r.value.map; }
+      if(r.key==='levels'&&r.value&&r.value.map){ LEVELS=Object.assign({},r.value.map); }   // v12.73: Nurse and Administrator
       if(r.key==='goals'&&r.value&&r.value.map){ Object.entries(r.value.map).forEach(([cid,gs])=>{ const c=client(cid); if(c) c.goals=gs; }); }
       if(r.key==='clientnotes'&&r.value&&r.value.map){ Object.assign(CLIENT_NOTES,r.value.map); }
       if(r.key==='prognotes'&&r.value&&r.value.map){ Object.entries(r.value.map).forEach(([cid,ns])=>{ PROG_NOTES[cid]=ns; }); }
@@ -27028,8 +27056,12 @@ function inviteMake(sid,email){
   const st=staff(sid); if(!st) return Promise.resolve(null);
   if(String(st.email||'').toLowerCase()!==email){ st.email=email; sbPatch('np_demo_staff',sid,{email}); }
   const token='iv'+Array.from(crypto.getRandomValues(new Uint8Array(16)),b=>b.toString(16).padStart(2,'0')).join('');
-  return Promise.resolve(sbPush('np_demo_invites',{token,workspace:NP_WS,org:ONB.org||'',email,sid,name:st.name,role_title:st.role||'',invited_by:auditActor()}))
+  const adm=v1273Lv(sid)==='admin';                                   // v12.73: an Administrator's invite gives director access, like Invite a director
+  return Promise.resolve(sbPush('np_demo_invites',Object.assign({token,workspace:NP_WS,org:ONB.org||'',email,sid,name:st.name,role_title:st.role||'',invited_by:auditActor()},adm?{access:'director'}:{})))
     .then(ok=>{ if(ok===false) return null;
+      if(adm&&(COL_UNSUPPORTED['np_demo_invites']||[]).includes('access')){   // the database cannot mark it as a director invite yet
+        sbDel('np_demo_invites','token=eq.'+encodeURIComponent(token));
+        toast('Administrator invites need a one-time database update first \u2014 the invite was not created.'); return null; }
       logAudit('Invited staff to the portal',`${st.name} · ${email}`);
       return location.origin+location.pathname+'?join='+token; });
 }
@@ -30710,6 +30742,144 @@ const _v1260DBarHtml1272=v1260DBarHtml;
 v1260DBarHtml=function(){ const h=_v1260DBarHtml1272.apply(this,arguments); if(!h) return h;
   return h.replace('onclick="v1260DExport(\'zip\')">⇩ Download files</button>','onclick="v1260DExport(\'zip\')">⇩ Download files</button>\n    <button type="button" class="btn ghost sm" data-keep="1" onclick="v1272ListSave(v1272DocRows(),\'Documents list\')">▦ List as spreadsheet</button>'); };
 /*@@v1272js-end*/
+/* ══ v12.73 (Ezra's meeting notes, phase 3 of 4) ══════════════════════════════════════════════════════════════
+   Nurse and Administrator are access levels on top of the database's two roles, not new roles: an Administrator
+   is a director (their invite gives director access), a Nurse signs in as staff, with staff access (which already
+   includes each client's Medical binder). What staff see is unchanged (roleMayView, STAFF_NO and FAMILY_OK too);
+   the levels are one team settings row, `levels`, keyed by staff record. */
+let LEVELS={s5:'nurse'};                                                // sid -> 'nurse' | 'admin'; anyone else is Staff (the sample nurse, demo only)
+const V1273_LV={staff:'Staff',nurse:'Nurse',admin:'Administrator'};
+const V1273_LVN={staff:'Staff access: their clients, logs, tasks and messages.',nurse:'Staff access, including each client’s Medical binder.',admin:'Director access: the whole team, settings and staff.'};
+function v1273Lv(sid){ const v=sid&&LEVELS[sid]; return v==='nurse'||v==='admin'?v:'staff'; }
+function v1273LvRank(sid){ return ({admin:0,nurse:1,staff:2})[v1273Lv(sid)]; }
+function v1273LvPill(sid){ const v=v1273Lv(sid); return `<span class="pill ${v==='admin'?'ok':v==='nurse'?'info':'neutral'} v1273-lv" data-lv="${v}">${V1273_LV[v]}</span>`; }
+function v1273LvSave(){ sbUpsert('np_demo_program',{key:'levels',value:{map:noSeedKeys(LEVELS,'staff')},updated_by:auditActor()}); }
+function v1273LvField(id,cur){
+  cur=V1273_LV[cur]?cur:'staff';
+  return `<div class="field v1273-lvf"><label>Access level</label><select class="inp" id="${id}" onchange="const n=el('${id}Note');if(n)n.textContent=V1273_LVN[this.value]||''">
+    ${Object.keys(V1273_LV).map(k=>`<option value="${k}"${k===cur?' selected':''}>${V1273_LV[k]}</option>`).join('')}</select>
+    <div class="tiny muted" id="${id}Note" style="margin-top:4px">${V1273_LVN[cur]}</div></div>`;
+}
+/* a director sets the level; returns {was, lv} when it changed */
+function v1273LvSet(sid,lv,quiet){
+  if(state.role!=='director'||!staff(sid)||!V1273_LV[lv]) return null;
+  const was=v1273Lv(sid); if(was===lv) return null;
+  if(lv==='staff') delete LEVELS[sid]; else LEVELS[sid]=lv;
+  v1273LvSave();
+  logAudit('Changed access level',`${staff(sid).name} · ${V1273_LV[was]} → ${V1273_LV[lv]}`);
+  return quiet?null:{was,lv};
+}
+function v1273LvSays(ch){
+  if(!ch) return '';
+  if(ch.lv==='admin') return 'Administrator is director access: it starts with their invite, so send them one (✉ Invite).';
+  if(ch.was==='admin') return 'If they already signed in as an Administrator, they keep director access until you remove their sign-in (Settings › Team access) and invite them again.';
+  return '';
+}
+function v1273LvForm(sid){
+  const st=staff(sid); if(!st||state.role!=='director') return;
+  openModal('Access level — '+esc(st.name),`
+    ${v1273LvField('lvPick',v1273Lv(sid))}
+    <div class="tiny muted">Nurse and Administrator sit on top of the two sign-in roles: a Nurse signs in as staff, an Administrator as a director.</div>`,
+    `<button class="btn ghost" onclick="closeAll()">Cancel</button><button class="btn navy" onclick="v1273LvFormSave('${sid}')">Save</button>`);
+}
+function v1273LvFormSave(sid){
+  const ch=v1273LvSet(sid,el('lvPick').value);
+  closeAll(); render();
+  toast(ch?'Access level saved. '+v1273LvSays(ch):'No change.');
+}
+/* the signed-in person */
+function v1273Nurse(){ return state.role==='staff'&&v1273Lv(meSid())==='nurse'; }
+
+/* ── the face sheet: the client's main record, with a photo ── */
+const V1273_IMG=/\.(png|jpe?g|webp|gif)$/i;
+const V1273_FACE='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7"/></svg>';
+/* the photo is a file in the client's Agency binder, Face Sheet folder, like any client file: the newest one */
+function v1273Photo(cid){
+  const list=DOCS.filter(d=>d.cid===cid&&!hid('doc',docKey(d))&&V1273_IMG.test(d.n)&&docBinderOf(d)==='Agency'&&/^face ?sheet$/i.test(docSubOf(d,'Agency')||''));
+  return list.find(d=>/^Face sheet photo/i.test(d.n))||list[0]||null;
+}
+function v1273PhSpot(c){
+  const d=v1273Photo(c.id), can=state.role!=='family';
+  return `<div class="v1273-ph" data-v1273cid="${esc(c.id)}">
+    <div class="v1273-pic">${d?`<img data-v1273ph="${esc(docKey(d))}" alt="Photo of client ${esc(c.uci)}">`
+      :`<div class="v1273-none">${V1273_FACE}<span>No photo yet</span></div>`}</div>
+    ${can?`<label class="btn ghost sm" title="Add a photo from this device">${d?'Change photo':'Upload photo'}<input type="file" accept="image/*" class="v1273-up" onchange="v1273PhPick('${c.id}',this)"></label>
+    <label class="btn ghost sm" title="Use this device's camera">📷 Take a photo<input type="file" accept="image/*" capture="environment" class="v1273-cam" onchange="v1273PhPick('${c.id}',this)"></label>`:''}
+  </div>`;
+}
+function v1273FsRows(c){
+  return [['Client ID (UCI)',c.uci],['Home',c.home||'—'],['Program',c.dx||'—'],['Age',c.age||'—'],
+    ['In service since',c.since?fmtDate(c.since):'—'],['Guardian / contact',c.guardian||'—'],
+    ['Standing alerts',(c.alerts||[]).join(', ')||'None recorded']];
+}
+clientProfileCard=function(c){
+  return `<section class="card v1273-fs" id="v1273Fs" data-lid="profile" style="margin-bottom:14px">
+    <div class="card-h acc-navy"><h2>Face sheet</h2><div class="sub">${esc(c.uci)} · the main record for this person</div>
+      <div class="right">${state.role!=='family'?`<button class="btn ghost sm" onclick="editClient('${c.id}')">✎ Edit</button>`:''}
+        <button class="btn ghost sm" onclick="v1273FsPrint('${c.id}')">🖨 Print</button></div></div>
+    <div class="card-b v1273-fsb">${v1273PhSpot(c)}<div class="v1273-fsg">
+      ${v1273FsRows(c).map(([k,v])=>`<div><div class="muted tiny" style="font-weight:700;text-transform:uppercase;letter-spacing:.05em;margin-bottom:3px">${k}</div><b style="font-size:13.4px">${esc(v)}</b></div>`).join('')}
+    </div></div></section>`;
+};
+/* a picked photo: made smaller and saved again as a JPEG (which also drops the camera's details, such as where it was taken) */
+function v1273Shrink(f){
+  return new Promise((res,rej)=>{
+    const u=URL.createObjectURL(f), im=new Image();
+    im.onload=()=>{ try{
+      const m=1200, k=Math.min(1,m/Math.max(im.naturalWidth||1,im.naturalHeight||1));
+      const cv=document.createElement('canvas'); cv.width=Math.max(1,Math.round(im.naturalWidth*k)); cv.height=Math.max(1,Math.round(im.naturalHeight*k));
+      const g=cv.getContext('2d'); g.fillStyle='#fff'; g.fillRect(0,0,cv.width,cv.height); g.drawImage(im,0,0,cv.width,cv.height);
+      URL.revokeObjectURL(u);
+      cv.toBlob(b=>b?res(new File([b],'photo.jpg',{type:'image/jpeg'})):rej(new Error('no picture')),'image/jpeg',0.86);
+    }catch(e){ URL.revokeObjectURL(u); rej(e); } };
+    im.onerror=()=>{ URL.revokeObjectURL(u); rej(new Error('not a picture')); };
+    im.src=u;
+  });
+}
+let V1273_BUSY=false;
+async function v1273PhPick(cid,inp){
+  const f=inp&&inp.files&&inp.files[0]; if(inp) inp.value='';
+  const c=client(cid); if(!f||!c||state.role==='family') return;
+  if(V1273_BUSY) return toast('Still saving the last photo…');
+  if(f.size>25*1024*1024) return toast('That photo is over 25 MB — please use a smaller one.');
+  let out; try{ out=await v1273Shrink(f); }catch(e){ return toast('That file could not be read as a photo. Use a JPG or PNG.'); }
+  V1273_BUSY=true;
+  try{
+    const ks=v1260Keys('client'), bk=ks.includes('Agency')?'Agency':'';
+    const title=uniqName(`Face sheet photo — ${c.uci} — ${T}.jpg`,namesIn({cid}));
+    const r=await docUploadFile({f:out,title,cid,cat:'General',when:T,note:'',bk,bsub:bk?'Face Sheet':'',alsoBinder:true});
+    if(!r) return;
+    try{ r.rec._blob=URL.createObjectURL(out); }catch(e){}
+    render();
+    toast(bk?`Photo saved to ${c.uci}’s ${FOLDER_NAMES.Agency||'Agency binder'}, Face Sheet folder.`:`Photo saved to ${c.uci}’s files.`);
+  }finally{ V1273_BUSY=false; }
+}
+async function v1273PhUrl(d){ return d._blob||(d.path?await sbSignedUrl(d.path):null); }
+function v1273PhFill(){
+  document.querySelectorAll('img[data-v1273ph]:not([src])').forEach(async im=>{
+    const d=DOCS.find(x=>docKey(x)===im.dataset.v1273ph); let u=null;
+    try{ u=d&&await v1273PhUrl(d); }catch(e){}
+    if(u){ im.src=u; im.onerror=()=>{ const p=im.closest('.v1273-pic'); if(p) p.innerHTML=`<div class="v1273-none">${V1273_FACE}<span>The photo could not be loaded</span></div>`; }; }
+    else { const p=im.closest('.v1273-pic'); if(p) p.innerHTML=`<div class="v1273-none">${V1273_FACE}<span>The photo could not be loaded</span></div>`; }
+  });
+}
+async function v1273PhData(d){
+  const u=await v1273PhUrl(d); if(!u) return '';
+  const b=await (await fetch(u)).blob();
+  return await new Promise(r=>{ const fr=new FileReader(); fr.onload=()=>r(String(fr.result||'')); fr.onerror=()=>r(''); fr.readAsDataURL(b); });
+}
+async function v1273FsPrint(cid){
+  const c=client(cid); if(!c) return;
+  const d=v1273Photo(cid); let src='';
+  if(d){ try{ src=await v1273PhData(d); }catch(e){} }
+  printSheet(`<h2>Face sheet — ${esc(c.uci)}</h2><div class="p-sub">${esc(c.home||'')} · printed ${esc(nowStamp())} · clients identified by client ID only</div>
+    <div class="v1273-pfs">${src?`<img src="${src}" alt="Photo">`:`<div class="v1273-pph">Photo</div>`}
+    <table>${v1273FsRows(c).map(([k,v])=>`<tr><th style="width:200px">${esc(k)}</th><td>${esc(v)}</td></tr>`).join('')}</table></div>`);
+  logAudit('Printed face sheet',c.uci);
+}
+const _render1273=render;
+render=function(){ const r=_render1273.apply(this,arguments); try{ v1273PhFill(); }catch(e){} return r; };
+/*@@v1273js-end*/
 captureSamples();   // end of script, every seed declared — still guaranteed before any hydration response lands
 
 </script>
