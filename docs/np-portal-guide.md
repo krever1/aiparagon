@@ -1,5 +1,5 @@
 # Care portal guide (Spectrum Care Advisory OS)
-Reflects v12.55 (Dec 2, 2026), with the face sheet and the Nurse and Administrator access levels as of v12.73 (Dec 15, 2026); the parts written earlier reflect v12.41 (Nov 3, 2026). For build history, open items and backend notes, see CLAUDE.md section 2.
+Reflects v12.55 (Dec 2, 2026), with the face sheet and the Nurse and Administrator access levels as of v12.73 and the MAR as of v12.74 (Dec 15, 2026); the parts written earlier reflect v12.41 (Nov 3, 2026). For build history, open items and backend notes, see CLAUDE.md section 2.
 
 This guide says what each page of the care portal is for and how to do things in it. It is written for the AI Paragon team and for np-bot, which answers the team's questions in Slack.
 
@@ -194,6 +194,8 @@ Under them are the team's own **client logs** (a sleep log, a seizure log, anyth
 - **Not in a binder (n)** shows only when some of the client's documents are filed in a binder clients don't have (older ones); move them from there.
 
 **The Behavioral binder** has the folders Behavior Calendar, Behavior Analysis, Risk Analysis, Behavior Data Sheet, Communication Log, Behavior Consultation Log and Consultant Hours. The last two are signed in ink on site: their folder has **⎙ Print the blank form** (the Behavior Consultation Log, or the Individual Consultant Log), **⇧ Upload the signed copy** and **Take a photo**, so the signed page is scanned or photographed and filed there.
+
+**The MAR (v12.74).** Each client's Medical binder has a **MAR** folder, first, and its tab opens with a MAR card: how many signed MARs are on file (**Open the MAR folder**), **⎙ Print the blank MAR**, **⇧ Upload the signed MAR** and **Take a photo**. The MAR stays on paper: nothing about medications is entered in the portal. Print the blank MAR picks the client (or Blank) and the month and prints Ezra's MAR on one landscape page: days 1 to 31 (days the month lacks shaded), six medications a page, each Medication box with the Daily Medication Log's lines (Drug, Dose, Frequency Given, Side Effects, Reason for Use, Special Instructions, Physician) and Start and Stop, then diagnosis, diet, comments, allergies, physician, the A to E notes, and name, record, birth date and sex. The client's UCI is printed in Record # and the home in Facility Name; the name is written on the paper. Upload the signed MAR opens the upload window on Medical › MAR with the name "Signed MAR — UCI — Month Year"; Take a photo files there too. The MAR folder can't be deleted or renamed. On Templates, the Medication record (MAR) template prints the same sheet (Print blank and Fill it in both open it). Daily Logs › MAR keeps what was filed there before and points to the Medical binder. Family members can print the blank but not upload.
 
 **Incidents.** Everything filed for this client. **Report incident** files a new one. The team's Incident protocols are listed below. A new team starts with the eight standard special incident types (Missing person, Suspected abuse, Suspected neglect, Serious injury or accident, Medication error, Unplanned hospitalization, Death, Victim of a crime), each with its steps and the 24-hour and 48-hour reporting times; the director adds who to call, and can rename, add or delete types. A team that made its own types first can add the standard ones from Incident protocols (**＋ Standard SIR types**).
 
@@ -723,7 +725,7 @@ Printouts and PDFs are made by the browser on the person's computer. The SIR has
 - **Live updates.** Only messages arrive on their own. Other changes by teammates show after a reload.
 - **No incident types at the start.** A new team has none. The first report needs "＋ Create new…" under Type, or a protocol added first on the Incidents page (Incident protocols).
 - **Official form layouts.** The real regional center template layouts are not loaded yet.
-- **No medication tracking.** Medication records were removed; the MAR is only a printable blank form.
+- **No medication tracking.** Medication records were removed; the MAR is a printable blank form, filled in and signed in ink on site, and the signed sheet is uploaded to the client's Medical binder, MAR folder (v12.74).
 - **Invite and alert emails.** As of Oct 27 none had been seen arriving in production. If an invite does not arrive, use Copy link or Gmail draft in the invite window and send the link another way.
 - **Google Calendar.** Google approved the calendar permission on Nov 5, 2026. Each person connects their own calendar. The appointment form says staff listed under "Only these staff" get a Google Calendar invite; the server sync behind that does nothing for current teams (CLAUDE.md section 2), so do not promise it. Each person's own connection is what works.
 - **No phone app.** It runs in the phone's browser.
