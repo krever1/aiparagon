@@ -178,35 +178,19 @@ const NOON = new Date(2026, 9, 22, 10, 0, 0);                         // Thu Oct
   }
 
   // ---------------- 3. the Accountability page ----------------
+  // v12.77: Accountability is Alta's Weekly Resident Accountability sheet (tests/portal-v1277.test.js); the calendar there
+  // (Add item, the kind buttons, the day plan's "No entry yet") went with it. An entry logged there still reaches the Calendar.
   {
     const { ctx, page } = await demo('acct');
-    const head = await page.evaluate(() => ({ acts: [...document.querySelectorAll('#view .page-acts button')].map((b) => b.textContent.replace(/\s+/g, ' ').trim()), seg: [...document.querySelectorAll('#view .cx-seg button')].map((b) => b.textContent) }));
-    check('Accountability: Add item and Calendar / List (no old Add entry)', head.acts.some((a) => /Add item/.test(a)) && !head.acts.some((a) => /Add entry/.test(a)) && head.seg.join() === 'Calendar,List', JSON.stringify(head));
-    const items = await openMenu(page);
-    check('Accountability: Where someone was comes first in the menu', items[0] && items[0].k === 'where', JSON.stringify(items.map((i) => i.k)));
-    await page.keyboard.press('Escape');
-    const L = await legend(page);
-    check('Accountability: where people were, appointments and events on; shifts, meetings and reminders off', L.Accountability.on && L.Appointments.on && L.Events.on && !L.Shifts.on && !L.Meetings.on && !L.Reminders.on, JSON.stringify(L));
-    check('v12.60: each kind button keeps its count, a hidden one too', +L.Appointments.n > 0 && +L.Shifts.n > 0 && /^\d+$/.test(L.Reminders.n), JSON.stringify(L));
-    await page.click('#view .cx-lg:has-text("Shifts")'); await page.waitForTimeout(200);
-    let L2 = await legend(page);
-    check('turning Shifts on puts them on the plan; the button is picked', L2.Shifts.on && (await pane(page)).rows.some((r) => r.k === 'shift'), JSON.stringify(L2.Shifts));
-    check('...and it is kept for this person', await page.evaluate(() => !((USER_SET[userKey()].cxoff || {}).acct || []).includes('shift')));
-    await page.click('#view .cx-lg:has-text("Shifts")'); await page.waitForTimeout(200);
-    L2 = await legend(page);
-    check('turning it off again greys it out, with its count, no line through it', !L2.Shifts.on && L2.Shifts.n === L.Shifts.n && await page.evaluate(() => { const b = [...document.querySelectorAll('#view .cx-lg')].find((x) => /Shifts/.test(x.textContent)); return getComputedStyle(b).textDecorationLine === 'none' && getComputedStyle(b.querySelector('span')).textDecorationLine === 'none'; }), JSON.stringify(L2.Shifts));
-    let P = await pane(page);
-    const miss0 = +((P.text.match(/No entry yet for (\d+)/) || [])[1] || 0);
-    check('the plan says who has no entry for the day', miss0 > 0, P.text.slice(-200));
-    await page.click('#view .cx-pane .cx-add-b'); await page.click('#cxMenu .cx-mi[data-k="where"]'); await page.waitForTimeout(200);
-    const uci = await page.evaluate(() => { el('acP').value = 'Horizons day program'; el('acW').value = 'Maria Reyes'; el('acS').value = '09:00'; el('acE').value = '14:00'; return client(el('acC').value).uci; });
+    const head = await page.evaluate(() => ({ acts: [...document.querySelectorAll('#view .page-acts button')].map((b) => b.textContent.replace(/\s+/g, ' ').trim()), sheet: !!document.querySelector('#view .v1277-sheet'), cx: !!document.querySelector('#view .cx-card') }));
+    check('Accountability: the weekly sheet with ＋ Where someone was (no calendar, no kind buttons)', head.sheet && !head.cx && head.acts.some((a) => /Where someone was/.test(a)), JSON.stringify(head));
+    await page.click('#view .page-acts button:has-text("Where someone was")'); await page.waitForTimeout(250);
+    const uci = await page.evaluate(() => { el('acP').value = 'Horizons day program'; el('acW').value = 'Maria Reyes'; el('acS').value = '09:00'; el('acE').value = '14:00'; el('acD').value = T; return client(el('acC').value).uci; });
     await page.click('#mdFoot .btn.navy'); await page.waitForTimeout(300);
-    P = await pane(page);
+    await page.evaluate(() => go('calendar')); await page.waitForTimeout(400);
+    const P = await pane(page);
     const row = P.rows.find((r) => r.k === 'where');
-    check('a logged entry shows on the day\'s plan, with Open', !!row && row.title === uci + ' at Horizons day program' && /With Maria Reyes/.test(row.text) && /Open/.test(row.text), row && row.text);
-    const miss1 = +((P.text.match(/No entry yet for (\d+)/) || [])[1] || 0);
-    check('...and one person fewer has no entry', miss1 === miss0 - 1, miss0 + ' -> ' + miss1);
-    check('the month shows how many people have an entry that day', await page.evaluate(() => /^1\/\d+$/.test((document.querySelector('#view .cx-cell.is-on .cx-cov') || {}).textContent || '')));
+    check('a logged entry shows on the Calendar\'s day plan, with Open', !!row && row.title === uci + ' at Horizons day program' && /With Maria Reyes/.test(row.text) && /Open/.test(row.text), row && row.text);
     await ctx.close();
   }
 

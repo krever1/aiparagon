@@ -47,15 +47,7 @@ const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAQAAAAFCAIAAADtz9qMAAAAGklEQVR
     const { ctx, page } = await demo();
     const ok = await page.evaluate(() => typeof weekSpan === 'function' && typeof folderAdd === 'function' && typeof v1260FormLog === 'function');
     check('the build has v12.60 (folders, the form builder, full week dates)', ok);
-    await run(page, () => go('acct'), null, 350);
-    let P = await page.evaluate(() => [...document.querySelectorAll('#view .cx-lg')].map((b) => ({ t: b.querySelector('span').textContent, n: b.querySelector('b').textContent, on: b.getAttribute('aria-pressed') === 'true', r: getComputedStyle(b).borderRadius, line: getComputedStyle(b.querySelector('span')).textDecorationLine, o: getComputedStyle(b).outlineStyle })));
-    check('Accountability: every kind is a pill (rounded) with its count', P.length >= 4 && P.every((p) => parseFloat(p.r) > 20 && /^\d+$/.test(p.n)), JSON.stringify(P));
-    check('...shown ones have a ring, hidden ones none, and nothing is struck through', P.filter((p) => p.on).every((p) => p.o !== 'none') && P.filter((p) => !p.on).every((p) => p.o === 'none') && P.every((p) => p.line === 'none'), JSON.stringify(P));
-    const first = P.find((p) => p.on);
-    await page.click(`#view .cx-lg:has-text("${first.t}")`); await page.waitForTimeout(250);
-    let Q = await page.evaluate((t) => { const b = [...document.querySelectorAll('#view .cx-lg')].find((x) => x.querySelector('span').textContent === t); return { on: b.getAttribute('aria-pressed') === 'true', n: b.querySelector('b').textContent, bg: getComputedStyle(b).backgroundColor }; }, first.t);
-    check('a click hides a kind: greyed, and its count stays (no "off")', !Q.on && Q.n === first.n && Q.bg !== 'rgb(255, 255, 255)', JSON.stringify(Q));
-    await page.click(`#view .cx-lg:has-text("${first.t}")`); await page.waitForTimeout(200);
+    // v12.77: Accountability is the Weekly Resident Accountability sheet; the kind pills went with its calendar (tests/portal-v1277.test.js)
     await run(page, () => go('calendar'), null, 350);
     const C = await page.evaluate(() => ({ leg: document.querySelectorAll('#view .cx-leg').length, chips: document.querySelectorAll('#view .v1243-c').length, all: cxAllowed().every((k) => cxOn('calendar', k)) }));
     check('the Calendar page has no kinds row, keeps its Calendars chips and shows every kind', C.leg === 0 && C.chips > 0 && C.all, JSON.stringify(C));

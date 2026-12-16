@@ -115,7 +115,7 @@ function audit(opt) {
     out.scrollers.push({ qa: tag(n), el: short(n).slice(0, 80), sw: n.scrollWidth, cw: n.clientWidth });
     // a strip of tabs or filters may scroll sideways, and so may a real table of three or more columns; anything else
     // (a list, a card's rows, a two-column table, a message) that is wider than its card hides its right-hand part
-    if (!inRoot(n) || n.matches('.tabs,.seg,[role=tablist],.cal-chips,.cx-tags,.hm-chips,.filters,.fb-row,.tpe-ribbon') || n.closest('.tabs,.seg')) continue;
+    if (!inRoot(n) || n.matches('.tabs,.seg,[role=tablist],.cal-chips,.cx-tags,.hm-chips,.filters,.fb-row,.tpe-ribbon,.v1277-scroll') || n.closest('.tabs,.seg')) continue;   // v12.77: the weekly sheet is a 24-hour grid, a table in all but its tags
     const tbl = [...n.querySelectorAll('table')].find((t) => shown(t) && Math.max(0, ...[...t.rows].map((r) => r.cells.length)) >= 3);
     if (tbl) continue;
     if (/^(nowrap|pre)$/.test(c.whiteSpace) && n.childElementCount <= 1) continue;

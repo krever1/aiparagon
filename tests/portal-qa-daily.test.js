@@ -356,8 +356,9 @@ function faithful(B, extra) {
     // v12.60: the kind buttons are on Accountability only (the Calendar page shows every kind); each keeps its count, shown or not
     const calLeg = await page.evaluate(() => document.querySelectorAll('#view .cx-lg').length);
     await go(page, 'acct');
-    const lg = await page.evaluate(() => Object.fromEntries([...document.querySelectorAll('#view .cx-lg')].map((b) => [b.textContent.replace(b.querySelector('b').textContent, '').trim(), b.querySelector('b').textContent])));
-    check('calendar: no kind buttons on the Calendar page; Accountability counts each kind, hidden ones too', calLeg === 0 && lg.Appointments === '1' && lg.Events === '1' && lg.Meetings === '1' && lg.Shifts === '1' && +lg.Reminders >= 1 && lg.Accountability === '1', JSON.stringify({ calLeg, lg }));
+    // v12.77: Accountability is the Weekly Resident Accountability sheet; the entry logged above shows in its person's row
+    const lg = await page.evaluate((c) => ({ sheet: !!document.querySelector('#view .v1277-sheet'), dot: [...document.querySelectorAll('#view .v1277-row[data-cid="' + c + '"] .v1277-c')].filter((b) => b.querySelector('b.det')).length }), cid2);
+    check('calendar: no kind buttons on the Calendar page; Accountability is the weekly sheet, with the entry in its person\'s row (v12.77)', calLeg === 0 && lg.sheet && lg.dot >= 2, JSON.stringify({ calLeg, lg }));
     await go(page, 'calendar');
     check('calendar: the new items each tell Tom (appointment, event, meeting, shift, reminder)', ['New appointment', 'New event', 'New meeting', 'You were scheduled', 'Task assigned to Tom Hale'].every((t) => notes().some((n) => n.title === t && n.for_staff === sid)), JSON.stringify(notes().filter((n) => n.for_staff === sid).map((n) => n.title)));
     // the appointment: note, reschedule, edit details, cancel, restore
@@ -659,25 +660,28 @@ function faithful(B, extra) {
   }
 
   // ================= 6. Accountability =================
+  // v12.77: Accountability is the Weekly Resident Accountability sheet; entries with details are listed under it (Details this week)
   {
     await reload(sp); await go(sp, 'acct');
-    const p0 = await sp.evaluate(() => document.querySelector('#view .cx-pane').innerText);
-    check('accountability (staff): the day says who has no entry yet (the first client; the library visit is there)', /No entry yet for 1 person/.test(p0) && p0.includes(UCI1) && /Library/.test(p0), p0.replace(/\s+/g, ' ').slice(0, 300));
-    await btn(sp, '#view .cx-pane', 'Log where someone was').click(); await settle(sp, 300);
-    await sp.selectOption('#acC', cid1); await sp.fill('#acP', 'Day program'); await sp.fill('#acW', 'Tom Hale'); await sp.fill('#acS', '09:00'); await sp.fill('#acE', '14:00'); await sp.fill('#acR', 'Program day');
+    const det = (pg) => pg.evaluate(() => (document.querySelector('#view .v1277-ent') || {}).innerText || '');
+    const p0 = await sp.evaluate((c) => ({ dots: [...document.querySelectorAll('#view .v1277-row[data-cid="' + c + '"] .v1277-c')].filter((b) => b.querySelector('b.det')).length }), cid2);
+    check('accountability (staff): the library visit is on the weekly sheet, in its person\'s row, and under Details this week', p0.dots >= 2 && /Library/.test(await det(sp)), JSON.stringify(p0));
+    await btn(sp, '#view .page-acts', 'Where someone was').click(); await settle(sp, 300);
+    await sp.selectOption('#acC', cid1); await sp.fill('#acD', today); await sp.fill('#acP', 'Day program'); await sp.fill('#acW', 'Tom Hale'); await sp.fill('#acS', '09:00'); await sp.fill('#acE', '14:00'); await sp.fill('#acR', 'Program day');
     await btn(sp, '#mdFoot', 'Log it').click(); await settle(sp, 400);
     await until(() => B.rows('np_demo_whereabouts').length === 2);
-    check('accountability (staff): Log it saves the entry and everyone has an entry now', /Everyone has an entry for this day/.test(await sp.evaluate(() => document.querySelector('#view .cx-pane').innerText)));
-    await sp.locator('#view .cx-pane .cx-row:has-text("Library") .cx-ti').click(); await settle(sp, 300);
+    const d1 = await sp.evaluate((c) => [...document.querySelectorAll('#view .v1277-row[data-cid="' + c + '"] .v1277-c')].filter((b) => b.dataset.k === 'D').length, cid1);
+    check('accountability (staff): Log it saves the entry, and the sheet marks those hours D (day program)', d1 >= 5, String(d1));
+    await sp.locator('#view .v1277-ed:has-text("Library") button:has-text("Open")').click(); await settle(sp, 300);
     await sp.fill('#acP', 'Public library'); await btn(sp, '#mdFoot', 'Save changes').click(); await settle(sp, 500);
     await until(() => B.rows('np_demo_whereabouts').some((w) => w.place === 'Public library'));
     check('accountability: an edit replaces the entry (no second copy)', B.rows('np_demo_whereabouts').length === 2 && !B.rows('np_demo_whereabouts').some((w) => w.place === 'Library'), JSON.stringify(B.rows('np_demo_whereabouts').map((w) => w.place)));
-    await sp.locator('#view .cx-pane .cx-row:has-text("Day program") .cx-ti').click(); await settle(sp, 300);
+    await sp.locator('#view .v1277-ed:has-text("Day program") button:has-text("Open")').click(); await settle(sp, 300);
     await btn(sp, '#mdFoot', 'Delete').click(); await settle(sp, 250); await sp.locator('#mdFoot .btn.danger').click(); await settle(sp, 400);
     await until(() => B.rows('np_demo_whereabouts').length === 1);
     await reload(page); await go(page, 'acct');
-    const p1 = await page.evaluate(() => document.querySelector('#view .cx-pane').innerText);
-    check('accountability: after a reload the director sees the edited entry, not the deleted one, and the first client missing again', /Public library/.test(p1) && !/Day program/.test(p1) && /No entry yet for 1 person/.test(p1), p1.replace(/\s+/g, ' ').slice(0, 300));
+    const p1 = await det(page);
+    check('accountability: after a reload the director sees the edited entry, not the deleted one', /Public library/.test(p1) && !/Day program/.test(p1), p1.replace(/\s+/g, ' ').slice(0, 300));
   }
 
   // ================= 7. Home, signed in: the numbers agree with the pages =================
