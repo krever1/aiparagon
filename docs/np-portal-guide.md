@@ -1,5 +1,5 @@
 # Care portal guide (Spectrum Care Advisory OS)
-Reflects v12.55 (Dec 2, 2026), with the face sheet and the Nurse and Administrator access levels as of v12.73, the MAR as of v12.74 and the face sheet's details as of v12.75 (Dec 15, 2026); the parts written earlier reflect v12.41 (Nov 3, 2026). For build history, open items and backend notes, see CLAUDE.md section 2.
+Reflects v12.55 (Dec 2, 2026), with the face sheet and the Nurse and Administrator access levels as of v12.73, the MAR as of v12.74 the face sheet's details as of v12.75 (Dec 15, 2026) and the SIR as the incident form as of v12.76 (Dec 16, 2026); the parts written earlier reflect v12.41 (Nov 3, 2026). For build history, open items and backend notes, see CLAUDE.md section 2.
 
 This guide says what each page of the care portal is for and how to do things in it. It is written for the AI Paragon team and for np-bot, which answers the team's questions in Slack.
 
@@ -558,16 +558,16 @@ For each, choose Who and How (In the portal, Email). Staff see their own under S
 **32. File an incident or SIR.**
 
 1. Start from My shift > Report an incident (staff), or the client page > Report incident.
-2. Pick the client (UCI) and Type. The type's protocol steps and who to call appear.
-3. Date, Time, Severity (Minor, Moderate, Serious).
-4. Fill in the type's report form, or "What happened" (facts and times only).
-5. Tick who has been told (saved with the report) > File report.
+2. Pick the client (UCI) and Type. The type's protocol steps and who to call appear, and the boxes for that type are marked further down.
+3. Severity (Minor, Moderate, Serious), who has been told, and where the completed SIR files (the client's Agency binder, SIR folder, unless you pick another of their binders or folders).
+4. Fill in Alta's Special Incident Report (ACRC 552x), section by section: Report submitted by, Client information (date and time of the incident), Medical information, Alleged perpetrator, Location, Vendor, Agencies notified (name, phone and date for each), Law enforcement, Residence type, Type of incident (check every box that applies), then the Description of incident (required), Action taken/planned and Prevention. The buttons along the top jump to each section. Much of it is already filled in: who is filing, the team, today, the client's UCI, sex from the face sheet, and the home's address and phone. The client's name and date of birth are not asked; write them on the printed copy.
+5. File report.
 
-The written-report clock starts (24 hours unless the protocol says otherwise) and the protocol walkthrough opens. If the type has a report form, the completed form is filed in this client's Agency binder, in its SIR folder.
+The written-report clock starts (24 hours unless the protocol says otherwise) and the protocol walkthrough opens. The completed SIR is filed in the client's binder. If you close the window before filing, what you typed comes back the next time you open Report incident on that visit (Start over clears it).
 
 **33. Follow up and close an incident.** The client > Incidents > the report. Click Mark notified for each required notification (regional center, guardian, licensing written report), add follow-up notes, work through Protocol steps, then Close report.
 
-**34. Print a SIR.** Open the incident. At the bottom are two print buttons: Print SIR, and a UCI-only version beside it. Use the UCI-only one for anything going outside the team.
+**34. Print or update a SIR.** Open the incident. At the bottom are two print buttons: Print SIR (Alta's form, every box shown, ticked ones marked), and a UCI-only version beside it. Use the UCI-only one for anything going outside the team. Open the SIR shows the filed form; Edit the SIR changes it (for example the date the regional center was notified, or a police report number) on the same document. Send it to the ACRC SIR desk within 24 hours (sdesk@altaregional.org).
 
 **35. Log a fire drill or water temperatures.** Safety log > Fire drill log > Log a drill, or Water temperature log > Add reading > fill in each line > Complete & file to logs. It files to the Facility binder and the log updates.
 
