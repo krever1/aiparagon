@@ -4287,6 +4287,16 @@ body.v1260-dragging,body.v1260-dragging *{cursor:grabbing!important;user-select:
   .v1277-bar .cal-nav{min-width:36px;min-height:36px}
 }
 /*@@v1277css-end*/
+/* ══ v12.78: wet signature only ══ */
+.v1278-acts{gap:6px;width:auto!important;min-width:104px;flex-wrap:wrap}
+.v1278-note{display:flex;gap:10px;align-items:flex-start;background:#fbf4e6;border:1px solid #e6cf9f;color:#5b4314;border-radius:10px;padding:10px 12px;margin:0 0 12px;font-size:13px;line-height:1.45}
+.v1278-note b{display:block;color:#3e2c08}
+.v1278-ic{font-size:18px;line-height:1}
+.v1278-sig{opacity:.8}
+.v1278-sig .sig-slot,.v1278-sig.ov-sigbtn{pointer-events:none;background:repeating-linear-gradient(135deg,#faf6ee 0 8px,#f4ecda 8px 16px)!important}
+.v1278-sigtxt{font-size:12px;color:#6b5320;font-style:italic}
+.v1278-pick{display:grid;gap:8px}
+/*@@v1278css-end*/
 </style>
 </head>
 <body>
@@ -14617,6 +14627,8 @@ function tplLineHtml(t){
             dirT&&{l:'Rename',ic:'\u270e',fn:()=>rnStartKey('tpl:'+t.id)},
             dirT&&{l:'Move to\u2026',ic:'\u21c4',fn:()=>tplMoveForm('t',t.id)},
             dirT&&{l:'Assign to staff',ic:'\u263a',fn:()=>tplAssign(t.id)},
+            dirT&&{l:v1278TplWet(t)?'Allow e-signing again':'Wet signature only',ic:'\u270d',fn:()=>v1278ToggleTpl(t.id)},   // v12.78
+            v1278TplWet(t)&&state.role!=='family'&&{l:'Upload the signed copy',ic:'\u21e7',fn:()=>v1278Upload({tid:t.id})},
             {l:'Print blank',ic:'\u2399',fn:()=>{ logAudit('Printed template',t.name); docAct('printed',t.name,'Templates'); printSheet(tplPrintHtml(t.id)); }},
             dirT&&'-',dirT&&{l:'Delete template',ic:'\u2715',danger:true,fn:()=>delTemplate(t.id)}],'Template actions')}</div>`;
         }
@@ -17775,6 +17787,8 @@ function libRowHtml(fl,key){
       <span class="row-copy"><strong>${canRn?rnName(fl.n,nv=>fl.dbId?libRenameTo(fl.dbId,nv):libRenameStockTo(fl.orig,nv),lk):esc(fl.n)}</strong><span>${esc(fl.sub||'')}</span></span>
       ${dirL?rmBtn([{l:'Open',ic:'\u2197',fn:openL},canRn&&{l:'Rename',ic:'\u270e',fn:()=>rnStartKey(lk)},
         fl._home&&{l:'Move to\u2026',ic:'\u21c4',fn:()=>tplMoveForm('l',tplRowKey(fl))},
+        fl._home&&{l:v1278FlWet(fl)?'Allow e-signing again':'Wet signature only',ic:'\u270d',fn:()=>v1278ToggleFl(fl)},   // v12.78
+        fl._home&&v1278FlWet(fl)&&{l:'Upload the signed copy',ic:'\u21e7',fn:()=>v1278Upload({fl})},
         '-',{l:'Delete',ic:'\u2715',danger:true,fn:()=>libDelete(fl._home||key,fl)}],'Document actions'):'<span class="go-sq">\u203a</span>'}</div>`;
   }
   const sg=DOC_SIGS[fl.n];
@@ -17789,11 +17803,13 @@ function libRowHtml(fl,key){
     ${tplHandle()}${tplFormBadge()}
     <span class="row-copy"><strong>${dirE&&lk?rnName(fl.n,nv=>libRenameStockTo(fl.orig,nv),lk):esc(fl.n)}</strong><span>${esc(fl.desc||fl.sub||'')}${tag}${edited}${signed}</span></span>
     ${rmBtn([!sg&&{l:'Fill it in',ic:'\u270d',fn:()=>openDocEditor(fl.docId)},
-      !sg&&state.role!=='family'&&{l:'Sign',ic:'\u270d',fn:()=>signDoc(key,fl.n)},
+      !sg&&state.role!=='family'&&!v1278FlWet(fl)&&{l:'Sign',ic:'\u270d',fn:()=>signDoc(key,fl.n)},
+      !sg&&state.role!=='family'&&v1278FlWet(fl)&&{l:'Upload the signed copy',ic:'\u21e7',fn:()=>v1278Upload({fl})},   // v12.78
       {l:'Print',ic:'\u2399',fn:()=>printSheet(docFilledHtml(fl.docId))},
       fl.url&&{l:'Open the original',ic:'\u2197',fn:()=>openStored('',fl.url,fl.n)},
       dirE&&lk&&{l:'Rename',ic:'\u270e',fn:()=>rnStartKey(lk)},
       dirE&&fl._home&&{l:'Move to\u2026',ic:'\u21c4',fn:()=>tplMoveForm('l',tplRowKey(fl))},
+      dirE&&fl._home&&!sg&&{l:v1278FlWet(fl)?'Allow e-signing again':'Wet signature only',ic:'\u270d',fn:()=>v1278ToggleFl(fl)},   // v12.78
       dirE&&'-',dirE&&{l:'Delete',ic:'\u2715',danger:true,fn:()=>libDelete(fl._home||key,fl)}],'Document actions')}</div>`;
 }
 function docFieldInput(fd,i,v){
@@ -23213,7 +23229,7 @@ function saveTplAssign(tid){
    The director sets their own email + password — either on the welcome screen or later
    from Account settings. Real Supabase Auth when the project is configured;
    a clearly-labelled local credential otherwise so the pilot still works. */
-const APP_VERSION='v12.77 beta';                                     // v12.22: the one build label, on the sign-in screen and in the sidebar
+const APP_VERSION='v12.78 beta';                                     // v12.22: the one build label, on the sign-in screen and in the sidebar
 try{ const vs=document.getElementById('verStamp'); if(vs) vs.textContent=APP_VERSION; }catch(e){}
 let AUTH={ email:'', session:null, mode:'none' };   // mode: supabase | local | none
 /* ── v9.28: per-user layer ─────────────────────────────────────────────
@@ -26996,6 +27012,7 @@ async function sbHydrate(){
       if(r.key==='contractors'&&r.value&&Array.isArray(r.value.list)){ CONTRACTORS=r.value.list; }
       if(r.key==='clientcolors'&&r.value&&r.value.map){ CLIENT_COLORS=r.value.map; }   // v12.46
       if(r.key==='tplplace'&&r.value&&r.value.map){ TPL_PLACE=r.value.map; }   // v12.47
+      if(r.key==='wetsig'&&r.value&&typeof v1278Load==='function') v1278Load(r.value);   // v12.78
       if(r.key==='btnlabels'&&r.value&&r.value.map){ BTN_LABELS=r.value.map; }   // v12.48
       if(r.key==='clientlogs'&&r.value&&Array.isArray(r.value.list)){ CLOG_DEFS=r.value.list; }   // v12.48
       if(r.key==='calaccess'&&r.value&&r.value.map){ CAL_ACCESS=r.value.map; }
@@ -28853,6 +28870,7 @@ function folderMenu(key,f,o){                                          // o: {op
     dir&&!par&&{l:'Add a subfolder',ic:'＋',fn:()=>{ const s=folderAdd(key,f,true); o.go?o.go(f):render(); setTimeout(()=>rnStartKey(fKey(key,s)),60); }},
     !o.tpl&&n&&{l:'Print or save as PDF',ic:'⎙',fn:()=>v1260ExportFolder(key,f,'print')},
     !o.tpl&&n&&{l:'Download files',ic:'⇩',fn:()=>v1260ExportFolder(key,f,'zip')},
+    o.tpl&&dir&&{l:typeof v1278FolderMarked==='function'&&v1278FolderMarked(key,f)?'Allow e-signing again in this '+(par?'subfolder':'folder'):'Wet signature only (whole '+(par?'subfolder':'folder')+')',ic:'✍',fn:()=>v1278ToggleFolder(key,f)},   // v12.78
     dir&&{l:'Rename '+(par?'subfolder':'folder'),ic:'✎',fn:()=>rnStartKey(fKey(key,f))},
     dir&&'-',dir&&{l:'Delete '+(par?'subfolder':'folder'),ic:'✕',danger:true,fn:()=>folderDelete(key,f)}],par?'Subfolder actions':'Folder actions');
 }
@@ -31880,6 +31898,169 @@ v1271InkCard=function(who,o){
   }catch(e){ return h; }
 };
 /*@@v1277js-end*/
+/* ══ v12.78: wet signature only ══
+   A director marks a template, a library form or a whole folder on Templates as signed in ink only. Its
+   fill-in form then has no Sign and finalize: Print to sign in ink (answers on the page, signature lines
+   blank) and Upload the signed copy, which opens the upload window on the form's own binder and folder.
+   Copies already signed stay as they are. Kept for the team in np_demo_program 'wetsig'
+   {map:{'t:<id>'|'l:<tplRowKey>':{on,by,at}}, folders:{'<binder>::<folder>':{by,at}}}. */
+let WETSIG={map:{},folders:{}};
+const V1278={up:null};
+function v1278Load(v){ WETSIG={map:(v&&v.map&&typeof v.map==='object')?v.map:{},folders:(v&&v.folders&&typeof v.folders==='object')?v.folders:{}}; }
+function v1278Save(){ sbUpsert('np_demo_program',{key:'wetsig',value:WETSIG,updated_by:auditActor()}); }
+function v1278FolderOf(b,sub){                                       // the marked folder this place sits in, if any
+  if(!b||!sub) return null; const nb=normBinder(b).b;
+  return Object.keys(WETSIG.folders).find(k=>{ const i=k.indexOf('::'); return i>0&&k.slice(0,i)===nb&&fIn(sub,k.slice(i+2)); })||null; }
+function v1278FolderMarked(key,f){ return !!WETSIG.folders[normBinder(key).b+'::'+f]; }
+function v1278Wet(k,b,sub){ const m=WETSIG.map[k]; if(m&&typeof m.on==='boolean') return m.on; return !!v1278FolderOf(b,sub); }
+function v1278TplPlace(t){ const nb=normBinder(t.dest||'Agency',t.sub||''); return {b:nb.b,sub:nb.sb||t.sub||''}; }
+function v1278TplWet(t){ if(!t) return false; const p=v1278TplPlace(t); return v1278Wet('t:'+t.id,p.b,p.sub); }
+function v1278FlWet(fl){ if(!fl) return false; const p=tplPlaceOf(fl); return v1278Wet('l:'+tplRowKey(fl),p.b,p.sub); }
+function v1278Set(k,name,on,b,sub){
+  if(state.role!=='director') return toast('Only a director can change how a form is signed.');
+  const byFolder=!!v1278FolderOf(b,sub);
+  if(on===byFolder) delete WETSIG.map[k]; else WETSIG.map[k]={on,by:auditActor(),at:nowStamp()};
+  v1278Save(); logAudit(on?'Set to wet signature only':'Allowed e-signing again',name);
+  render(); toast(on?name+' is signed in ink only now. Copies already signed stay as they are.':name+' can be signed on screen again.');
+}
+function v1278ToggleTpl(tid){ const t=tplById(tid); if(!t) return; const p=v1278TplPlace(t); v1278Set('t:'+t.id,t.name,!v1278TplWet(t),p.b,p.sub); }
+function v1278ToggleFl(fl){ const p=tplPlaceOf(fl); v1278Set('l:'+tplRowKey(fl),fl.n,!v1278FlWet(fl),p.b,p.sub); }
+function v1278ToggleFolder(key,f){
+  if(state.role!=='director') return toast('Only a director can change how a form is signed.');
+  const k=normBinder(key).b+'::'+f, on=!WETSIG.folders[k], nm=(FOLDER_NAMES[key]||key)+' / '+f;
+  if(on) WETSIG.folders[k]={by:auditActor(),at:nowStamp()}; else delete WETSIG.folders[k];
+  v1278Save(); logAudit(on?'Set a folder to wet signature only':'Allowed e-signing again in a folder',nm);
+  render(); toast(on?'Every form in '+nm+' is signed in ink only now. Copies already signed stay as they are.':'Forms in '+nm+' can be signed on screen again.');
+}
+const _placeMove1278=v1260PlaceMove;                                 // a folder renamed or deleted takes its mark along
+v1260PlaceMove=function(key,a,b){
+  const r=_placeMove1278.apply(this,arguments);
+  try{ const nb=normBinder(key).b, k=nb+'::'+a; if(WETSIG.folders[k]){ const v=WETSIG.folders[k]; delete WETSIG.folders[k]; if(b) WETSIG.folders[nb+'::'+b]=v; v1278Save(); } }catch(e){}
+  return r;
+};
+/* which form an open fill-in form is */
+function v1278Forms(){ try{ return binderKeys().flatMap(k=>binderBlankFormsRaw(k)); }catch(e){ return []; } }
+function v1278Of(id){
+  const d=docById(id); if(!d) return null;
+  const fd=d.filedId&&FILED_DOCS[d.filedId];
+  const tid=d.tpl||(fd&&fd.tpl)||(String(id).indexOf('tpl-')===0?String(id).slice(4):'');
+  const t=tid&&tplById(tid);
+  if(t) return {wet:v1278TplWet(t),tid:t.id,name:t.name,fid:d.filedId||null,cid:v1278RefCid(fd)};
+  const fl=v1278Forms().find(x=>x.editable&&(x.docId===id||x.n===d.name||(fd&&x.n===fd.name)));
+  if(fl) return {wet:v1278FlWet(fl),fl,name:fl.n,fid:d.filedId||null,cid:v1278RefCid(fd)};
+  return null;
+}
+function v1278RefCid(fd){ const r=fd&&(fd.refs||[]).find(x=>x&&x.cid); return r?r.cid:''; }
+function v1278IdWet(id){ const o=v1278Of(id); return o&&o.wet?o:null; }
+/* the fill-in form: no signing on screen */
+function v1278Dress(id){
+  const o=v1278IdWet(id), md=el('modal'); if(!o||!md||!md.classList.contains('on')) return;
+  const st=md.querySelector('.v1256-steps');
+  if(st) st.innerHTML='<li class="on" aria-current="step"><b>1</b> Fill out</li><li><b>2</b> Print and sign in ink</li><li><b>3</b> Upload the signed copy</li>';
+  const body=el('mdBody');
+  if(body&&!body.querySelector('.v1278-note')){
+    const n=document.createElement('div'); n.className='v1278-note'; n.setAttribute('role','note');
+    n.innerHTML='<span class="v1278-ic" aria-hidden="true">✍</span><span><b>Signed in ink only</b>Fill it in here if you like, then print it and sign it by hand. Upload a scan or photo of the signed page and it is filed where this form files.</span>';
+    if(st&&st.parentNode===body) st.after(n); else body.prepend(n);
+  }
+  md.querySelectorAll('.sigfield .sig-slot,.ov-sigbtn').forEach(b=>{ b.disabled=true; b.setAttribute('aria-disabled','true'); const w=b.closest('.sigfield')||b; w.classList.add('v1278-sig');
+    if(!b.querySelector('.v1278-sigtxt')) b.innerHTML='<span class="v1278-sigtxt">Signed in ink on the printed copy</span>'; });
+  md.querySelectorAll('.sigfield .tpe-signhere').forEach(b=>b.style.display='none');
+  const foot=el('mdFoot'); if(!foot) return;
+  const fin=[...foot.querySelectorAll('button')].find(b=>String(b.getAttribute('onclick')||'').indexOf('docFinalise(')>-1);
+  if(fin&&!foot.querySelector('#v1278Print')){
+    const can=state.role!=='family';
+    fin.insertAdjacentHTML('beforebegin',`<button type="button" class="btn ghost" id="v1278Print" onclick="v1278Print('${esc(id)}')">⎙ Print to sign in ink</button>`
+      +(can?`<button type="button" class="btn navy" id="v1278Up" onclick="v1278UploadFrom('${esc(id)}')">⇧ Upload the signed copy</button>`:''));
+    fin.remove();
+  }
+}
+const _openDocEditor1278=openDocEditor;
+openDocEditor=function(id){ const r=_openDocEditor1278.apply(this,arguments); try{ v1278Dress(id); }catch(e){} return r; };
+function v1278Print(id){
+  const d=docById(id); if(!d) return;
+  const vals=(typeof docFormAlive==='function'&&docFormAlive(id))?docReadForm(id):Object.assign({},EXAMPLE_VALUES[id]||{});
+  (d.fields||[]).forEach(fd=>{ if(fd.ty==='signature'){ vals[fd.l]=''; } });
+  logAudit('Printed to sign in ink',d.name); docAct('printed',d.name,'Templates');
+  printSheet(docSheet(id,vals));
+  toast('Have it signed in ink, then use Upload the signed copy.');
+}
+const _docFinalise1278=docFinalise;
+docFinalise=function(id){ if(v1278IdWet(id)) return toast('This form is signed in ink only. Print it, sign it, then upload the signed copy.'); return _docFinalise1278.apply(this,arguments); };
+const _docSave1278=docSave;
+docSave=function(id,asDraft,finalise){ if(finalise&&v1278IdWet(id)) return toast('This form is signed in ink only. Print it, sign it, then upload the signed copy.'); return _docSave1278.apply(this,arguments); };
+const _signDoc1278=signDoc;
+signDoc=function(key,name){
+  const fl=v1278Forms().find(x=>x.editable&&x.n===name);
+  if(fl&&v1278FlWet(fl)) return toast(name+' is signed in ink only. Print it, sign it, then upload the signed copy.');
+  return _signDoc1278.apply(this,arguments);
+};
+/* upload the signed copy: the form's own binder and folder, a client's or staff member's file when the binder is theirs */
+function v1278UploadFrom(id){ const o=v1278Of(id); if(!o) return; v1278Upload(o.tid?{tid:o.tid,fid:o.fid,cid:o.cid}:{fl:o.fl,fid:o.fid,cid:o.cid}); }
+function v1278Upload(o){
+  if(state.role==='family') return;
+  let name, pl;
+  if(o.tid){ const t=tplById(o.tid); if(!t) return; name=t.name; pl=v1278TplPlace(t); }
+  else if(o.fl){ name=o.fl.n; pl=tplPlaceOf(o.fl); }
+  else return;
+  const b=pl.b||'', sub=pl.sub||'', who=b?BINDER_FOR(b):'';
+  const go=cid=>{
+    const keys=v1271UpKeys(cid);
+    closeAll(); uploadDoc(cid,'General',keys.includes(b)?{b,sb:sub}:{});
+    V1278.up={fid:o.fid||null,name};
+    setTimeout(()=>{ const t=el('udTitle'); if(t&&!t.value){ const c=cid&&client(cid), s=cid&&staff(cid);
+      t.value=String(name).replace(/\.(pdf|docx?)$/i,'')+' — signed'+(c&&c.uci?' — '+c.uci:s&&s.name?' — '+s.name:''); } },0);
+  };
+  const pre=o.cid&&(who==='clients'?client(o.cid):who==='staff'?staff(o.cid):null)?o.cid:'';
+  if(who==='clients'||who==='staff'){
+    if(pre) return go(pre);
+    const list=who==='clients'?visibleClients():(STAFF||[]).filter(s=>!hid('staff',s.id));
+    if(!list.length) return toast(who==='clients'?'Add a client first. The '+(FOLDER_NAMES[b]||b)+' is each client’s own.':'Add a staff member first.');
+    openModal('Upload the signed copy — '+esc(name),`<div class="v1278-pick"><div class="tiny muted">${esc(FOLDER_NAMES[b]||b)} is each ${who==='clients'?'client’s':'staff member’s'} own. Whose signed copy is it?</div>
+      <div class="field"><label for="v1278Who">${who==='clients'?'Client':'Staff member'}</label><select class="inp" id="v1278Who" data-nofill="1">
+      ${list.map(x=>`<option value="${esc(x.id)}">${esc(who==='clients'?(x.uci||x.id):(x.name||x.id))}</option>`).join('')}</select></div></div>`,
+      `<button class="btn ghost" onclick="closeAll()">Cancel</button><button class="btn navy" id="v1278WhoGo">Continue</button>`);
+    const bt=el('v1278WhoGo'); if(bt) bt.onclick=()=>go(el('v1278Who').value);
+    return;
+  }
+  go('');
+}
+const _closeAll1278=closeAll;
+closeAll=function(){ V1278.up=null; return _closeAll1278.apply(this,arguments); };
+const _docUploadFile1278=docUploadFile;
+docUploadFile=async function(o){
+  const up=V1278.up, r=await _docUploadFile1278.apply(this,arguments);
+  if(r&&up){
+    if(up.fid&&FILED_DOCS[up.fid]){ FILED_DOCS[up.fid].wet={at:nowStamp(),by:auditActor(),n:r.rec&&r.rec.n||''}; filedSave(); }
+    logAudit('Uploaded a copy signed in ink',(up.name||'')+(r.rec?' → '+r.rec.n:''));
+    V1278.up=null;
+  }
+  return r;
+};
+const _drafts1278=v1256Drafts;                                        // a draft whose signed paper copy is uploaded is done
+v1256Drafts=function(){ return _drafts1278.apply(this,arguments).filter(f=>!f.wet); };
+/* Templates table: the status and an upload button on the row */
+const _status1278=v1256Status;
+v1256Status=function(r){
+  const s=_status1278.apply(this,arguments);
+  if(s.w==='Needs setup'||s.w==='Signed') return s;
+  const wet=r.kind==='t'?v1278TplWet(r.t):v1278FlWet(r.fl);
+  return wet?{w:'Sign in ink',c:'warn'}:s;
+};
+const _tplRow1278=v1256TplRow;
+v1256TplRow=function(r){
+  let h=_tplRow1278.apply(this,arguments);
+  try{
+    const wet=r.kind==='t'?v1278TplWet(r.t):v1278FlWet(r.fl);
+    if(!wet||state.role==='family'||(r.kind==='l'&&r.fl.editable&&DOC_SIGS[r.fl.n])) return h;
+    const btn=`<button type="button" class="btn ghost sm v1278-ub" data-keep="1" title="Upload a scan or photo of the copy signed in ink" onclick="event.stopPropagation();${fx(()=>v1278Upload(r.kind==='t'?{tid:r.t.id}:{fl:r.fl}))}">⇧ Upload signed</button>`;
+    const at=h.indexOf('<span class="v1256-act">'); if(at<0) return h;
+    const end=h.indexOf('</span>',at);
+    h=h.slice(0,at)+'<span class="v1256-act v1278-acts">'+h.slice(at+24,end)+btn+h.slice(end);
+  }catch(e){}
+  return h;
+};
+/*@@v1278js-end*/
 captureSamples();   // end of script, every seed declared — still guaranteed before any hydration response lands
 
 </script>
