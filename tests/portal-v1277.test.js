@@ -54,7 +54,7 @@ function check(label, ok, detail) {
       hd: [...document.querySelector('.v1277-row.hd').children].map((s) => s.textContent),
       codes: [...document.querySelectorAll('.v1277-code')].map((b) => b.textContent.trim()), span: el('v1277Wk').textContent, ws: weekSpan(weekStart()),
       acts: [...document.querySelectorAll('#view .page-acts button')].map((b) => b.textContent.trim()), dn: document.querySelectorAll('.v1277-c').length }));
-    check('v12.77 beta', P.v === 'v12.77 beta', P.v);
+    check('v12.77 or later', /^v12\.(7[7-9]|[89]\d)(\.\d+)? beta$/.test(P.v), P.v);
     check('Accountability is the Weekly Resident Accountability sheet, not a calendar', /Weekly Resident Accountability/.test(P.h) && !P.cx, P.h);
     check('…seven day blocks from the team’s first day of the week, each named with its date', P.days.length === 7 && P.days[0] === P.wk && /^Monday, /.test(P.dh[0]), JSON.stringify(P.dh));
     check('…a row for each client, 24 hour boxes from 6 to 5 as on Alta’s form', P.rows === P.n && P.hd.length === 25 && P.hd[1] === '6' && P.hd[7] === '12p' && P.hd[19] === '12a' && P.hd[24] === '5' && P.dn === 7 * P.n * 24, JSON.stringify(P.hd));
