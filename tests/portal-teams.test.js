@@ -201,7 +201,7 @@ const TABLES = ['np_demo_clients', 'np_demo_staff', 'np_demo_threads', 'np_demo_
   await go(S.cara.page, 'incidents'); await btn(S.cara.page, '#view', 'Report an incident').click(); await settle(S.cara.page, 400);
   await addOption(S.cara.page, '#icType', 'Fall');
   await S.cara.page.evaluate((u) => { const s = el('icClient') || el('icCid'); if (s) { const o = [...s.options].find((x) => x.text.includes(u)); if (o) s.value = o.value; } }, UCI.oak);
-  await S.cara.page.fill('#tg7', 'Slipped on the porch step, no injury.');
+  await S.cara.page.fill('#sir_desc', 'Slipped on the porch step, no injury.');   // v12.76: the SIR's description
   await btn(S.cara.page, '#modal', 'File report').click(); await settle(S.cara.page, 900);
   await S.cara.page.evaluate(() => closeAll());
   // Dev writes a note on the Oak House client

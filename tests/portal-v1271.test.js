@@ -164,11 +164,11 @@ function check(label, ok, detail) {
     const I = await page.evaluate((cid) => {
       openIncidentForm(cid);
       const ty = el('icType'); const opt = [...ty.options].find((o) => o.value && o.value !== '__add__'); ty.value = opt.value; ty.dispatchEvent(new Event('change'));
-      return { has: !!el('tg0') };
+      return { has: !!(el('tg0') || el('sir_desc')) };   // v12.76: the SIR form
     }, cid);
     await page.waitForTimeout(250);
     const I2 = await page.evaluate((cid) => {
-      if (el('tg0')) { const ta = [...document.querySelectorAll('#modal textarea')]; ta.forEach((t) => { t.value = 'QA: a fall in the kitchen, no injury.'; t.dispatchEvent(new Event('input')); }); }
+      if (el('tg0') || el('sir_desc')) { const ta = [...document.querySelectorAll('#modal textarea')]; ta.forEach((t) => { t.value = 'QA: a fall in the kitchen, no injury.'; t.dispatchEvent(new Event('input')); }); }
       else if (el('icSum')) el('icSum').value = 'QA: a fall in the kitchen, no injury.';
       const before = (COMPLETED.Agency || []).length;
       saveIncident();
