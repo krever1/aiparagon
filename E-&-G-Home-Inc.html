@@ -17579,7 +17579,12 @@ function delBinder(key){
   const n=((COMPLETED[key]||[]).length);
   /* v12.22: the documents filed in it, and their uploaded files, are deleted too, as this says. Copies
      of a form also filed in a client's or staff member's file stay there. */
-  askDelete('Delete the '+name+' binder?',(n?n+' filed document'+(n===1?' inside is':'s inside are')+' deleted with it, with '+(n===1?'its uploaded file':'their uploaded files')+'. Copies in a client or staff file are kept. ':'')+'The change log keeps a record that it existed.',()=>{
+  /* v12.78.1: a binder every client (or staff member) gets holds their own documents too; those are kept, under
+     Not in a binder on each person's page, and the question says so. A name that already ends in binder is not
+     said twice ("the Day program binder binder"). */
+  const own=DOCS.filter(d=>d.cid&&docBinderOf(d)===key), ppl=new Set(own.map(d=>d.cid)).size, kind=BINDER_FOR(key)==='staff'?'staff member':'client';
+  const keep=own.length?`${own.length} document${own.length===1?'':'s'} filed in it in ${ppl===1?'one '+kind+'’s':ppl+' '+kind+'s’'} files ${own.length===1?'is':'are'} kept, under Not in a binder on ${ppl===1?'their':'each'} page. `:'';
+  askDelete('Delete the '+(/binder$/i.test(name)?name:name+' binder')+'?',(n?n+' filed document'+(n===1?' inside is':'s inside are')+' deleted with it, with '+(n===1?'its uploaded file':'their uploaded files')+'. Copies in a client or staff file are kept. ':'')+keep+'The change log keeps a record that it existed.',()=>{
     (COMPLETED[key]||[]).slice().forEach(it=>binderItemPurge(key,it));
     sbDel('np_demo_documents','cat=eq.'+encQ('Completed \u2014 '+key));
     const cb=CUSTOM_BINDERS.find(b=>b.key===key);
@@ -23229,7 +23234,7 @@ function saveTplAssign(tid){
    The director sets their own email + password — either on the welcome screen or later
    from Account settings. Real Supabase Auth when the project is configured;
    a clearly-labelled local credential otherwise so the pilot still works. */
-const APP_VERSION='v12.78 beta';                                     // v12.22: the one build label, on the sign-in screen and in the sidebar
+const APP_VERSION='v12.78.1 beta';                                     // v12.22: the one build label, on the sign-in screen and in the sidebar
 try{ const vs=document.getElementById('verStamp'); if(vs) vs.textContent=APP_VERSION; }catch(e){}
 let AUTH={ email:'', session:null, mode:'none' };   // mode: supabase | local | none
 /* ── v9.28: per-user layer ─────────────────────────────────────────────
