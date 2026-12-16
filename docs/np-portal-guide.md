@@ -1,5 +1,5 @@
 # Care portal guide (Spectrum Care Advisory OS)
-Reflects v12.55 (Dec 2, 2026), with the face sheet and the Nurse and Administrator access levels as of v12.73, the MAR as of v12.74 the face sheet's details as of v12.75 (Dec 15, 2026) and the SIR as the incident form as of v12.76 (Dec 16, 2026); the parts written earlier reflect v12.41 (Nov 3, 2026). For build history, open items and backend notes, see CLAUDE.md section 2.
+Reflects v12.55 (Dec 2, 2026), with the face sheet and the Nurse and Administrator access levels as of v12.73, the MAR as of v12.74, the face sheet's details as of v12.75 (Dec 15, 2026), the SIR as the incident form as of v12.76 and the Weekly Resident Accountability sheet as of v12.77 (Dec 16, 2026); the parts written earlier reflect v12.41 (Nov 3, 2026). For build history, open items and backend notes, see CLAUDE.md section 2.
 
 This guide says what each page of the care portal is for and how to do things in it. It is written for the AI Paragon team and for np-bot, which answers the team's questions in Slack.
 
@@ -130,7 +130,7 @@ One shared calendar for appointments, events and outings, meetings, shifts, remi
 - Views (kept per person): **Calendar** (the month, with the picked day's plan beside it), **Week**, and **List** (Upcoming, This week, This month, Past, All).
 - **View** (once Google is connected): **All**, **Portal**, or one Google account, the same bar as on Home. The page always opens on **All**.
 - **Calendars**: a row of chips, one per calendar the person can see in that view (Company calendar, their own, the director's extra calendars such as a day program or a van, and their Google calendars), grouped by Google account in All when there are two or more (click a group's name to hide or show all of it). Click one to hide or show it; the choice is per person and holds on Home too. A shown calendar has a ring around it, a hidden one is greyed out, and hovering a Google calendar names its Google account. **＋** (Add calendar) opens one menu: **Add a Google calendar** (one you own, by its ID), **Link another Google account**, **Connect Google Calendar** (when it isn't), and for directors **Create a portal calendar** (the team's own, like Therapy or the van).
-- The Calendar page shows every kind (appointments, events, meetings, shifts, reminders, where someone was, Google events); to hide something, hide its calendar with its chip. The kind buttons are on Accountability.
+- The Calendar page shows every kind (appointments, events, meetings, shifts, reminders, where someone was, Google events); to hide something, hide its calendar with its chip. Accountability is the Weekly Resident Accountability sheet (see Accountability).
 - Tools: "Search the calendar…", **All clients** (pick one client's UCI to see only that client's appointments; not for families) and appointment-type chips that filter to one type (the one picked has a ring). Directors also get **Add category** (the + in a grey circle) and **Edit categories** (the pencil in a grey circle); hover over one to see its name.
 - **Category icons**: each appointment, event and meeting shows its category's icon (Dental's tooth, Day program's leaf, or the icon a new category was given) in the month's days and the week, and in the day's plan the icon and the category's name come first, with Appointment (or Event, Meeting) under them, then the title. Google events keep their dot.
 - **Connect Google Calendar**. Once connected: "Refresh Google" and "Google ✓ · Disconnect" (with two or more Google accounts, "Google ✓ · 2 accounts", which opens them in the settings). After a page load it may show "Checking Google Calendar…" for a few seconds.
@@ -194,7 +194,7 @@ Under them are the team's own **client logs** (a sleep log, a seizure log, anyth
 - **＋ Binder** (directors) makes a new client binder (such as School), which every client gets as a tab, and on Documents too.
 - **Not in a binder (n)** shows only when some of the client's documents are filed in a binder clients don't have (older ones); move them from there.
 
-**The Behavioral binder** has the folders Behavior Calendar, Behavior Analysis, Risk Analysis, Behavior Data Sheet, Communication Log, Behavior Consultation Log and Consultant Hours. The last two are signed in ink on site: their folder has **⎙ Print the blank form** (the Behavior Consultation Log, or the Individual Consultant Log), **⇧ Upload the signed copy** and **Take a photo**, so the signed page is scanned or photographed and filed there.
+**The Behavioral binder** has the folders Behavior Calendar, Behavior Analysis, Risk Analysis, Behavior Data Sheet, Communication Log, Behavior Consultation Log and Consultant Hours. The last two are signed in ink on site: their folder has **⎙ Print the blank form** (the Behavior Consultation Log; for Consultant Hours, **⎙ Print with the care home filled in**, Alta's form 23 with the home's name and the client's UCI on it, and **Alta's PDF**), **⇧ Upload the signed copy** and **Take a photo**, so the signed page is scanned or photographed and filed there.
 
 **The MAR (v12.74).** Each client's Medical binder has a **MAR** folder, first, and its tab opens with a MAR card: how many signed MARs are on file (**Open the MAR folder**), **⎙ Print the blank MAR**, **⇧ Upload the signed MAR** and **Take a photo**. The MAR stays on paper: nothing about medications is entered in the portal. Print the blank MAR picks the client (or Blank) and the month and prints Ezra's MAR on one landscape page: days 1 to 31 (days the month lacks shaded), six medications a page, each Medication box with the Daily Medication Log's lines (Drug, Dose, Frequency Given, Side Effects, Reason for Use, Special Instructions, Physician) and Start and Stop, then diagnosis, diet, comments, allergies, physician, the A to E notes, and name, record, birth date and sex. The client's UCI is printed in Record # and the home in Facility Name; the name is written on the paper. Upload the signed MAR opens the upload window on Medical › MAR with the name "Signed MAR — UCI — Month Year"; Take a photo files there too. The MAR folder can't be deleted or renamed. On Templates, the Medication record (MAR) template prints the same sheet: Print blank, Fill it in and New from template on a client's file all open Print the blank MAR, and no draft is made. Daily Logs › MAR keeps what was filed there before and points to the Medical binder. Family members can print the blank but not upload.
 
@@ -260,11 +260,16 @@ Directors also get **New log or inspection**, which opens the form builder (see 
 
 ### Accountability
 
-Where each client was, who they were with and why, on the same calendar as Calendar. Views: Calendar and List. Each day shows how many clients have an entry (for example 3/5). The day plan ends with "No entry yet for N people" and their UCIs, and **Log where someone was**.
+Alta's **Weekly Resident Accountability** form (ACRC form 37), filled in on screen. The page is one week: a block for each day (in the team's week order), a row for each client (by UCI), and an hour box from 6 AM to 5 AM the next morning. Each box gets a mark: **C** care home, **D** day program, **H** home visit, **V** vacation, **I** independent.
 
-**Add item** has the same menu as Calendar, starting with **Where someone was**. Click an entry to edit or delete it. Family do not see this page.
+- **Pick a mark, then click an hour or drag across hours** (on a phone, tap an hour; the sheet scrolls sideways). **Clear** takes marks off. **Fill empty hours with …** on a day fills every empty hour for everyone shown.
+- **‹ ›** move a week, **This week** comes back, **Go to a date** opens the week that date falls in, to review any past week. With more than one home, a care home picker narrows the rows.
+- **Add details** (next to Mark hours): click an hour to open its entry (where, who with, why, notes), or start a new one at that hour. **＋ Where someone was** does the same for any day.
+- Marked hours are saved as Where someone was entries, so they show on the Calendar too (named by their mark). An entry made with details shows on the sheet with its mark worked out from the place (a day program is D, the person's home is C, and so on; **On the weekly sheet** in the entry form picks it), drawn lighter, with a dot in the corner. Details this week, under the sheet, lists those entries.
+- **Print the sheet** prints Alta's layout: a page per care home, six people a page, the care home and the week at the top, the marks in the boxes, the legend at the foot.
+- **File this week** files each person's sheet in their Daily Logs binder, **Weekly Resident Accountability** folder (only people with hours marked that week).
 
-The kind buttons sit above the calendar as round pills, each with its count: Accountability, Appointments, Events, Meetings, Shifts, Reminders (and Google Calendar once connected). Click one to show or hide that kind on this page; a hidden one is greyed out and keeps its count. Shifts, meetings and reminders start hidden here. The choice is per person.
+Staff use it the same way. Family do not see this page.
 
 ### Documents (director)
 
@@ -543,7 +548,7 @@ For each, choose Who and How (In the portal, Email). Staff see their own under S
 
 **28. Reschedule or cancel an appointment.** Click it on the calendar. Reschedule: new date and time > Save new time. Cancel: Cancel appointment (Restore appointment undoes it). A connected Google Calendar is updated too.
 
-**29. Log where a client was.** Accountability > Add item > Where someone was (or "Log where someone was" on a day) > Person, Date, From, To, Where, Who they were with, Why, Notes > Log it.
+**29. Log where a client was.** Accountability > pick a mark (C, D, H, V or I) > click or drag across the hours in the client's row. For details (who with, why): Add details > click the hour, or ＋ Where someone was > Person, Date, From, To, Where, Who they were with, Why, Notes, On the weekly sheet > Log it. Print the sheet or File this week when the week is done.
 
 **30. Record vitals or a daily-living log.** The client > Care > pick the day > Record vitals (save with Record) or Log an activity (save with Log it). The buttons may carry the team's own words.
 
