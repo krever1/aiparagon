@@ -63361,6 +63361,254 @@ function v171AddTx(){V171.tx=true;v154AddDoc();}
 })();
 /*@@v171end*/
 </script>
+<style id="v172css">
+/* ===================== v172 · Connect with Fathom ===================== */
+.v172-con .v167-go{background:#fff;color:#2a1f5c;border-color:#5b45d6}
+.v172-con .v167-go:hover{background:#f5f2ff}
+.v172-sec{border:1px solid var(--rd-line,#e4e0d6);border-radius:12px;padding:14px 16px;margin:0 0 14px}
+.v172-sec h4{margin:0 0 4px;font-size:15px}
+.v172-sec p{margin:0 0 8px;font-size:13.5px;line-height:1.55}
+.v172-sec .row{display:flex;gap:8px;flex-wrap:wrap}
+.v172-team{font-size:15px;margin:4px 0 6px}
+.ap-call-conn details.v172-key{margin-top:10px}
+.ap-call-conn details.v172-key>summary{cursor:pointer;font-size:13.5px;font-weight:600;color:var(--rd-ink,#172c3c)}
+.ap-call-conn details.v172-key>summary:focus-visible{outline:3px solid #cfb075;outline-offset:2px}
+.v172-own-b{white-space:nowrap}
+</style>
+<script id="v172js">
+/* ===================== v172 · Connect with Fathom ===================== */
+/* Each teammate can sign in to their own Fathom in a small window, the way Connect with Asana (v167) and Connect with
+   Notion (v168) work, and the Calls page, Tasks and Today then read their own recordings. The team's Fathom API key
+   (Manage key, kept in n8n) stays as the fallback for anyone who hasn't connected. Integrations · Fathom Connect (n8n,
+   /webhook/fathom-oauth: start, status, disconnect) keeps the login (oauth_connections, provider fathom, by the
+   teammate's dashboard email), and Dashboard · Fathom Proxy uses it for that teammate (Authorization: Bearer, renewed in
+   n8n), else the team key as before. The browser never holds a Fathom token: it only asks whether the teammate is
+   connected. Fathom's sign-in comes back to oauth-done.html, which tells this window (postMessage) or brings the tab
+   back (?ap_oauth=fathom); the window also asks n8n every 4 seconds, for 4 minutes.
+   One engine (v172Own) so Calendly and the rest can follow with a config of their own. */
+const V172_OWN={};
+const V172_ERRS=function(name,fallback){return {denied:'You chose not to connect '+name+'. Nothing was changed.',
+  expired:'That '+name+' sign-in took too long or was already used. Click Connect with '+name+' to try again.',
+  not_set_up:'Connect with '+name+' isn’t set up yet.'+(fallback?' '+fallback:'')};};
+function v172Own(cfg){
+  const o={cfg:cfg,conn:false,name:'',since:0,at:0,busy:null,ret:null,reopen:null,
+    w:{on:false,t:0,timer:null,h:null,box:null,next:null,checking:false,since:0}};
+  o.err=V172_ERRS(cfg.name,cfg.fallback);
+  V172_OWN[cfg.key]=o;
+  try{const q=new URLSearchParams(location.search);if(q.get('ap_oauth')===cfg.key){
+    o.ret={ok:q.get('ok')==='1',error:String(q.get('error')||'').replace(/[^a-z_]/g,'').slice(0,40)};
+    ['ap_oauth','provider','ok','error','why'].forEach(function(x){q.delete(x);});const s=q.toString();
+    history.replaceState(history.state,'',location.pathname+(s?'?'+s:'')+location.hash);}}catch(e){}
+  return o;
+}
+/* whether this teammate has their own login (asked at most every 30 s unless forced) */
+function v172Status(k,force){
+  const o=V172_OWN[k];if(!o)return Promise.resolve();
+  if(!force&&o.at&&Date.now()-o.at<30000)return Promise.resolve();
+  if(o.busy)return o.busy;
+  o.busy=(async function(){
+    try{const j=await apXTimed(apX(o.cfg.hook,{action:'status'},o.cfg.wf),15000);
+      if(j&&j.ok!==false){o.conn=!!j.connected;o.name=String(j.name||'');o.since=Number(j.since)||0;}}
+    catch(e){}finally{o.at=Date.now();}
+  })().finally(function(){o.busy=null;});
+  return o.busy;
+}
+function v172Label(k){return 'Connect with '+V172_OWN[k].cfg.name;}
+function v172Box(k){
+  const c=V172_OWN[k].cfg;
+  return '<div class="v167-con v172-con" data-own="'+k+'"><button type="button" class="v167-go v172-go" onclick="v172Start(this)">'+c.icon+'<span>'+v172Label(k)+'</span></button>'+
+    '<p class="v167-how">'+c.how+'</p><div class="v143-err" role="alert"></div></div>';
+}
+function v172Connect(k,next){
+  const o=V172_OWN[k],c=o.cfg;
+  apModal('v172C','<h3 class="ap-m89h">Connect '+esc(c.name)+'</h3><p class="help">'+c.why+'</p>'+v172Box(k),620);
+  o.reopen=function(){apModalClose('v172C');if(typeof next==='function')next();};
+  setTimeout(function(){try{const b=document.querySelector('#v172C .v172-go');if(b)b.focus();}catch(e){}},90);
+}
+function v172Done(mode){
+  const o=V167_ORIG.test(location.origin)?location.origin:'https://aiparagon.vercel.app';
+  const back=/^https?:$/.test(location.protocol)?'&back='+encodeURIComponent(location.origin+location.pathname):'';
+  return o+'/oauth-done.html?mode='+mode+back;
+}
+function v172Fail(box,msg){
+  const k=box&&box.dataset.own;if(k)v172Stop(k);if(!box)return;
+  const b=box.querySelector('.v172-go'),m=box.querySelector('.v167-how'),e=box.querySelector('.v143-err');
+  if(b){b.disabled=false;b.innerHTML=V172_OWN[k].cfg.icon+'<span>'+v172Label(k)+'</span>';}
+  if(m&&m.dataset.was){m.innerHTML=m.dataset.was;delete m.dataset.was;}
+  if(e){e.textContent=msg||'';e.classList.toggle('on',!!msg);}
+}
+async function v172Start(btn,next){
+  const box=btn&&btn.closest('.v172-con');if(!box)return;
+  const k=box.dataset.own,o=V172_OWN[k],c=o.cfg;
+  next=next||o.reopen;
+  const e=box.querySelector('.v143-err');if(e){e.textContent='';e.classList.remove('on');}
+  let pop=null;
+  try{const w=560,h=720,l=Math.max(0,Math.round((window.screenX||0)+((window.outerWidth||w)-w)/2)),t=Math.max(0,Math.round((window.screenY||0)+((window.outerHeight||h)-h)/2));
+    pop=window.open('about:blank','ap'+c.name+'Connect','popup=yes,width='+w+',height='+h+',left='+l+',top='+t);}catch(x){pop=null;}
+  if(pop){try{pop.focus();}catch(x){}try{pop.document.title='Connecting '+c.name+'…';pop.document.body.innerHTML='<p style="font:15px/1.5 system-ui,sans-serif;padding:28px;color:#172c3c">Opening '+c.name+'…</p>';}catch(x){}}
+  btn.disabled=true;btn.innerHTML=c.icon+'<span>Opening '+c.name+'…</span>';
+  let j;
+  try{j=await apXTimed(apX(c.hook,{action:'start',return_to:v172Done(pop?'popup':'tab')},c.wf),15000);}
+  catch(x){j={ok:false,code:x.code||'',message:x.code==='off'?'Connect with '+c.name+' is switched off in n8n (“'+c.wf+'”).'+(c.fallback?' '+c.fallback:''):(x.message||'n8n did not answer.')};}
+  if(!j||j.ok===false||!c.url.test(String(j.url||''))){
+    if(pop){try{pop.close();}catch(x){}}
+    v172Fail(box,o.err[j&&j.code]||(j&&j.message)||'Couldn’t start the '+c.name+' sign-in.');return;
+  }
+  if(!pop){try{sessionStorage.setItem('ap.v172.tab',k);}catch(x){}location.assign(j.url);return;}
+  try{pop.location.href=j.url;}catch(x){location.assign(j.url);return;}
+  btn.innerHTML=c.icon+'<span>Waiting for '+c.name+'…</span>';
+  const m=box.querySelector('.v167-how');
+  if(m){m.dataset.was=m.innerHTML;m.innerHTML='Finish in the '+c.name+' window: sign in if it asks, then click <b>'+c.allow+'</b>.<button type="button" class="v167-cancel">Cancel</button>';
+    const cx=m.querySelector('.v167-cancel');if(cx)cx.onclick=function(){try{pop.close();}catch(x){}v172Fail(box,'');};}
+  v172Wait(k,box,next);
+}
+function v172Stop(k){const w=V172_OWN[k].w;w.on=false;if(w.timer)clearInterval(w.timer);w.timer=null;if(w.h)window.removeEventListener('message',w.h);w.h=null;}
+function v172Wait(k,box,next){
+  const o=V172_OWN[k],w=o.w;
+  v172Stop(k);w.on=true;w.t=Date.now();w.box=box;w.next=next;w.since=o.conn?o.since:0;
+  w.h=function(ev){
+    const d=ev&&ev.data;if(!d||d.type!=='ap-oauth'||d.provider!==k||!(V167_ORIG.test(String(ev.origin||''))||ev.origin===location.origin))return;
+    if(d.ok)v172Check(k);else v172Fail(w.box,o.err[d.error]||o.cfg.name+' didn’t finish connecting'+(d.why?' ('+String(d.why).replace(/_/g,' ')+')':'')+'. Try again.');
+  };
+  window.addEventListener('message',w.h);
+  w.timer=setInterval(function(){v172Check(k);},4000);
+}
+async function v172Check(k){
+  const o=V172_OWN[k],w=o.w;
+  if(!w.on||w.checking)return;
+  if(Date.now()-w.t>4*60000){v172Fail(w.box,o.cfg.name+' didn’t finish in time. Click '+v172Label(k)+' to try again.');return;}
+  w.checking=true;
+  try{const j=await apX(o.cfg.hook,{action:'status'},o.cfg.wf);
+    if(w.on&&j&&j.ok!==false&&j.connected&&!(w.since&&!(Number(j.since)>w.since))){
+      const box=w.box,next=w.next;
+      v172Stop(k);
+      o.conn=true;o.name=String(j.name||'');o.since=Number(j.since)||0;o.at=Date.now();
+      if(o.cfg.after)o.cfg.after();
+      toast(o.cfg.name+' connected'+(o.name?' as '+o.name:'')+'.');
+      const b=box&&box.querySelector('.v172-go');if(b){b.disabled=false;b.innerHTML=o.cfg.icon+'<span>'+v172Label(k)+'</span>';}
+      if(typeof next==='function')next();}}
+  catch(e){}finally{w.checking=false;}
+}
+async function v172Disconnect(k,ask,after){
+  const o=V172_OWN[k];
+  if(!confirm(ask))return false;
+  try{const j=await apX(o.cfg.hook,{action:'disconnect'},o.cfg.wf);if(j&&j.ok===false)throw new Error(j.message||'n8n said no.');}
+  catch(e){toast('Couldn’t disconnect '+o.cfg.name+': '+(e.message||e));return false;}
+  o.conn=false;o.name='';o.since=0;o.at=Date.now();
+  if(o.cfg.after)o.cfg.after();
+  toast(o.cfg.name+' disconnected.');
+  if(typeof after==='function')after();
+  return true;
+}
+/* back from a sign-in in the same tab (a browser that blocks windows) */
+(function(){const _al=apAfterLogin;apAfterLogin=async function(){
+  const r=await _al.apply(this,arguments);
+  Object.keys(V172_OWN).forEach(function(k){const o=V172_OWN[k];if(!o.ret)return;const ret=o.ret;o.ret=null;
+    if(ret.ok){if(o.cfg.after)o.cfg.after();v172Status(k,true).then(function(){toast(o.conn?o.cfg.name+' connected'+(o.name?' as '+o.name:'')+'.':o.cfg.name+' didn’t finish connecting. Try '+v172Label(k)+' again.');});}
+    else toast(o.err[ret.error]||o.cfg.name+' didn’t finish connecting. Try '+v172Label(k)+' again.');});
+  return r;
+};})();
+
+/* ---------- Fathom ---------- */
+const V172_FT_ICON='<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2.5" y="2.5" width="19" height="19" rx="5" fill="#5b45d6"/><path d="M8.5 17V7h7M8.5 12h5.5" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+const V172F=v172Own({key:'fathom',name:'Fathom',hook:AP_N8N+'fathom-oauth',wf:'Integrations · Fathom Connect',
+  url:/^https:\/\/fathom\.video\/external\/v1\/oauth2\/authorize\?/,icon:V172_FT_ICON,allow:'Allow',
+  fallback:'The team’s Fathom key still works for now.',
+  why:'See your own Fathom recordings on Calls, Tasks and Today, on any computer you sign in on.',
+  how:'Fathom’s sign-in opens in a new window. Sign in if it asks, then click <b>Allow</b>. It’s your own Fathom, kept in the team’s n8n, and the dashboard only reads your calls.',
+  after:function(){AP_FT.status=null;AP_FT.loaded=false;AP_FT.items=[];AP_FT.tx={};AP_FT.sel=null;}});
+/* the proxy's status names whose Fathom it read: via 'own' with the teammate's login, else the team key */
+function v172FtOwn(){const s=AP_FT.status;return !!(s&&s.connected&&s.via==='own')||(V172F.conn&&!(s&&s.via==='team'));}
+function v172FtTeam(){const s=AP_FT.status;return !!(s&&(s.team||(s.connected&&s.via!=='own'&&s.hint)));}
+function v172FtRefresh(){if(state.view==='calls')render();else if(state.view==='integrations')apRenderIntegrations();}
+function v172FtConnect(){v172Connect('fathom',function(){v172FtRefresh();const m=document.getElementById('apFtModal');if(m)apFathomModal();});}
+function v172FtDisconnect(){
+  return v172Disconnect('fathom','Disconnect your Fathom? The dashboard goes back to the team’s Fathom key, on every computer. Nothing in Fathom changes.',
+    function(){v172FtRefresh();const m=document.getElementById('apFtModal');if(m)apFathomModal();});
+}
+/* the Calls page: says whose Fathom it reads, and offers your own */
+(function(){const _f=apRenderCalls;apRenderCalls=async function(){
+  try{await v172Status('fathom');}catch(e){}
+  return _f.apply(this,arguments);
+};})();
+(function(){const _d=apDemo;apDemo=function(o){
+  try{
+    if(o&&o.page==='calls'&&o.purpose&&AP_FT.status&&AP_FT.status.connected){
+      const own=v172FtOwn(),p=Object.assign({},o.purpose);
+      if(own){p.bold='Read live from your own Fathom';
+        p.small='The calls '+(V172F.name?V172F.name+'’s':'your')+' Fathom can see, on any computer you sign in on. Nothing is copied into the dashboard. Pick a call to watch it here, skim the summary, search the transcript, or send it to Create content.';
+        p.alt='<button class="rd-btn sm v172-own-b" onclick="apFathomModal()">Your Fathom'+(V172F.name?': '+esc(V172F.name):'')+'</button>'+String(p.alt||'').replace(/<button class="rd-btn sm" onclick="apFathomModal\(\)">Key ending[^<]*<\/button>/,'');}
+      else{p.bold='Read live from the team’s Fathom';
+        p.alt='<button class="rd-btn sm v172-own-b" onclick="v172FtConnect()">Connect your own Fathom</button>'+String(p.alt||'');}
+      o=Object.assign({},o,{purpose:p});
+    }
+  }catch(e){}
+  return _d.call(this,o);
+};})();
+/* Set up (nothing connected yet): your own Fathom first, the team's API key folded under it */
+(function(){const _s=apCallsSetup;apCallsSetup=function(h,err){
+  const r=_s.apply(this,arguments);
+  try{
+    const c=h.querySelector('.ap-call-conn');if(!c||c.querySelector('.v172-con'))return r;
+    const h3=c.querySelector('h3'),p=h3&&h3.nextElementSibling;
+    if(h3&&!(err&&err.code==='bad_key'))h3.textContent='Connect Fathom';
+    if(p&&p.tagName==='P')p.textContent='Sign in to your own Fathom and see your recordings here: watch them, read the summaries and use transcripts as sources for new drafts.';
+    const rest=[];let n=p&&p.tagName==='P'?p.nextElementSibling:h3&&h3.nextElementSibling;
+    while(n){rest.push(n);n=n.nextElementSibling;}
+    (p&&p.tagName==='P'?p:h3).insertAdjacentHTML('afterend',v172Box('fathom')+'<details class="v172-key"'+(err&&err.code==='bad_key'?' open':'')+'><summary>Or use an API key for the whole team</summary><div class="v172-keyin"></div></details>');
+    const inn=c.querySelector('.v172-keyin');rest.forEach(function(x){inn.appendChild(x);});
+    V172F.reopen=function(){v172FtRefresh();};
+  }catch(e){console.warn('v172 setup',e.message);}
+  return r;
+};})();
+/* the Fathom window (Manage key, Your Fathom): yours first, then the team's key */
+(function(){const _p=apFtModalPaint;apFtModalPaint=function(st){
+  const r=_p.apply(this,arguments);
+  try{
+    const box=document.querySelector('#apFtModal .in');if(!box||box.querySelector('.v172-sec'))return r;
+    const h=document.getElementById('apFtMt');if(h)h.textContent='Fathom';
+    const own=V172F.conn;
+    box.insertAdjacentHTML('afterbegin','<div class="v172-sec"><h4>Your Fathom</h4>'+(own
+      ?'<p>Connected'+(V172F.name?' as <b>'+esc(V172F.name)+'</b>':'')+'. Calls, Tasks and Today read your own recordings, on any computer you sign in on.</p><div class="row"><button class="rd-btn sm" onclick="v172FtDisconnect()">Disconnect your Fathom</button></div>'
+      :'<p>Sign in to your own Fathom to see your recordings. Until you do, the dashboard uses the team’s key below.</p>'+v172Box('fathom'))+'</div><h4 class="v172-team">The team’s key</h4>');
+    V172F.reopen=function(){v172FtRefresh();apFathomModal();};
+  }catch(e){console.warn('v172 modal',e.message);}
+  return r;
+};})();
+(function(){const _m=apFathomModal;apFathomModal=async function(){
+  const st=v172Status('fathom',true);
+  const m=document.getElementById('apFtModal');if(m)m.remove();
+  try{await st;}catch(e){}
+  return _m.apply(this,arguments);
+};})();
+/* Integrations: the Fathom card shows both ways in, yours and the team's */
+(function(){const _ri=apRenderIntegrations;apRenderIntegrations=async function(){
+  const st=v172Status('fathom',true);
+  const r=await _ri.apply(this,arguments);
+  try{await st;v172FtCard();}catch(e){console.warn('v172 fathom card',e.message);}
+  return r;
+};})();
+function v172FtCard(){
+  const c=document.querySelector('.ap-int-card[data-k="calls"]');if(!c)return;
+  const m=c.querySelector('.meta'),a=c.querySelector('.acts'),st=c.querySelector('.st'),p=c.querySelector(':scope>p');if(!m||!a)return;
+  const was=String(m.textContent||''),own=V172F.conn;
+  const key=/^Key ending/.test(was)?was.replace(/ · post-call actions.*$/,''):'';
+  const auto=(was.match(/post-call actions (.*)$/)||[])[1]||'';
+  const err=key||/^Paste a Fathom API key/.test(was)?'':was;
+  const mine=own?'Connected'+(V172F.name?' as '+V172F.name:'')+' · your own Fathom, on any computer':'Not connected. Sign in with Fathom to see your own recordings.';
+  const theirs=key?key+(own?' · used when yours isn’t':'')+' · kept in n8n':err?'Needs attention · '+err:'No team key';
+  if(p)p.textContent='Watch recorded calls, sort them into folders with tags, and get post-call actions written for each one. Your own Fathom when you connect it, else the team’s key in n8n.';
+  m.classList.add('v167-two');
+  m.innerHTML='<div class="v167-line"><b>Yours</b><span>'+esc(mine)+'</span></div><div class="v167-line"><b>Team</b><span>'+esc(theirs)+'</span></div>'+
+    (auto?'<div class="v167-line"><b>Calls</b><span>Post-call actions '+esc(auto)+'</span></div>':'');
+  if(st){const on=own||!!key;st.textContent=own?'Connected':key?'Team connected':err?'Needs attention':'Not connected';st.classList.toggle('ok',on);st.classList.toggle('warn',!on);}
+  a.innerHTML=(own?'':'<button class="rd-btn sm pri" onclick="v172FtConnect()">Connect Fathom</button>')+
+    '<button class="rd-btn sm'+(own?' pri':'')+'" onclick="apGo(\'calls\')">Open calls</button>'+
+    '<button class="rd-btn sm" onclick="apFathomModal()">'+(key?'Manage team key':'Add a team key')+'</button>'+
+    (own?'<button class="rd-btn sm v172-dis" onclick="v172FtDisconnect()">Disconnect</button>':'');
+}
+/*@@v172end*/
+</script>
 
 
 

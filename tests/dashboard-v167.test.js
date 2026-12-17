@@ -271,14 +271,17 @@ const HOOK = 'https://n8n.aiparagonconsulting.com/webhook/asana-oauth';
     await page.waitForFunction(() => /Yours\s*Not connected/.test((document.querySelector('.ap-int-card[data-k="asana"] .meta') || {}).textContent || ''), null, { timeout: 10000 }).catch(() => {});
     const m3 = await meta();
     check('Disconnect yours: back to Connect Asana, the team line stays', !S.connected && /Yours\s*Not connected/.test(m3) && /Team\s*Connected as Team Bot/.test(m3) && await card(page).locator('button', { hasText: 'Connect Asana' }).count() === 1, m3);
-    // Fathom: Disconnect right on its card, asking first
+    // Fathom: v167 put the team key's Disconnect on the card; since v172 it is in Manage team key (the card's own
+    // Disconnect is for a teammate's own Fathom), still asking first
     const fc = page.locator('.ap-int-card[data-k="calls"]');
-    check('Fathom: Disconnect is on the card', await fc.locator('.v167-ftdis').count() === 1, (await fc.textContent()).slice(0, 200));
+    check('Fathom: the card offers Manage team key (no team Disconnect on the card since v172)', await fc.locator('button', { hasText: 'Manage team key' }).count() === 1 && await fc.locator('.v167-ftdis').count() === 0, (await fc.textContent()).slice(0, 200));
     let fd = '';
     page.once('dialog', (d) => { fd = d.message(); d.accept(); });
-    await fc.locator('.v167-ftdis').click();
-    await page.waitForFunction(() => /Connect Fathom/.test((document.querySelector('.ap-int-card[data-k="calls"] .acts') || {}).textContent || ''), null, { timeout: 10000 }).catch(() => {});
-    check('Fathom: Disconnect asks first (the whole team), then the card offers Connect Fathom', /whole team/.test(fd) && F.off === 1 && await fc.locator('button', { hasText: 'Connect Fathom' }).count() === 1 && await fc.locator('.v167-ftdis').count() === 0, fd);
+    await fc.locator('button', { hasText: 'Manage team key' }).click();
+    await page.locator('#apFtModal button[onclick^="apFtDisconnect"]').click({ timeout: 10000 });
+    await page.waitForFunction(() => /Connect Fathom|Add a team key/.test((document.querySelector('.ap-int-card[data-k="calls"] .acts') || {}).textContent || ''), null, { timeout: 10000 }).catch(() => {});
+    check('Fathom: the team key’s Disconnect asks first (the whole team), then the key is gone', /whole team/.test(fd) && F.off === 1, fd);
+    await page.keyboard.press('Escape').catch(() => {});
     // Send to Asana through the team's login says so and offers your own
     await page.evaluate(() => apGo('tasks')); await page.waitForTimeout(1500);
     await page.evaluate(() => apCxAsana('fathom-qa-1')); await page.waitForTimeout(1500);
