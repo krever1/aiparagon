@@ -63609,6 +63609,121 @@ function v172FtCard(){
 }
 /*@@v172end*/
 </script>
+<style id="v173css">
+/* ===================== v173 · Connect with Calendly ===================== */
+.v173-con .v167-go{background:#fff;color:#0b3558;border-color:#006bff}
+.v173-con .v167-go:hover{background:#f0f6ff}
+.v173-src{margin:4px 0 0}
+</style>
+<script id="v173js">
+/* ===================== v173 · Connect with Calendly ===================== */
+/* Each teammate can sign in to their own Calendly in a small window (v172's engine, a config of its own), and
+   Marketing Generation's booking link then lists their own event types. The team's personal access token (kept in
+   n8n, Integrations, Change) stays as the fallback for anyone who hasn't connected. Integrations · Calendly Connect
+   (n8n, /webhook/calendly-oauth: start, status, disconnect) keeps the login (oauth_connections, provider calendly, by
+   the teammate's dashboard email); Integrations · Calendly Proxy uses it for that teammate (its replies say via 'own'),
+   else the team token (via 'team'). The browser never holds a Calendly token. */
+const V173_CAL_ICON='<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2.5" y="2.5" width="19" height="19" rx="5" fill="#006bff"/><path d="M15.6 8.6a4.6 4.6 0 1 0 0 6.8" fill="none" stroke="#fff" stroke-width="2.3" stroke-linecap="round"/></svg>';
+const V173C=v172Own({key:'calendly',name:'Calendly',hook:AP_N8N+'calendly-oauth',wf:'Integrations · Calendly Connect',
+  url:/^https:\/\/auth\.calendly\.com\/oauth\/authorize\?/,icon:V173_CAL_ICON,allow:'Authorize',
+  fallback:'The team’s Calendly token still works for now.',
+  why:'Pick booking links from your own Calendly event types in Marketing Generation, on any computer you sign in on.',
+  how:'Calendly’s sign-in opens in a new window. Sign in if it asks, then click <b>Authorize</b>. It’s your own Calendly, kept in the team’s n8n, and the dashboard only reads your event types.',
+  after:function(){V113.cal.st=null;V113.cal.t=0;V113.cal.types=[];V113.cal.via='';}});
+/* the proxy says whose Calendly it read (via own or team) and whether a team token is set */
+v113CalLoad=async function(force){
+  if(V113.cal.p)return V113.cal.p;
+  if(V113.cal.st&&!force&&Date.now()-V113.cal.t<120000)return V113.cal;
+  V113.cal.p=(async function(){
+    const r=await v113Call(V113_HOOK.calendly,{action:'event_types'},'Integrations · Calendly Proxy');
+    V113.cal.st=r&&r.ok?(r.connected?'on':'off'):(r&&r.code==='not_connected'?'off':r&&r.code==='off'?'missing':'err');
+    V113.cal.types=r&&r.ok&&Array.isArray(r.types)?r.types:[];V113.cal.user=r&&r.user||null;V113.cal.msg=r&&r.message||'';V113.cal.t=Date.now();
+    V113.cal.via=r&&r.ok&&r.connected?(r.via==='own'?'own':'team'):'';
+    V113.cal.team=r&&r.ok?(r.team!=null?!!r.team:!!(r.connected&&r.via!=='own')):!!V113.cal.team;
+    if(r&&r.code==='calendly_reconnect'){V173C.conn=false;V173C.at=Date.now();}
+    else if(V113.cal.via==='own'){V173C.conn=true;if(r.user&&r.user.name)V173C.name=String(r.user.name);}
+    return V113.cal;
+  })();
+  try{return await V113.cal.p;}finally{V113.cal.p=null;}
+};
+function v173Own(){return V113.cal.via==='own'||(V173C.conn&&V113.cal.via!=='team');}
+async function v173Refresh(){
+  try{await v113CalLoad(true);}catch(e){}
+  if(document.querySelector('.ap-int-grid'))v113IntPaint();
+  if(typeof v113MgQPaint==='function'&&document.getElementById('v113MgB'))v113MgQPaint();
+  if(typeof v121Paint==='function'&&document.getElementById('v121Plan_mg'))try{v121Paint('mg',true);}catch(e){}
+}
+function v173Connect(){v172Connect('calendly',function(){v173Refresh();});}
+function v173Disconnect(){
+  return v172Disconnect('calendly','Disconnect your Calendly? Booking links go back to the team’s Calendly token, on every computer. Nothing in Calendly changes.',function(){v173Refresh();});
+}
+/* Marketing Generation: say whose Calendly the event types came from, and offer your own */
+(function(){const _h=v113CalHtml;v113CalHtml=function(){
+  let s=_h.apply(this,arguments);
+  try{
+    const C=V113.cal,own=v173Own();
+    if(C.st==='on'&&C.types.length){
+      s=s.replace('<small>from Calendly</small>','<small>'+(own?'from your Calendly':'from the team’s Calendly')+'</small>');
+      if(!own)s=s.replace(/<\/div>$/,'<p class="nw-faint nw-small v173-src">These are the team’s event types. <button type="button" class="nw-link nw-small" onclick="v173Connect()">Use your own Calendly</button></p></div>');
+    }
+    s=s.replace(/ ?<button type="button" class="nw-link nw-small" onclick="v113IntGo\('calendly'\)">Connect it on Integrations<\/button>/,own?'':' <button type="button" class="nw-link nw-small" onclick="v173Connect()">Connect your Calendly</button>');
+    if(C.st==='err'&&!/onclick="v173Connect\(\)"/.test(s)&&/Calendly again/.test(C.msg||''))s=s.replace(/<\/p><\/div>$/,' <button type="button" class="nw-link nw-small" onclick="v173Connect()">Connect Calendly again</button></p></div>');
+    if(C.st==='err'&&C.msg)s=s.replace('Could not reach Calendly just now.',esc(C.msg));
+  }catch(e){console.warn('v173 booking link',e.message);}
+  return s;
+};})();
+/* Integrations: the Calendly card shows both ways in, yours and the team's */
+(function(){const _c=v113IntCardHtml;v113IntCardHtml=function(k){
+  if(k!=='calendly')return _c.apply(this,arguments);
+  const I=V113_INT[k],C=V113.cal,own=v173Own(),team=!!C.team;
+  if(C.st===null&&!V173C.at)return _c.apply(this,arguments);
+  const tname=!own&&C.via==='team'&&C.user&&C.user.name?C.user.name:'';
+  const mine=own?'Connected'+(V173C.name?' as '+V173C.name:'')+' · your own Calendly, on any computer':
+    C.st==='err'&&/Calendly again/.test(C.msg||'')?'Your Calendly connection stopped working. Connect it again.':'Not connected. Sign in with Calendly to use your own event types.';
+  const theirs=C.st==='missing'?'The Calendly workflow is not switched on in n8n yet.':C.st==='err'&&!/Calendly again/.test(C.msg||'')?'Needs attention · '+(C.msg||'Could not reach Calendly.'):
+    team?(tname?'Connected as '+tname:'Token set')+(own?' · used when yours isn’t':'')+' · kept in n8n':'No team token';
+  const on=own||team,stt=own?'Connected':team?'Team connected':C.st==='missing'?'Not switched on':C.st==='err'?'Needs attention':'Not connected';
+  const n=C.st==='on'&&C.types.length?'<div class="v167-line"><b>Event types</b><span>'+esc(nwPlural(C.types.length,'event type'))+(own?' in your Calendly':' in the team’s Calendly')+'</span></div>':'';
+  const acts=(own?'':'<button class="rd-btn sm pri" onclick="v173Connect()">Connect Calendly</button>')+
+    (on?'<button class="rd-btn sm'+(own?' pri':'')+'" onclick="nwMgGo({kind:\'ad\',pk:\'direct_to_call\'})">Make a book-a-call campaign</button>':'')+
+    '<button class="rd-btn sm" onclick="v113IntOpen(\'calendly\')">'+(team?'Change team token':'Add a team token')+'</button>'+
+    (team?'<button class="rd-btn sm v173-tdis" onclick="v113IntOff(\'calendly\')">Remove team token</button>':'')+
+    (own?'<button class="rd-btn sm v173-dis" onclick="v173Disconnect()">Disconnect</button>':'');
+  return '<article class="ap-int-card" data-k="'+k+'"><div class="hd">'+apLogo(I.dom,I.g,I.col)+'<h3>'+esc(I.name)+'</h3><span class="st '+(on?'ok':'warn')+'">'+esc(stt)+'</span></div>'+
+    '<p>Booking links for book-a-call campaigns, picked from event types. Your own Calendly when you connect it, else the team’s token in n8n.</p>'+
+    '<div class="meta v167-two"><div class="v167-line"><b>Yours</b><span>'+esc(mine)+'</span></div><div class="v167-line"><b>Team</b><span>'+esc(theirs)+'</span></div>'+n+'</div><div class="acts">'+acts+'</div></article>';
+};})();
+(function(){const _s=v113IntState;v113IntState=function(k){
+  const S=_s.apply(this,arguments);
+  if(k==='calendly'&&!S.ok&&(v173Own()||V113.cal.team))return {ok:true,t:'Connected',m:S.m};
+  return S;
+};})();
+/* the team token's window (Integrations, Add or Change team token): it is the team's, said so */
+(function(){const _o=v113IntOpen;v113IntOpen=function(k){
+  const r=_o.apply(this,arguments);
+  if(k==='calendly')try{
+    const h=document.querySelector('#v113IntM h2');if(h)h.textContent='The team’s Calendly token';
+    const p=document.querySelector('#v113IntM .nw-m-body>p');
+    if(p)p.insertAdjacentHTML('beforebegin','<p class="nw-small">Used for anyone who hasn’t connected their own Calendly. To use your own, close this and click <b>Connect Calendly</b>.</p>');
+  }catch(e){}
+  return r;
+};})();
+(function(){const _f=v113IntOff;v113IntOff=async function(k){
+  if(k!=='calendly')return _f.apply(this,arguments);
+  if(!confirm('Remove the team’s Calendly token? Anyone who hasn’t connected their own Calendly loses the event type list. The token is removed from n8n.'))return;
+  const r=await v113Call(V113_HOOK.calendly,{action:'disconnect'},'Integrations · Calendly Proxy');
+  if(!r||!r.ok){if(typeof nwToast==='function')nwToast((r&&r.message)||'Could not remove it just now');return;}
+  await v173Refresh();
+};})();
+/* the card first asks n8n whether this teammate has their own Calendly */
+(function(){const _ri=apRenderIntegrations;apRenderIntegrations=async function(){
+  const st=v172Status('calendly',true);
+  const r=await _ri.apply(this,arguments);
+  try{await st;v113IntPaint();}catch(e){console.warn('v173 calendly card',e.message);}
+  return r;
+};})();
+/*@@v173end*/
+</script>
 
 
 
