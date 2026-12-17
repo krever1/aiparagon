@@ -345,12 +345,12 @@ const RESULTS = [
     check('the key is not kept in the browser', stored);
     await page.click('.ap-int-card[data-k="meta_ads"] button:has-text("Sync now")'); await wait(page, 900);
     check('Sync now asks for a sync', hooks.some((h) => /e3-ad-results/.test(h.u) && h.b.action === 'sync'));
-    await page.click('.ap-int-card[data-k="calendly"] button:has-text("Connect")'); await wait(page, 200);
+    await page.click('.ap-int-card[data-k="calendly"] button:has-text("Add a team token")'); await wait(page, 200);   // v173: the team's token is its own button; Connect Calendly is each teammate's own
     await page.fill('#v113IntKey', 'qa-calendly-token');
     await page.click('#v113IntGo'); await wait(page, 900);
     const ck = hooks.filter((h) => /e3-calendly/.test(h.u) && h.b.action === 'connect').pop();
     const cst = await ev(page, () => document.querySelector('.ap-int-card[data-k="calendly"] .meta').textContent);
-    check('Calendly connects with its token and lists the event types', ck && ck.b.key === 'qa-calendly-token' && /Connected as QA Tester · 2 event types/.test(cst), cst);
+    check('Calendly connects with its token and lists the event types', ck && ck.b.key === 'qa-calendly-token' && /Team\s*Connected as QA Tester · kept in n8n/.test(cst) && /2 event types in the team’s Calendly/.test(cst), cst);
     await ctx.close();
   }
 
