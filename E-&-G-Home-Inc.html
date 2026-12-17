@@ -4297,6 +4297,10 @@ body.v1260-dragging,body.v1260-dragging *{cursor:grabbing!important;user-select:
 .v1278-sigtxt{font-size:12px;color:#6b5320;font-style:italic}
 .v1278-pick{display:grid;gap:8px}
 /*@@v1278css-end*/
+/* v12.80: clear a system notification */
+.attn .v1280-x{flex:none;width:28px;height:28px;margin:-3px -6px 0 0;border:0;border-radius:8px;background:transparent;color:var(--muted);font-size:13px;line-height:1;cursor:pointer}
+.attn .v1280-x:hover,.attn .v1280-x:focus-visible{background:var(--surface-2);color:var(--ink)}
+@media (max-width:900px){.attn .v1280-x{width:36px;height:36px}}
 </style>
 </head>
 <body>
@@ -22946,9 +22950,10 @@ function apptWhenText(a){
 /* v12.54: a director sees every notice, so one sent to the directors and to a staff member showed twice; one copy each */
 function sysShown(){
   const seen=new Set();
-  return SYS_NOTIFS.filter(n=>!state.hideSample||!n._seed).filter(notifFor).filter(n=>{ const k=[n.t,n.s,n.at].join('\u0001'); if(seen.has(k)) return false; seen.add(k); return true; });
+  return SYS_NOTIFS.filter(n=>!state.hideSample||!n._seed).filter(notifFor).filter(n=>{ const k=[n.t,n.s,n.at].join('\u0001'); if(seen.has(k)) return false; seen.add(k); return true; })
+    .filter(v1280ThisWeek).filter(n=>!v1280Cleared(n));   // v12.80: this week's only, and not opened or cleared by this person
 }
-function notifOpen(i){ const n=(window._sysN||[])[i], f=n&&notifTarget(n); closeAll(); if(f) f(); }
+function notifOpen(i){ const n=(window._sysN||[])[i], f=n&&notifTarget(n); if(n) v1280Clear([n]); closeAll(); if(f) f(); }   // v12.80: opened, it leaves the list
 function openAlerts(){
   const attn=attentionItems(); window._attn=attn;
   const rem=upcomingReminders();
@@ -22965,10 +22970,11 @@ function openAlerts(){
       <div class="ai info">✉</div><div class="at"><b>${esc(threadView(t).title)} — ${esc(t.sub)}</b><span>${esc(t.last)}</span></div>
       <div class="aa">Open →</div></div>`).join('')}</div></section>`:'';
   const sysList=sysShown();
-  const sysHtml=sysList.length?`<section class="card"><div class="card-h acc-navy"><h2>System notifications</h2><div class="sub">Delivered by the portal's automation backend</div></div>
+  const sysHtml=sysList.length?`<section class="card v1280-sys"><div class="card-h acc-navy"><h2>System notifications</h2><div class="sub">This week</div>
+      <div class="right"><button class="btn ghost sm" id="v1280All" onclick="v1280ClearAll()">Clear all</button></div></div>
     <div class="card-b flush">${(window._sysN=sysList).map((n,i)=>{ const ob=!!notifTarget(n);   // v12.41 onboarding; v12.42: every notice that is about something opens it
       return `<div class="attn"${ob?` style="cursor:pointer" onclick="notifOpen(${i})"`:''}>${v1262SysIc(n)}
-    <div class="at"><b>${esc(n.t)}</b><span>${esc(n.s)}</span>${n.at?`<span class="v1254-sent">Sent ${esc(n.at)}</span>`:''}</div>${ob?'<div class="aa">Open →</div>':''}</div>`; }).join('')}</div></section>`:'';
+    <div class="at"><b>${esc(n.t)}</b><span>${esc(n.s)}</span>${n.at?`<span class="v1254-sent">Sent ${esc(n.at)}</span>`:''}</div>${ob?'<div class="aa">Open →</div>':''}<button class="v1280-x" title="Clear" aria-label="Clear this notification: ${esc(n.t)}" onclick="event.stopPropagation();v1280ClearOne(${i})">✕</button></div>`; }).join('')}</div></section>`:'';
   openDrawer('Notifications',`${rem.length?rem.length+' upcoming · ':''}${un.length?un.reduce((a,t)=>a+t.unread,0)+' unread messages · ':''}${attn.length} items need attention`,
     (attn.length?`<section class="card v1254-attn"><div class="card-h acc-rose"><h2>Needs your attention</h2><div class="right"><span class="pill bad">${attn.length}</span></div></div>
       <div class="card-b flush">${attn.map((a,i)=>`<div class="attn" onclick="closeAll();_attn[${i}].go()">
@@ -23234,7 +23240,7 @@ function saveTplAssign(tid){
    The director sets their own email + password — either on the welcome screen or later
    from Account settings. Real Supabase Auth when the project is configured;
    a clearly-labelled local credential otherwise so the pilot still works. */
-const APP_VERSION='v12.78.1 beta';                                     // v12.22: the one build label, on the sign-in screen and in the sidebar
+const APP_VERSION='v12.80 beta';                                     // v12.22: the one build label, on the sign-in screen and in the sidebar
 try{ const vs=document.getElementById('verStamp'); if(vs) vs.textContent=APP_VERSION; }catch(e){}
 let AUTH={ email:'', session:null, mode:'none' };   // mode: supabase | local | none
 /* ── v9.28: per-user layer ─────────────────────────────────────────────
@@ -27176,7 +27182,7 @@ async function sbHydrate(){
   if(creds.length){ Object.keys(CREDS).forEach(k=>delete CREDS[k]); creds.forEach(r=>{ (CREDS[r.sid]=CREDS[r.sid]||[]).push(credRowFromDb(r)); }); }
   if(tpls.length){ tpls.forEach(r=>{ const t=TEMPLATES5.find(x=>x.id===r.id); if(t){ t.name=r.name; if(Array.isArray(r.fields)){ t.fields=r.fields; t._cleared=(t._cleared||0)+tplBlank(t); } } }); }   // v12.19: blank, here too
   Object.keys(TPL_EXTRAS||{}).forEach(id=>{ const t=tplById(id), x=TPL_EXTRAS[id]; if(t&&x){ if(x.subtitle!=null) t.subtitle=x.subtitle; if(x.foot!=null) t.foot=x.foot; if(x.sysNote===false) t.sysNote=false; else delete t.sysNote; if(x.source&&x.source.path) t.source=Object.assign({},x.source); if(x.overlay&&Array.isArray(x.overlay.pages)&&x.overlay.pages.length) t.overlay=Object.assign({},x.overlay); } });
-  SYS_NOTIFS=notifs.filter(r=>{ try{ return notifFor({sid:r.for_staff||undefined}); }catch(e){ return true; } }).slice(0,120).map(r=>({t:r.title,s:r.body,_seed:0,at:tsFmt(r.created_at,{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'}),k:r.kind||'info',sid:r.for_staff||undefined}));
+  SYS_NOTIFS=notifs.filter(r=>{ try{ return notifFor({sid:r.for_staff||undefined}); }catch(e){ return true; } }).slice(0,120).map(r=>({t:r.title,s:r.body,_seed:0,at:tsFmt(r.created_at,{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'}),ts:Date.parse(r.created_at)||0,k:r.kind||'info',sid:r.for_staff||undefined}));   // v12.80: ts, for this week only
   if(cnotes.length){ CLIENT_NOTES={}; cnotes.forEach(r=>{ (CLIENT_NOTES[r.cid]=CLIENT_NOTES[r.cid]||[]).push({dbId:r.id,text:r.note,by:r.noted_by,at:tsFmt(r.created_at,{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'}),ts:r.created_at||''}); }); }
   if(appts.length){ APPTS.length=0; appts.forEach(r=>APPTS.push({id:r.id,cid:r.cid,title:r.title,type:r.type,date:r.appt_date,time:r.appt_time,dur:r.dur,provider:r.provider||'',loc:r.loc||'',flag:r.flag||'',ride:r.ride||'',cancelled:r.cancelled||0,cxBy:r.cx_by||'',gid:r.gcal_id||null,gsent:(r.gcal_event_id&&!r.gcal_id)?1:0,cal:r.cal||'company',owner:r.owner||'',acl:r.acl||null,notes:[],files:[]})); }
   if(window._APPT_EXTRAS){ APPTS.forEach(a=>{ const x=window._APPT_EXTRAS[a.id]; if(x){ a.notes=x.notes||a.notes||[]; a.files=x.files||a.files||[]; } }); }
@@ -32066,6 +32072,28 @@ v1256TplRow=function(r){
   return h;
 };
 /*@@v1278js-end*/
+/*@@v1280js*/
+/* v12.80 (Dec 17, Erica): the bell's System notifications show this week's notices only (the team's week, Monday or
+   Sunday, v12.62); older ones are retired from the list (the rows stay in the database). A notice opened from the
+   list, or cleared with its ✕ or Clear all, leaves it for that person, on every device: kept in their own settings
+   (USER_SET[me].ncleared, the notices' keys, the newest 300). */
+function v1280Key(n){ return [n.t,n.s,n.at].join('\u0001'); }
+function v1280ThisWeek(n){
+  if(!n||!n.ts) return true;                                         // made on this page just now (or a sample): it is this week's
+  try{ return iso(zOf(n.ts))>=weekStart(); }catch(e){ return true; }
+}
+function v1280List(){ const m=USER_SET[userKey()]||{}; return Array.isArray(m.ncleared)?m.ncleared:[]; }
+function v1280Cleared(n){ return v1280List().includes(v1280Key(n)); }
+function v1280Clear(list){
+  const have=v1280List(), add=list.map(v1280Key).filter(k=>!have.includes(k));
+  if(!add.length) return;
+  userSetSave({ncleared:have.concat(add).slice(-300)});
+}
+function v1280Redraw(){ const sc=(el('drawer')&&el('drawer').querySelector('.dr-b'))||null, y=sc?sc.scrollTop:0;
+  openAlerts(); const sc2=el('drawer')&&el('drawer').querySelector('.dr-b'); if(sc2) sc2.scrollTop=y; }
+function v1280ClearOne(i){ const n=(window._sysN||[])[i]; if(!n) return; v1280Clear([n]); v1280Redraw(); }
+function v1280ClearAll(){ const l=(window._sysN||[]).slice(); if(!l.length) return; v1280Clear(l); v1280Redraw(); toast(l.length===1?'Cleared 1 notification':'Cleared '+l.length+' notifications'); }
+/*@@v1280js-end*/
 captureSamples();   // end of script, every seed declared — still guaranteed before any hydration response lands
 
 </script>
