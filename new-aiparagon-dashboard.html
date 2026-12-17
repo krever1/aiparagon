@@ -63611,8 +63611,8 @@ function v172FtCard(){
 </script>
 <style id="v173css">
 /* ===================== v173 · Connect with Calendly ===================== */
-.v173-con .v167-go{background:#fff;color:#0b3558;border-color:#006bff}
-.v173-con .v167-go:hover{background:#f0f6ff}
+.v172-con[data-own="calendly"] .v167-go{background:#fff;color:#0b3558;border-color:#006bff}
+.v172-con[data-own="calendly"] .v167-go:hover{background:#f0f6ff}
 .v173-src{margin:4px 0 0}
 </style>
 <script id="v173js">
@@ -63723,6 +63723,86 @@ function v173Disconnect(){
   return r;
 };})();
 /*@@v173end*/
+</script>
+<style id="v174css">
+/* ===================== v174 · Connect with HubSpot (team) ===================== */
+.v172-con[data-own="hubspot"] .v167-go{background:#fff;color:#2d3e50;border-color:#ff7a59}
+.v172-con[data-own="hubspot"] .v167-go:hover{background:#fff4f0}
+.v174-miss{color:#9b3d1e}
+</style>
+<script id="v174js">
+/* ===================== v174 · Connect with HubSpot (team) ===================== */
+/* One HubSpot login for the whole team (Kaeser, Dec 17: HubSpot and Slack once for the team). A teammate signs in to
+   the team's HubSpot account in a small window (v172's engine, a config of its own) and clicks Connect app; n8n keeps
+   the login (Integrations · HubSpot Connect, /webhook/hubspot-oauth: start, status, disconnect; oauth_connections,
+   provider hubspot, owner team) and renews it, and refuses a different HubSpot account (wrong_account). The HubSpot
+   workflows move over to that login one at a time; until each has, and whenever the login is gone, they use the private
+   app token in n8n as before. The browser never holds a HubSpot token: it only asks whether the team is connected. */
+const V174_HS_ICON='<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2.5" y="2.5" width="19" height="19" rx="5" fill="#ff7a59"/><circle cx="14" cy="13.5" r="3.2" fill="none" stroke="#fff" stroke-width="2"/><path d="M14 10.3V6.8M7.5 7.5l4.3 3.6M11.2 15.6l-3 2.6" fill="none" stroke="#fff" stroke-width="1.9" stroke-linecap="round"/><circle cx="14" cy="6.3" r="1.3" fill="#fff"/><circle cx="7" cy="7" r="1.4" fill="#fff"/></svg>';
+const V174H=v172Own({key:'hubspot',name:'HubSpot',hook:AP_N8N+'hubspot-oauth',wf:'Integrations · HubSpot Connect',
+  url:/^https:\/\/app(-eu1)?\.hubspot\.com\/oauth\/authorize\?/,icon:V174_HS_ICON,allow:'Connect app',
+  fallback:'The workflows keep using the private app token in n8n.',
+  why:'Sign in to HubSpot once for the whole team. The dashboard’s HubSpot workflows move over to this login, renewed in n8n, with the private app token as the backup.',
+  how:'HubSpot’s sign-in opens in a new window. Sign in with the team’s HubSpot account, pick the AI Paragon account if it asks, then click <b>Connect app</b>. The login is kept in the team’s n8n, not in anyone’s browser.',
+  after:function(){V174.at=0;}});
+V174H.err.wrong_account='That’s a different HubSpot account from the team’s. Sign in to the team’s HubSpot account and try again.';
+V174H.err.no_scopes='HubSpot didn’t grant the permissions the dashboard needs. Try again and allow them all.';
+const V174={st:null,at:0,busy:null,name:'',by:'',since:0,missing:[],msg:''};
+/* the team's login, as n8n sees it (asked at most every 30 s unless forced) */
+function v174Load(force){
+  if(!force&&V174.at&&Date.now()-V174.at<30000)return Promise.resolve(V174);
+  if(V174.busy)return V174.busy;
+  V174.busy=(async function(){
+    let j;
+    try{j=await apXTimed(apX(V174H.cfg.hook,{action:'status'},V174H.cfg.wf),15000);}
+    catch(e){j={ok:false,code:e.code||'',message:e.message||''};}
+    if(j&&j.ok!==false){
+      V174.st=j.connected?'on':j.set_up===false?'nosetup':'off';
+      V174.name=String(j.name||'');V174.by=String(j.by||'');V174.since=Number(j.since)||0;
+      V174.missing=Array.isArray(j.missing)?j.missing.map(String).slice(0,8):[];V174.msg='';
+      V174H.conn=!!j.connected;V174H.name=V174.name;V174H.since=V174.since;V174H.at=Date.now();
+    }else{V174.st=j&&j.code==='off'?'missing':j&&j.code==='not_set_up'?'nosetup':'err';V174.msg=String(j&&j.message||'');}
+    V174.at=Date.now();
+    return V174;
+  })().finally(function(){V174.busy=null;});
+  return V174.busy;
+}
+function v174Who(e){e=String(e||'');if(!e)return '';const n=e.split('@')[0];return n?n.charAt(0).toUpperCase()+n.slice(1):e;}
+function v174Day(ms){return ms?nwDay(ms):'';}
+function v174Repaint(){if(state.view==='integrations')apRenderIntegrations();}
+function v174Connect(){v172Connect('hubspot',function(){V174.at=0;v174Repaint();});}
+function v174Disconnect(){
+  return v172Disconnect('hubspot','Disconnect the team’s HubSpot login? The workflows go back to the private app token in n8n, for everyone. Nothing in HubSpot changes.',
+    function(){V174.at=0;v174Repaint();});
+}
+/* Integrations: the HubSpot card shows the team's login, the backup token and the contact sync */
+function v174Card(){
+  const c=document.querySelector('.ap-int-card[data-k="hubspot"]');if(!c)return;
+  const m=c.querySelector('.meta'),a=c.querySelector('.acts'),p=c.querySelector(':scope>p');if(!m||!a)return;
+  const sync=m.dataset.v174sync||m.textContent;m.dataset.v174sync=sync;
+  const on=V174.st==='on';
+  const login=on?'Connected to '+(V174.name||'the team’s HubSpot')+(V174.by?' by '+v174Who(V174.by):'')+(V174.since?' · '+v174Day(V174.since):''):
+    V174.st==='missing'?'The HubSpot Connect workflow is not switched on in n8n yet.':
+    V174.st==='nosetup'?'Not set up yet: the HubSpot app’s keys aren’t in n8n.':
+    V174.st==='err'?'Couldn’t check just now'+(V174.msg?': '+V174.msg:'.'):'Not connected. Sign in once with HubSpot for the whole team.';
+  const back='Private app token in n8n'+(on?' · used if the login stops working':' · what the workflows use now');
+  m.classList.add('v167-two');
+  m.innerHTML='<div class="v167-line"><b>Team login</b><span>'+esc(login)+'</span></div>'+
+    '<div class="v167-line"><b>Backup</b><span>'+esc(back)+'</span></div>'+
+    (on&&V174.missing.length?'<div class="v167-line v174-miss"><b>Permissions</b><span>'+esc('HubSpot didn’t grant: '+V174.missing.join(', ')+'. Reconnect and allow them.')+'</span></div>':'')+
+    '<div class="v167-line"><b>Contacts</b><span>'+esc(sync)+'</span></div>';
+  if(p)p.textContent='Contacts sync into the dashboard every 6 hours and feed the lead pipeline and the Ask bot. Sign in to HubSpot once for the whole team; the private app token in n8n stays as the backup.';
+  a.innerHTML=(on?'':'<button class="rd-btn sm pri v174-go" onclick="v174Connect()">Connect HubSpot</button>')+
+    '<button class="rd-btn sm'+(on?' pri':'')+'" onclick="apGo(\'hubspot\')">Open contacts</button>'+
+    (on?'<button class="rd-btn sm v174-re" onclick="v174Connect()">Reconnect</button><button class="rd-btn sm v174-dis" onclick="v174Disconnect()">Disconnect</button>':'');
+}
+(function(){const _ri=apRenderIntegrations;apRenderIntegrations=async function(){
+  const st=v174Load(true);
+  const r=await _ri.apply(this,arguments);
+  try{await st;if(state.view==='integrations')v174Card();}catch(e){console.warn('v174 hubspot card',e.message);}
+  return r;
+};})();
+/*@@v174end*/
 </script>
 
 
