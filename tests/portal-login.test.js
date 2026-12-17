@@ -54,8 +54,8 @@ function check(label, ok, detail) {
     check('sign-in: the word agency is nowhere on the sign-in page', await page.evaluate(() => !/agency/i.test(document.querySelector('#login').innerText)),
       await page.evaluate(() => (document.querySelector('#login').innerText.match(/[^\n]*agency[^\n]*/i) || [''])[0]));
     check('sign-in: the version sits in the footer', s.ver === (await page.evaluate(() => APP_VERSION)) && /^v12\.(2[3-9]|[3-9]\d)(\.\d+)? beta$/.test(s.ver), s.ver);
-    check('sign-in: Support writes to support@aiparagonconsulting.com, and there are no dead Privacy or Terms links',
-      await page.evaluate(() => { const a = [...document.querySelectorAll('#login .lg-foot a')]; return a.length === 1 && a[0].href === 'mailto:support@aiparagonconsulting.com'; }));
+    check('sign-in: Support writes to support@aiparagonconsulting.com, and About, Privacy and Terms go to the public pages (v12.82; the files are in public/)',
+      await page.evaluate(() => { const a = [...document.querySelectorAll('#login .lg-foot a')].map((x) => x.getAttribute('href')); return a.join('|') === '/about.html|/privacy.html|/terms.html|mailto:support@aiparagonconsulting.com'; }));
     check('sign-in: Forgot password? sits beside the Password label', s.forgot && s.forgot.vis, JSON.stringify(s.forgot));
     check('sign-in: Remember my email is shown and ticked', s.rem.vis && await page.isChecked('#liRemember'));
     check('sign-in: the joining-a-team note is under the form', /Joining your team’s workspace\? Open the invitation link from your director or administrator\. It sets up your sign-in\./.test(await page.evaluate(() => (document.querySelector('#loginFresh .lg-note') || {}).textContent || '')));

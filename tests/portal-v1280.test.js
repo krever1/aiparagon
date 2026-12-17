@@ -63,7 +63,7 @@ function check(label, ok, detail) {
   await section('1', async () => {
     A = await open();
     const b = await bell(A.page);
-    check('the version is v12.80', await A.page.evaluate(() => APP_VERSION === 'v12.80 beta'));
+    check('the version is v12.80 or later', await A.page.evaluate(() => /^v12\.(8\d|9\d)/.test(APP_VERSION)));
     check('System notifications shows this week’s notices only (last week’s and October’s are retired)', b.on && b.sub === 'This week'
       && b.titles.length === 2 && b.titles.includes('New event') && b.titles.includes('Welcome to the portal'), JSON.stringify(b));
     check('…and nothing named Meridian shows', !b.titles.some((t) => /Meridian/.test(t)));

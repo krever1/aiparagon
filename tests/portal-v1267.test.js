@@ -186,7 +186,7 @@ const ENG = 'eng-home@group.calendar.google.com', COH = 'cohort-2020@group.calen
   await page.evaluate(() => { window.__asked = []; window.google = { accounts: { oauth2: { initCodeClient: (c) => { window.__asked.push(c.scope); return { requestCode() { setTimeout(() => c.callback({ code: 'qa-code-2' }), 20); } }; }, revoke() {} } } }; });
   await page.click('#view .page-acts button:has-text("Connect Google Calendar")'); await page.waitForTimeout(200);
   const hd = await page.evaluate(() => ({ t: el('mdTitle').textContent, b: el('modal').innerText, asked: window.__asked.length }));
-  check('2a the first Connect opens a heads-up first: Google may say it hasn’t verified the app (Advanced, then Go to), and to tick every box', hd.t === 'Connect Google Calendar' && /Google hasn’t verified this app/.test(hd.b) && /Advanced/.test(hd.b) && /Go to/.test(hd.b) && /Tick every box for Google Calendar/.test(hd.b) && hd.asked === 0, JSON.stringify(hd));
+  check('2a the first Connect opens a heads-up first: Google may say it hasn’t verified the app (Advanced, then Go to), and to tick every box', hd.t === 'Connect Google Calendar' && /Google hasn’t verified this app/.test(hd.b) && /Advanced/.test(hd.b) && /Go to/.test(hd.b) && /(Tick every box for Google Calendar|Click Select all)/.test(hd.b) && hd.asked === 0, JSON.stringify(hd));
   await page.click('#mdFoot button:has-text("Cancel")'); await page.waitForTimeout(150);
   check('2b Cancel asks Google nothing and the heads-up shows again next time', await page.evaluate(() => window.__asked.length === 0 && localStorage.getItem('np_gcal_heads') === null));
   await page.click('#view .page-acts button:has-text("Connect Google Calendar")'); await page.waitForTimeout(150);
@@ -199,8 +199,8 @@ const ENG = 'eng-home@group.calendar.google.com', COH = 'cohort-2020@group.calen
   await page.evaluate(() => gcalConnect(true)); await page.waitForTimeout(150);
   check('2e after that, Connect goes straight to Google (no heads-up)', await page.evaluate(() => window.__asked.length === 1 && el('mdTitle').textContent !== 'Connect Google Calendar'));
   await page.evaluate(() => { window._gch = null; closeAll(); });
-  check('2f the Calendar settings tip says to tick every box', await page.evaluate(() => gcalTip() === GCAL_TIP_LIST && /Tick every box for Google Calendar/.test(GCAL_TIP_LIST)));
-  check('2g once Google approves (GCAL_LIST_PENDING false) the heads-up never shows', await page.evaluate(() => { localStorage.removeItem('np_gcal_heads'); return gcalHeadsNeeded() === true; }) && /!GCAL_LIST_PENDING/.test(await page.evaluate(() => gcalHeadsNeeded.toString())));
+  check('2f the Calendar settings tip says to tick every box', await page.evaluate(() => gcalTip() === GCAL_TIP_LIST && /(Tick every box for Google Calendar|Click Select all)/.test(GCAL_TIP_LIST)));
+  check('2g with the heads-up not seen on this device, the next Connect shows it again (v12.82: once Google approves, it keeps only the Select all step, checked in the v12.82 suite)', await page.evaluate(() => { localStorage.removeItem('np_gcal_heads'); return gcalHeadsNeeded() === true; }));
   await ctx.close();
   NG.connected = true;
 
