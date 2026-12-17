@@ -391,6 +391,9 @@ Search by name; line numbers move every round.
 
 # 2. Spectrum Care Advisory OS (care portal, np-demo)
 
+## Moving to its own repo (Dec 17)
+The portal is moving to the private repo krever1/spectrum-care-portal (`public/index.html` there, with its tests, the portal guide and its own CLAUDE.md and DEPLOY.md). Its main is this file as of v12.78.1, unchanged; v12.79 (a page address for each page, /home, /calendar, /clients/<id>) waits on its branch `v12.79-addresses`. Kaeser switches the DigitalOcean app to that repo on Saturday Dec 19 (DEPLOY.md there has the steps). Until then the live portal still deploys from `E-&-G-Home-Inc.html` here: don't change it in either repo. After the switch, this copy is history only, and portal work happens in the new repo. np-bot still reads this section and `docs/np-portal-guide.md` from here until its workflow is pointed at the new repo.
+
 ## What this is
 Single-file HTML portal for care agencies (`E-&-G-Home-Inc.html` in GitHub). Renamed from Meridian Care Portal at v7.5; backend names kept the np_demo prefix. Live at np.aiparagonconsulting.com. Deliveries are named np-demo-pilot-vX-Y-beta.html. Erica demos it to prospects. Pilot client is Ezra, nonprofit exec director, agency E & G Home under Alta California Regional Center. More agencies want to beta.
 
