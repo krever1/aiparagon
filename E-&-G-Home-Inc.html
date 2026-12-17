@@ -2538,7 +2538,7 @@ html.np-gated .app.on>.sidebar,html.np-gated .topbar,html.np-gated #askFab,html.
 #login .lg-foot-l{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
 #login .lg-ver{padding:3px 10px;border-radius:999px;background:#F5EDD6;color:#6B5417;font-weight:600;font-size:12px}
 #login .lg-ver:empty{display:none}
-#login .lg-foot nav{display:flex;gap:20px}
+#login .lg-foot nav{display:flex;flex-wrap:wrap;gap:8px 20px}
 #login .lg-foot nav a{color:#5A6A63;text-decoration:none}
 #login .lg-side{flex:1 1 440px;min-width:0;position:relative;overflow:hidden;background:#1C4236;color:#FFFFFF;padding:44px 56px;box-sizing:border-box;
   display:flex;flex-direction:column;justify-content:space-between;gap:56px}
@@ -4607,7 +4607,7 @@ body.v1260-dragging,body.v1260-dragging *{cursor:grabbing!important;user-select:
     </div>
     <footer class="lg-foot">
       <div class="lg-foot-l"><span>Powered by Spectrum Care Advisory OS</span><span class="lg-ver" id="lgVer"></span></div>
-      <nav aria-label="Help"><a href="mailto:support@aiparagonconsulting.com">Support</a></nav>
+      <nav aria-label="Help"><a href="/about.html" data-legal hidden>About</a><a href="/privacy.html" data-legal hidden>Privacy</a><a href="/terms.html" data-legal hidden>Terms</a><a href="mailto:support@aiparagonconsulting.com">Support</a></nav>
     </footer>
   </main>
   <aside class="lg-side" aria-label="About the portal">
@@ -4648,7 +4648,7 @@ body.v1260-dragging,body.v1260-dragging *{cursor:grabbing!important;user-select:
         <span class="tiny" id="demoNote" style="display:block;color:var(--muted);margin-bottom:4px">Demo preview includes sample data only.</span>
         <span>Spectrum Care Advisory OS · <span id="verStamp" title="Build">v12.29 beta</span></span>
         <span>Built by <a href="https://aiparagonconsulting.com" target="_blank" rel="noopener">AI Paragon Consulting</a></span>
-        <span class="sf-links"><a href="#" onclick="event.preventDefault();openPilotAgreement()" id="pilotLink">Pilot agreement</a><a href="#" onclick="event.preventDefault();supportCompose()">Help and support</a></span>
+        <span class="sf-links"><a href="#" onclick="event.preventDefault();openPilotAgreement()" id="pilotLink">Pilot agreement</a><a href="#" onclick="event.preventDefault();supportCompose()">Help and support</a><a href="/privacy.html" target="_blank" rel="noopener" data-legal hidden>Privacy</a><a href="/terms.html" target="_blank" rel="noopener" data-legal hidden>Terms</a></span>
       </div>
     </div>
   </aside>
@@ -4966,6 +4966,7 @@ function gcalConnect(add){                                             // v12.44
       callback:(resp)=>{
         if(resp.error) return toast('Google sign-in was canceled.');
         GCAL.token=resp.access_token; GCAL.exp=Date.now()+Math.max(60,(+resp.expires_in||3600)-60)*1000;
+        v1282Granted(resp.scope,'');                                 // v12.82
         GCAL.kept=false; GCAL.connected=true; GCAL.owner=gcalWho(); gcalAutoRefresh();
         logAudit('Connected Google Calendar','This browser only — events are never stored');
         toast(gcalSrvOn()?'Google Calendar connected for this session only. Staying connected needs the server update.':'Google Calendar connected. Loading your events…');
@@ -4996,9 +4997,9 @@ function gcalHeadsGo(add){ try{ localStorage.setItem('np_gcal_heads','1'); }catc
 /* v12.64: Google lists each permission with its own box, and they start unticked. Ticking nothing still signs the
    person in, but gives no calendar access, so np-gcal refuses it (reason scope). The page says what to tick. */
 const GCAL_TIP='Google asks which permissions to allow. Tick the box for Google Calendar, then click Continue.';
-const GCAL_TIP_LIST='Google asks which permissions to allow. Tick every box for Google Calendar, then click Continue.';   // v12.67: three boxes with the list on
+const GCAL_TIP_LIST='Google asks which permissions to allow. Click Select all, then Continue.';   // v12.67: three boxes with the list on
 function gcalTip(){ return gcalListOn()?GCAL_TIP_LIST:GCAL_TIP; }
-const GCAL_SCOPE_TOAST='Google didn’t give the portal access to your calendar. Click Connect again and, on Google’s screen, tick the box for Google Calendar, then Continue.';
+const GCAL_SCOPE_TOAST='Google didn’t give the portal access to your calendar. Click Connect again and, on Google’s screen, click Select all, then Continue.';
 function gcalScopeNote(where){
   if(!GCAL.scopeMiss||GCAL.connected||!gcalReady()||state.role==='family') return '';
   return `<div class="sec-note v1264-gnote" role="status" data-gnote="${where||''}"><span>!</span><div><b>Google didn’t give the portal access to your calendar</b>On Google’s screen each permission has its own box, and they start unticked. Click Connect again, tick the box for Google Calendar, then click Continue.</div>
@@ -5022,7 +5023,9 @@ function gcalConnectKept(add){                                        // v12.14:
           if(gcalWho()!==me){ render(); return; }
           if(d.access_token){
             GCAL.scopeMiss=false;                                     // v12.64
-            gcalApply(d); render();
+            gcalApply(d);
+            v1282Granted(resp.scope,d.account||GCAL.main||'');           // v12.82: boxes left unticked on Google's screen
+            render();
             const again=had.includes(d.account||''), more=had.length>0&&!again;
             logAudit(more?'Connected another Google account':'Connected Google Calendar','Stays connected until disconnected — events are never stored');
             toast(again&&add&&window._gcalReopen?'Connected again'+(d.email?' ('+d.email+')':'')+'. Loading your calendars…'   // v12.67: from Choose's Connect again
@@ -8893,7 +8896,7 @@ function settingsHub(tab,page,sub){
             <button class="btn ghost sm" onclick="closeAll();gcalDisconnect()">Disconnect</button></div>`)
         :gcalChecking()?`<div class="set-int"><div class="set-int-t"><b>Google Calendar</b><span>Checking for a connection you made earlier\u2026</span></div>
             <button class="btn ghost sm" disabled>Checking\u2026</button></div>`   // v12.40
-        :`${gcalScopeNote('set')}<div class="set-int"><div class="set-int-t"><b>Google Calendar</b><span>Not connected. Connect it to see your Google events on the board and send portal appointments to Google. Google asks which permissions to allow: tick ${gcalListOn()?'every box':'the box'} for Google Calendar.</span></div>
+        :`${gcalScopeNote('set')}<div class="set-int"><div class="set-int-t"><b>Google Calendar</b><span>Not connected. Connect it to see your Google events on the board and send portal appointments to Google. Google asks which permissions to allow: ${gcalListOn()?'click Select all, then Continue':'tick the box for Google Calendar'}.</span></div>
             <button class="btn gold sm" onclick="closeAll();gcalConnect()" title="${esc(gcalTip())}">${GCAL.loading?'Connecting\u2026':'Connect'}</button></div>`):'';
       const team=calDefsAll().filter(c=>!calIsGoogle(c.key));   // v12.46: Google calendars are listed with their account above, never here
       const who=c=>{ const a=CAL_ACCESS[c.key]; return c.private?' \u00b7 private':(a&&a.mode==='listed'&&c.key!=='personal'?' \u00b7 listed staff only':''); };
@@ -23240,7 +23243,7 @@ function saveTplAssign(tid){
    The director sets their own email + password — either on the welcome screen or later
    from Account settings. Real Supabase Auth when the project is configured;
    a clearly-labelled local credential otherwise so the pilot still works. */
-const APP_VERSION='v12.80 beta';                                     // v12.22: the one build label, on the sign-in screen and in the sidebar
+const APP_VERSION='v12.82 beta';                                     // v12.22: the one build label, on the sign-in screen and in the sidebar
 try{ const vs=document.getElementById('verStamp'); if(vs) vs.textContent=APP_VERSION; }catch(e){}
 let AUTH={ email:'', session:null, mode:'none' };   // mode: supabase | local | none
 /* ── v9.28: per-user layer ─────────────────────────────────────────────
@@ -32094,6 +32097,71 @@ function v1280Redraw(){ const sc=(el('drawer')&&el('drawer').querySelector('.dr-
 function v1280ClearOne(i){ const n=(window._sysN||[])[i]; if(!n) return; v1280Clear([n]); v1280Redraw(); }
 function v1280ClearAll(){ const l=(window._sysN||[]).slice(); if(!l.length) return; v1280Clear(l); v1280Redraw(); toast(l.length===1?'Cleared 1 notification':'Cleared '+l.length+' notifications'); }
 /*@@v1280js-end*/
+/*@@v1282js*/
+/* v12.82: the About, Privacy and Terms pages are files next to the portal. A host that serves only the portal page
+   (DigitalOcean before the switch to the new repo) answers 404 for them, so their links stay hidden until a quick
+   check finds the privacy page. A host whose catchall answers every address with the portal is told apart by the
+   privacy page's own title. Until then the heads-up leaves out its privacy link too (window.__npLegal). */
+window.__npLegal=false;
+(function(){
+  if(!/^https?:$/.test(location.protocol)) return;
+  fetch('/privacy.html',{cache:'no-store'}).then(r=>r.ok?r.text():'').then(t=>{
+    if(!/<title>Privacy Policy · Spectrum Care Advisory OS<\/title>/.test(t||'')) return;
+    window.__npLegal=true; document.querySelectorAll('[data-legal]').forEach(a=>{ a.hidden=false; });
+  }).catch(()=>{});
+})();
+/* v12.82 (Dec 17, Erica: Google's verification, and "recommend Select all"). Google lists the three calendar permissions
+   each with its own box, unticked, and a "Select all" box above them. The heads-up and every tip say Select all. After a
+   connect, what Google really granted (the code or token response's scope) is kept per account for this session
+   (GCAL.miss): a box left unticked gets a note in Choose your Google calendars with Connect again. The list permission
+   left out already shows Choose's own note (a 403 on the list), so the new note is for the events box alone. */
+const V1282_EVENTS_RO='https://www.googleapis.com/auth/calendar.events.readonly';
+function v1282Granted(scope,acct){
+  if(typeof scope!=='string'||!scope.trim()||!gcalListOn()) return;      // no scope in the answer: nothing known, nothing said
+  const got=scope.split(/\s+/), miss=GCAL_LIST_SCOPES.concat([GCAL_SCOPE]).filter(s=>!got.includes(s));
+  GCAL.miss=GCAL.miss||{}; GCAL.miss[String(acct||GCAL.main||'')]=miss;
+}
+function v1282Miss(id){ const m=(GCAL.miss||{})[String(id||'')]; return Array.isArray(m)?m:[]; }
+function gcalHeadsNeeded(){ if(!gcalListOn()) return false; try{ return localStorage.getItem('np_gcal_heads')!=='1'; }catch(e){ return false; } }
+function gcalHeads(add){
+  gcalLoadSdk(()=>{},true);                                           // ready by the time Continue is clicked, so the window isn't blocked
+  const pend=typeof window.__gcalVerified==='boolean'?!window.__gcalVerified:GCAL_LIST_PENDING;   // tests can play Google's approval
+  openModal('Connect Google Calendar',`
+    <div class="v1267-steps v1282-steps">
+      <p>Google opens its sign-in window.${pend?' Two things to know before you start:':' One thing to know before you start:'}</p>
+      <ol>
+        ${pend?'<li><b>Google may say “Google hasn’t verified this app.”</b> Google is still reviewing the part that lists all your calendars. Click <b>Advanced</b>, then the <b>Go to</b> link under it, to carry on.</li>':''}
+        <li><b>Click Select all</b>, then <b>Continue</b>. The boxes start unticked. With all three ticked, you choose here, in the portal, which of your calendars show, including ones shared with you.</li>
+      </ol>
+      <p class="tiny muted">The portal reads your calendars to show them here, only to you. It writes only portal appointments, to the one calendar you pick. You can disconnect any time.${window.__npLegal?' <a href="/privacy.html" target="_blank" rel="noopener">How we use your Google data</a>':''}</p>
+    </div>`,
+    `<button class="btn ghost" onclick="closeAll()">Cancel</button><button class="btn navy" id="gcHeadsGo" onclick="gcalHeadsGo(${add?'true':'false'})">Continue to Google</button>`);
+}
+function gcalScopeNote(where){
+  if(!GCAL.scopeMiss||GCAL.connected||!gcalReady()||state.role==='family') return '';
+  const how=gcalListOn()?'click Select all':'tick the box for Google Calendar';
+  return `<div class="sec-note v1264-gnote" role="status" data-gnote="${where||''}"><span>!</span><div><b>Google didn’t give the portal access to your calendar</b>On Google’s screen each permission has its own box, and they start unticked. Click Connect again, ${how}, then click Continue.</div>
+    <button type="button" class="btn gold sm" onclick="closeAll();gcalConnect()">Connect again</button></div>`;
+}
+function gcalChooseErr(D,A){
+  const e=D.err[String(A.id||'')], who=gcalAcctList().length>1?esc(gacctName(A)):'Google';
+  if(e==='scope') return `<div class="sec-note v1264-gnote v1267-gnote" role="status"><span>!</span><div><b>To list every calendar here, connect ${who} again</b>On Google’s screen, click Select all, then Continue. The calendars you chose stay as they are.</div>
+    <button type="button" class="btn gold sm" onclick="gcalChooseReconnect()">Connect again</button></div>`;
+  return `<div class="sec-note v1264-gnote v1267-gnote" role="status"><span>!</span><div><b>Couldn’t load your list of calendars just now</b>Check the connection, then try again.</div>
+    <button type="button" class="btn ghost sm" onclick="gcalChooseRetry()">Try again</button></div>`;
+}
+(function(){
+  const base=gcalChooseList;
+  gcalChooseList=function(D){
+    const h=base(D);
+    if(!gcalListOn()) return h;
+    const L=gcalAcctList(), many=L.length>1;
+    const notes=L.filter(A=>{ const k=String(A.id||''); return v1282Miss(k).includes(V1282_EVENTS_RO)&&!(D.err&&D.err[k]==='scope'); })
+      .map(A=>`<div class="sec-note v1264-gnote v1267-gnote v1282-miss" role="status"><span>!</span><div><b>Calendars shared with you won’t show their events${many?' ('+esc(gacctName(A))+')':''}</b>On Google’s screen the box “View events on all your calendars” was left unticked. Connect again and click Select all to see them. Your own calendars work as they are.</div>
+        <button type="button" class="btn gold sm" onclick="gcalChooseReconnect()">Connect again</button></div>`);
+    return notes.join('')+h;
+  };
+})();
 captureSamples();   // end of script, every seed declared — still guaranteed before any hydration response lands
 
 </script>
