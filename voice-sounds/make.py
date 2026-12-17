@@ -1,6 +1,7 @@
 # Sounds for the voice agent (#4): the ringing heard during a live transfer (ring.mp3), the old hold music (hold.mp3), and
 # two background loops, synthesized, no recordings: light ambient (room tone) and quiet office
-# (room tone and distant typing; the faint murmur it had was taken out on Dec 14). 60 s, seamless, mono, phone band.
+# (room tone and distant typing; the faint murmur it had was taken out on Dec 14, and the typing made softer and sparser
+# on Dec 17). 60 s, seamless, mono, phone band.
 # Vapi plays a background sound file at the loudness it has (there is no volume setting), so the levels below are the
 # volume callers hear: light ambient about -42 dBFS, quiet office about -42 dBFS (-39 with the murmur it had), both well under the agent's voice.
 # Run from the repo root: python3 voice-sounds/make.py voice-sounds   (needs numpy, scipy and ffmpeg with libmp3lame)
@@ -35,8 +36,8 @@ def room_tone():
     x = x * smooth_rand(N, 0.15, 0.12)
     return x
 
-def reverb(x, secs=0.45):
-    n = int(SR * secs); ir = rng.standard_normal(n) * np.exp(-np.arange(n) / (SR * secs / 5)); ir[0] = 1.5
+def reverb(x, secs=0.45, r=None):
+    n = int(SR * secs); ir = (rng if r is None else r).standard_normal(n) * np.exp(-np.arange(n) / (SR * secs / 5)); ir[0] = 1.5
     ir = low(ir, 2500, 2); return signal.fftconvolve(x, ir)[:len(x)] / np.sqrt(np.sum(ir ** 2))
 
 def typing():
@@ -51,6 +52,20 @@ def typing():
             k += rng.uniform(0.09, 0.22) + (rng.uniform(0.2, 0.6) if rng.random() < 0.12 else 0)
         pos = end + rng.uniform(6.0, 16.0)
     return reverb(band(out, 900, 3300, 2), 0.3)
+
+def typing_sparse(r):
+    # Dec 17 (Kaeser): Vapi plays the loop under her voice too (it cannot follow who is talking), so there is less typing:
+    # a short burst (1.5 to 3.5 s) every 14 to 26 s, the same keys as typing(). Its own seed (r), so nothing else changes.
+    out = np.zeros(N); pos = r.uniform(2.0, 6.0)
+    while pos < LEN + FADE - 1:
+        end = pos + r.uniform(1.5, 3.5); k = pos
+        while k < end and k < LEN + FADE - 0.1:
+            i = int(k * SR); n = int(SR * r.uniform(0.004, 0.009))
+            click = r.standard_normal(n) * np.exp(-np.arange(n) / (SR * 0.0018))
+            if i + n < N: out[i:i + n] += click * r.uniform(0.5, 1.0) * (1.6 if r.random() < 0.08 else 1.0)
+            k += r.uniform(0.09, 0.22) + (r.uniform(0.2, 0.6) if r.random() < 0.12 else 0)
+        pos = end + r.uniform(14.0, 26.0)
+    return reverb(band(out, 900, 3300, 2), 0.3, r)
 
 def murmur():
     # Distant voices: a pitch pulse through two vowel resonances that change every syllable, in phrases with pauses,
@@ -128,8 +143,12 @@ out_dir = sys.argv[1]
 light = seamless(norm_rms(room_tone(), -42))
 # Dec 14: no murmur in the office. On Alpine Ridge's calls (Erica, Dec 11) it read as a voice under Ava's. It is still
 # made, and thrown away, so the seed's sequence and the other three files stay exactly as they were.
-office_parts = (norm_rms(room_tone(), -44), norm_rms(typing(), -45)); murmur()
-office = seamless(office_parts[0] + office_parts[1])
+# Dec 17: the typing softer and sparser. The old typing is still made (and the murmur), so the seed's sequence and the
+# other three files stay exactly as they were; its loudness per keystroke is the reference, and the new typing is 7 dB
+# under it.
+office_room, old_typing = room_tone(), typing(); murmur()
+key_gain = 10 ** (-45 / 20) / (np.sqrt(np.mean(old_typing ** 2)) + 1e-12)
+office = seamless(norm_rms(office_room, -44) + typing_sparse(np.random.default_rng(20261217)) * key_gain * 10 ** (-7 / 20))
 write(light, out_dir + '/light-ambient.mp3'); write(office, out_dir + '/quiet-office.mp3')
 hold = norm_rms(hold_music(), -24); write(hold, out_dir + '/hold.mp3')
 ring = ringback(); ring = ring * (10 ** (-20 / 20) / np.sqrt(np.mean(ring[: SR * 2] ** 2))); write(ring, out_dir + '/ring.mp3')
