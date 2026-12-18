@@ -23253,7 +23253,7 @@ function saveTplAssign(tid){
    The director sets their own email + password — either on the welcome screen or later
    from Account settings. Real Supabase Auth when the project is configured;
    a clearly-labelled local credential otherwise so the pilot still works. */
-const APP_VERSION='v12.83 beta';                                     // v12.22: the one build label, on the sign-in screen and in the sidebar
+const APP_VERSION='v12.83.1 beta';                                     // v12.22: the one build label, on the sign-in screen and in the sidebar
 try{ const vs=document.getElementById('verStamp'); if(vs) vs.textContent=APP_VERSION; }catch(e){}
 let AUTH={ email:'', session:null, mode:'none' };   // mode: supabase | local | none
 /* ── v9.28: per-user layer ─────────────────────────────────────────────
@@ -32440,6 +32440,38 @@ function gcalChooseErr(D,A){
             ${dir?`<button class="btn gold sm" data-keep="1" onclick="openInspTemplateForm('${t.id}')">✎ Edit</button><button class="btn ghost sm" onclick="inspTemplateRemove('${t.id}')">✕ Remove</button>`:''}</div>`:''}`; }).join('')||'<div class="empty">No logs yet. Make one with ＋ New log.</div>'}</div></section>`;
   };
   window.v1283DueToggle=function(id){ state.openInsp=state.openInsp===String(id)?'':String(id); render(); };
+})();
+/*@@v12831js*/
+(function(){
+  /* v12.83.1: an Add notes section has one name. Typed over in its bar (gear on) it renames the section itself, as its
+     ✎ Edit form does, so the form opens on the name the page shows. A name typed in the bar before v12.83.1 was kept
+     apart (secTitles) and hid a name changed in the form: the form now opens on it, and saving the form drops it. */
+  const own=(page,lid)=>{ if(!page||String(lid||'').indexOf('cs-')!==0) return null; const list=laySections(page), cs=list.find(x=>x.id===lid.slice(3)); return cs?{list,cs}:null; };
+  const dropOver=(page,lid,patch)=>{ const all=Object.assign({},((USER_SET[userKey()]||{}).secTitles)||{}); if(!all[page]||all[page][lid]==null) return false;
+    all[page]=Object.assign({},all[page]); delete all[page][lid]; patch.secTitles=all; return true; };
+  const _set=layTitleSet;
+  layTitleSet=function(lid,v){
+    const page=layPage(), o=own(page,lid);
+    if(!o) return _set.apply(this,arguments);
+    const val=String(v||'').trim(), patch={};
+    const renamed=!!val&&val!==o.cs.title;
+    if(renamed){ o.cs.title=val; const S=Object.assign({},((USER_SET[userKey()]||{}).sections)||{}); S[page]=o.list; patch.sections=S; }
+    dropOver(page,lid,patch);
+    if(Object.keys(patch).length) userSetSave(patch);
+    if(renamed) toast('Renamed.');
+  };
+  const _ed=window.v1283MixEdit;
+  window.v1283MixEdit=function(page,id){
+    _ed.apply(this,arguments);
+    const over=id&&layTitles(page)['cs-'+id];
+    if(over&&window._mx&&window._mx.id===id){ window._mx.d.title=over; v1283MxDraw(); }
+  };
+  const _sv=window.v1283MxSave;
+  window.v1283MxSave=function(){
+    const X=window._mx;
+    _sv.apply(this,arguments);
+    if(X&&X.id&&window._mx===null){ const patch={}; if(dropOver(X.page,'cs-'+X.id,patch)){ userSetSave(patch); render(); } }
+  };
 })();
 captureSamples();   // end of script, every seed declared — still guaranteed before any hydration response lands
 
