@@ -63804,6 +63804,84 @@ function v174Card(){
 };})();
 /*@@v174end*/
 </script>
+<style id="v175css">
+/* ===================== v175 · Connect with Slack (team) ===================== */
+.v172-con[data-own="slack"] .v167-go{background:#fff;color:#4a154b;border-color:#4a154b}
+.v172-con[data-own="slack"] .v167-go:hover{background:#f6eef6}
+.v175-miss{color:#9b3d1e}
+</style>
+<script id="v175js">
+/* ===================== v175 · Connect with Slack (team) ===================== */
+/* One Slack login for the whole team (Kaeser, Dec 17: HubSpot and Slack once for the team). A teammate adds the Slack
+   app to the team's workspace in a small window (v172's engine, a config of its own) and clicks Allow; n8n keeps the
+   bot login (Integrations · Slack Connect, /webhook/slack-oauth: start, status, disconnect; oauth_connections, provider
+   slack, owner team) and refuses another workspace (wrong_account). Share to Slack and the workflows that post to
+   Slack move over to that login one at a time; until each has, and whenever the login is gone, they use the Slack
+   credential in n8n as before. The browser never holds a Slack token: it only asks whether the team is connected. */
+const V175_SL_ICON='<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2.5" y="2.5" width="19" height="19" rx="5" fill="#4a154b"/><path d="M9.5 6.5v5M14.5 12.5v5M6.5 14.5h5M12.5 9.5h5" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round"/></svg>';
+const V175S=v172Own({key:'slack',name:'Slack',hook:AP_N8N+'slack-oauth',wf:'Integrations · Slack Connect',
+  url:/^https:\/\/slack\.com\/oauth\/v2\/authorize\?/,icon:V175_SL_ICON,allow:'Allow',
+  fallback:'Posts keep going through the Slack credential in n8n.',
+  why:'Add the Slack app to the team’s workspace once for the whole team. Share to Slack and the review messages move over to this login, with the Slack credential in n8n as the backup.',
+  how:'Slack’s sign-in opens in a new window. Sign in to the AI Paragon workspace, check it’s the one picked at the top right, then click <b>Allow</b>. The login is kept in the team’s n8n, not in anyone’s browser.',
+  after:function(){V175.at=0;}});
+V175S.err.wrong_account='That’s a different Slack workspace from the team’s. Pick the AI Paragon workspace at the top right of Slack’s page and try again.';
+V175S.err.no_scopes='Slack didn’t grant the permission to post messages. Try again and allow it.';
+const V175={st:null,at:0,busy:null,name:'',by:'',since:0,missing:[],msg:''};
+/* the team's login, as n8n sees it (asked at most every 30 s unless forced) */
+function v175Load(force){
+  if(!force&&V175.at&&Date.now()-V175.at<30000)return Promise.resolve(V175);
+  if(V175.busy)return V175.busy;
+  V175.busy=(async function(){
+    let j;
+    try{j=await apXTimed(apX(V175S.cfg.hook,{action:'status'},V175S.cfg.wf),15000);}
+    catch(e){j={ok:false,code:e.code||'',message:e.message||''};}
+    if(j&&j.ok!==false){
+      V175.st=j.connected?'on':j.set_up===false?'nosetup':'off';
+      V175.name=String(j.name||'');V175.by=String(j.by||'');V175.since=Number(j.since)||0;
+      V175.missing=Array.isArray(j.missing)?j.missing.map(String).slice(0,8):[];V175.msg='';
+      V175S.conn=!!j.connected;V175S.name=V175.name;V175S.since=V175.since;V175S.at=Date.now();
+    }else{V175.st=j&&j.code==='off'?'missing':j&&j.code==='not_set_up'?'nosetup':'err';V175.msg=String(j&&j.message||'');}
+    V175.at=Date.now();
+    return V175;
+  })().finally(function(){V175.busy=null;});
+  return V175.busy;
+}
+function v175Repaint(){if(state.view==='integrations')apRenderIntegrations();}
+function v175Connect(){v172Connect('slack',function(){V175.at=0;v175Repaint();});}
+function v175Disconnect(){
+  return v172Disconnect('slack','Disconnect the team’s Slack login? Posts go back to the Slack credential in n8n, for everyone. Nothing in Slack changes.',
+    function(){V175.at=0;v175Repaint();});
+}
+/* Integrations: the Slack card shows the team's login, the backup credential and the channels */
+function v175Card(){
+  const c=document.querySelector('.ap-int-card[data-k="slack"]');if(!c)return;
+  const m=c.querySelector('.meta'),a=c.querySelector('.acts'),p=c.querySelector(':scope>p');if(!m||!a)return;
+  const chans=m.dataset.v175ch||m.textContent;m.dataset.v175ch=chans;
+  const on=V175.st==='on';
+  const login=on?'Connected to '+(V175.name||'the team’s Slack')+(V175.by?' by '+v174Who(V175.by):'')+(V175.since?' · '+v174Day(V175.since):''):
+    V175.st==='missing'?'The Slack Connect workflow is not switched on in n8n yet.':
+    V175.st==='nosetup'?'Not set up yet: the Slack app’s keys aren’t in n8n.':
+    V175.st==='err'?'Couldn’t check just now'+(V175.msg?': '+V175.msg:'.'):'Not connected. Add the Slack app once for the whole team.';
+  const back='Slack credential in n8n'+(on?' · used if the login stops working':' · what posts use now');
+  m.classList.add('v167-two');
+  m.innerHTML='<div class="v167-line"><b>Team login</b><span>'+esc(login)+'</span></div>'+
+    '<div class="v167-line"><b>Backup</b><span>'+esc(back)+'</span></div>'+
+    (on&&V175.missing.length?'<div class="v167-line v175-miss"><b>Permissions</b><span>'+esc('Slack didn’t grant: '+V175.missing.join(', ')+'. Reconnect and allow them.')+'</span></div>':'')+
+    '<div class="v167-line"><b>Channels</b><span>'+esc(chans)+'</span></div>';
+  if(p)p.textContent='Share a call’s summary and next steps to a channel. Pipeline already posts its review messages here. Connect Slack once for the whole team; the Slack credential in n8n stays as the backup.';
+  a.innerHTML=(on?'':'<button class="rd-btn sm pri v175-go" onclick="v175Connect()">Connect Slack</button>')+
+    '<a class="rd-btn sm'+(on?' pri':'')+'" href="https://app.slack.com/client" target="_blank" rel="noopener">Open Slack ↗</a>'+
+    (on?'<button class="rd-btn sm v175-re" onclick="v175Connect()">Reconnect</button><button class="rd-btn sm v175-dis" onclick="v175Disconnect()">Disconnect</button>':'');
+}
+(function(){const _ri=apRenderIntegrations;apRenderIntegrations=async function(){
+  const st=v175Load(true);
+  const r=await _ri.apply(this,arguments);
+  try{await st;if(state.view==='integrations')v175Card();}catch(e){console.warn('v175 slack card',e.message);}
+  return r;
+};})();
+/*@@v175end*/
+</script>
 
 
 
