@@ -174,10 +174,10 @@ const at = (hm) => new Date(DAY + 'T' + hm + ':00');
     await page.evaluate(() => { HM.edit = Object.assign(hmDraft(hmCfg(true)), { sched: 'list', look: 'a' }); hmCustSave(); });
     await page.click('#view button[aria-label="Customize your home page"]');
     await page.click('.hm-cust button:has-text("Add your own section")');
-    await page.click('#mdBody button:has-text("Notes")');
-    await page.fill('#csTitle', 'Phone tree');
-    await page.fill('#csText', 'Call the house lead first.');
-    await page.click('#mdFoot button:has-text("Save")');
+    // v12.83: Add notes opens one form straight away
+    await page.fill('#mxTitle', 'Phone tree');
+    await page.fill('#mxText', 'Call the house lead first.');
+    await page.click('#mdFoot button:has-text("Add it")');
     s = await home(page);
     check('own section: added, it shows last on the home page, once', s.secs[s.secs.length - 1].startsWith('cs:') && await page.evaluate(() => document.querySelectorAll('#view [data-cs]').length === 1 && /Phone tree/.test(document.querySelector('#view [data-cs]').textContent)), s.secs.join(', '));
     await page.click('#view button[aria-label="Customize your home page"]');

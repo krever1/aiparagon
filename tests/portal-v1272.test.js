@@ -63,9 +63,9 @@ const xlsxB64 = (page, fn) => page.evaluate(async (src) => {
     const { ctx, page } = await demo('director');
     const S = await page.evaluate(seed);
     await run(page, () => { window.print = () => { window.__printed = (window.__printed || 0) + 1; }; go('safety'); }, null, 300);
-    const W = await page.evaluate(() => ({ card: !!el('v1272Per'), h: (document.querySelector('#v1272Per h2') || {}).textContent, sub: (document.querySelector('#v1272Per .sub') || {}).textContent,
-      keep: (document.querySelector('#v1272Per .v1272-keep') || {}).textContent, quick: document.querySelectorAll('.v1272-quick button').length }));
-    check('Safety log: a card says what this week holds', W.card && /this week/.test(W.h) && /fire drill/.test(W.sub) && /water reading/.test(W.sub), JSON.stringify(W));
+    const W = await page.evaluate(() => ({ card: !!el('v1260Done'), h: (document.querySelector('#v1260Done h2') || {}).textContent, sub: (document.querySelector('#v1260Done .sub') || {}).textContent,
+      keep: (document.querySelector('#v1260Done .v1272-keep') || {}).textContent, quick: document.querySelectorAll('.v1272-quick button').length }));
+    check('Safety log: the Completed logs card says what this week holds (v12.83: one card)', W.card && /Completed logs/.test(W.h) && /fire drill/.test(W.sub) && /water reading/.test(W.sub), JSON.stringify(W));
     check('…and that every log is kept for at least 3 years', /at least 3 years/.test(W.keep), W.keep);
     check('…the quick picks show only once Pick dates is on', W.quick === 0);
     await page.click('#view .v1260-rseg button:has-text("Pick dates")'); await page.waitForTimeout(250);
@@ -74,19 +74,19 @@ const xlsxB64 = (page, fn) => page.evaluate(async (src) => {
     await page.click('.v1272-quick button:has-text("Last 3 years")'); await page.waitForTimeout(300);
     const P3 = await page.evaluate(() => { const P = v1272Period(); return { a: P.a, b: P.b, d: P.drills.length, t: P.temps.length, l: P.done.length, s: P.signed.length,
       want: iso(new Date(TODAY.getFullYear() - 3, TODAY.getMonth(), TODAY.getDate(), 12)), T, on: document.querySelector('.v1272-quick button.on').textContent,
-      from: document.querySelector('.v1272-dates input[aria-label="From"]').value, sub: document.querySelector('#v1272Per .sub').textContent }; });
+      from: document.querySelector('.v1272-dates input[aria-label="From"]').value, sub: document.querySelector('#v1260Done .sub').textContent }; });
     check('Last 3 years: from three years ago to today, the dates show in the boxes, the pick is marked', P3.a === P3.want && P3.b === P3.T && P3.from === P3.want && P3.on === 'Last 3 years', JSON.stringify(P3));
-    check('…and the period holds every drill, reading and log of those years', P3.d === 4 && P3.t === 4 && P3.l === 3 && P3.s === 1 && /^4 fire drills · 4 water readings · 3 finished logs · 1 signed paper log$/.test(P3.sub), JSON.stringify(P3));
+    check('…and the period holds every drill, reading and log of those years', P3.d === 4 && P3.t === 4 && P3.l === 3 && P3.s === 1 && / · 4 fire drills · 4 water readings · 3 finished logs · 1 signed paper log$/.test(P3.sub), JSON.stringify(P3));
     await page.click('.v1272-quick button:has-text("Last 3 months")'); await page.waitForTimeout(300);
     const P1 = await page.evaluate(() => { const P = v1272Period(); return { d: P.drills.length, t: P.temps.length, l: P.done.length, done: [...document.querySelectorAll('#v1260Done .v1260-lr b')].length }; });
     check('Last 3 months: only the drills, readings and logs of those months; Completed logs follows', P1.d === 2 && P1.t === 3 && P1.l === 2 && P1.done === 2, JSON.stringify(P1));
-    await page.click('#v1272Per button:has-text("Print this period")'); await page.waitForTimeout(400);
+    await page.click('#v1260Done button:has-text("Print this period")'); await page.waitForTimeout(400);
     const PR = await page.evaluate(() => { const p = el('printArea'); return { n: window.__printed, h: [...p.querySelectorAll('h2')].map((x) => x.textContent), toc: p.querySelectorAll('.v1260-toc li').length,
       rows: p.querySelectorAll('.v1260-doc table tbody tr').length, note: /Everyone out fast/.test(p.innerHTML), old: /Home B/.test(p.querySelector('.v1260-doc').innerHTML) }; });
     check('Print this period: one printout, a contents page, then drills, water readings, signed logs and each finished log', PR.n === 1 && PR.h[0] === 'Safety logs' && PR.h.includes('Fire drills') && PR.h.includes('Water temperatures') && PR.h.includes('Signed paper logs') && PR.h.filter((x) => x === S.t).length === 2 && PR.toc === 5, JSON.stringify(PR));
     check('…with each drill’s notes, and nothing from outside the period', PR.note && PR.rows >= 5, JSON.stringify(PR));
     check('…and the change log says so', await page.evaluate(() => AUDIT.some((a) => a.act === 'Printed safety logs')));
-    await page.evaluate(() => { window.__v1272Xlsx = null; }); await page.click('#v1272Per button:has-text("Spreadsheet")'); await page.waitForTimeout(800);
+    await page.evaluate(() => { window.__v1272Xlsx = null; }); await page.click('#v1260Done button:has-text("Spreadsheet")'); await page.waitForTimeout(800);
     const X = await page.evaluate(() => window.__v1272Xlsx);
     check('Spreadsheet: a .xlsx named for the period, with a summary, drills, water readings, the log and signed logs', X && /^Safety logs \d{4}-\d{2}-\d{2} to \d{4}-\d{2}-\d{2}\.xlsx$/.test(X.name) && JSON.stringify(X.sheets.map((s) => s.name)) === JSON.stringify(['Summary', 'Fire drills', 'Water temperatures', S.t.slice(0, 31), 'Signed paper logs']), JSON.stringify(X && X.sheets.map((s) => s.name)));
     const R = readXlsx(await xlsxB64(page, () => v1272Sheets(v1272Period())));
@@ -112,14 +112,14 @@ const xlsxB64 = (page, fn) => page.evaluate(async (src) => {
   {
     const { ctx, page } = await demo('family');
     await page.evaluate(seed); await run(page, () => go('safety'), null, 300);
-    const F = await page.evaluate(() => ({ v: state.view, btn: !!document.querySelector('#v1272Per button') }));
+    const F = await page.evaluate(() => ({ v: state.view, btn: !!document.querySelector('#v1260Done button') }));
     check('families: no print or download on the Safety log', F.v !== 'safety' || !F.btn, JSON.stringify(F));
     await ctx.close();
   }
   {
     const { ctx, page } = await demo('staff');
     await page.evaluate(seed); await run(page, () => go('safety'), null, 300);
-    check('staff: can print the period and download it', await page.evaluate(() => !!document.querySelector('#v1272Per button') && /Print this period/.test(el('v1272Per').textContent)));
+    check('staff: can print the period and download it', await page.evaluate(() => !!document.querySelector('#v1260Done button') && /Print this period/.test(el('v1260Done').textContent)));
     await ctx.close();
   }
 
@@ -211,7 +211,7 @@ const xlsxB64 = (page, fn) => page.evaluate(async (src) => {
     check('…the drills and finished logs of those months, and every log form however old', A.d === 1 && JSON.stringify(A.done) === '["run-new"]' && A.tpl && A.floor === A.f0, JSON.stringify(A));
     await run(page, () => { go('safety'); v1272Quick('3y'); }, null, 2500);
     const B = await page.evaluate(() => ({ t: WATERTEMP.length, d: FIREDRILLS.length, done: INSP_DONE.map((x) => x.id).sort(), floor: V1272.floor, want: v1272QuickRange('3y')[0],
-      ids: new Set(WATERTEMP.map((w) => w.dbId)).size, sub: el('v1272Per').querySelector('.sub').textContent, keep: el('v1272Per').querySelector('.v1272-keep').textContent }));
+      ids: new Set(WATERTEMP.map((w) => w.dbId)).size, sub: el('v1260Done').querySelector('.sub').textContent, keep: el('v1260Done').querySelector('.v1272-keep').textContent }));
     const older = temps.filter((r) => r.reading_date >= B.want).length;
     check('signed in: Last 3 years reads the older readings, drills and logs back', B.t === older && B.d === 2 && JSON.stringify(B.done) === '["run-new","run-old"]' && B.floor === B.want, JSON.stringify(B) + ' want ' + older);
     check('…with nothing read twice', B.ids === B.t, B.ids + ' of ' + B.t);
@@ -219,7 +219,7 @@ const xlsxB64 = (page, fn) => page.evaluate(async (src) => {
     await run(page, () => v1272Quick('year'), null, 600);
     check('…a shorter period after it reads nothing more', await page.evaluate(() => V1272.floor === v1272QuickRange('3y')[0] && !V1272.busy));
     await page.evaluate(() => { window.__v1272Xlsx = null; return v1272Quick('3y'); }); await page.waitForTimeout(300);
-    await page.click('#v1272Per button:has-text("Spreadsheet")'); await page.waitForTimeout(1500);
+    await page.click('#v1260Done button:has-text("Spreadsheet")'); await page.waitForTimeout(1500);
     const X = await page.evaluate(() => window.__v1272Xlsx && window.__v1272Xlsx.sheets.map((s) => s.name + ':' + (s.rows.length - 1)));
     check('…and three years of readings download as one spreadsheet', X && X.includes('Water temperatures:' + older) && X.includes('Fire drills:2') && X.includes('QA walk-through:2'), JSON.stringify(X));
     await ctx.close();
@@ -229,7 +229,7 @@ const xlsxB64 = (page, fn) => page.evaluate(async (src) => {
   {
     const { ctx, page } = await demo('director', { width: 390, height: 844 });
     await page.evaluate(seed); await run(page, () => { go('safety'); state.safeRange = 'range'; render(); }, null, 300);
-    const P = await page.evaluate(() => ({ w: document.documentElement.scrollWidth, card: el('v1272Per').getBoundingClientRect().right, q: [...document.querySelectorAll('.v1272-quick button')].every((b) => b.getBoundingClientRect().height >= 32 && b.getBoundingClientRect().right <= 390) }));
+    const P = await page.evaluate(() => ({ w: document.documentElement.scrollWidth, card: el('v1260Done').getBoundingClientRect().right, q: [...document.querySelectorAll('.v1272-quick button')].every((b) => b.getBoundingClientRect().height >= 32 && b.getBoundingClientRect().right <= 390) }));
     check('phone: the Safety log period card and quick picks fit, with tap-sized picks', P.w <= 390 && P.card <= 390 && P.q, JSON.stringify(P));
     await run(page, () => { go('templates'); state.openBinder = 'Facility'; render(); }, null, 300);
     await page.selectOption('#v1272DD', 'range'); await page.waitForTimeout(250);

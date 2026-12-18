@@ -193,7 +193,7 @@ const STF = { email: 'kai@birch.test', pw: 'Kai-pass-123', name: 'Kai Moreno' };
   await page.evaluate((id) => openInspTemplateForm(id), vanId); await settle(page, 300);
   check('editing the form shows its Button text', (await page.inputValue('#v1260Btn')) === 'Begin walkaround');
   await page.fill('#v1260Btn', ''); await page.locator('#v1260B .v1260-bact button:has-text("Save")').click(); await settle(page, 400);
-  check('…and clearing it gives back Start inspection', !bl()['insp:' + vanId] && (await btns(page)).real.some((x) => x.k === 'insp:' + vanId && x.t === 'Start inspection'), JSON.stringify(bl()));
+  check('…and clearing it gives back Start (v12.83: the button in Logs due)', !bl()['insp:' + vanId] && (await btns(page)).real.some((x) => x.k === 'insp:' + vanId && x.t === 'Start'), JSON.stringify(bl()));
   // Settings > Create a log: Button text
   await page.evaluate(() => newLogType()); await settle(page, 300);
   await page.fill('#v1260B .v1260-ft', 'Fridge temps'); await page.locator('#v1260Qs .v1260-qt').first().fill('Fridge at 41°F or below');
