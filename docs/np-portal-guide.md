@@ -415,7 +415,7 @@ In edit mode a director can also:
 - rename a binder: click its name on Documents, or its heading on Templates (shared with the team);
 - type over the words of a log button (Record vitals, Log an activity, a client log's button, Log a drill, Add reading, a log's Start): they have a dashed outline and a ✎; Enter or clicking away keeps the new words, Esc undoes, an empty box puts the standard words back. The ＋ stays. Everyone on the team sees the new words;
 - on a client's Care tab, add a **Client log** (Add notes > Client log), shared with the whole team.
-- **Add notes** (edit mode, on any page you can rearrange): one section of your own with notes, links (a web address or a portal page) and a table, each part optional, in one form. Only you see it. Its ✎ opens the same form; sections made before (notes, a table, quick links) open in it too.
+- **Add notes** (edit mode, on any page you can rearrange): one section of your own with notes, links (a web address or a portal page) and a table, each part optional, in one form. Only you see it. Its ✎ opens the same form; sections made before (notes, a table, quick links) open in it too. Its title can be typed over on its bar or changed in the form: it is one name either way.
 
 There is no separate Settings window on the pages any more. Page names are in your account settings (Dashboard page names), attention icons in Customize your home page, and everything about calendars, houses included, in Calendar settings.
 
