@@ -649,7 +649,7 @@ function faithful(B, extra) {
     await page.locator('#v1260B .v1260-bact button:has-text("Create")').click(); await settle(page, 400);
     const sv = await view(page);
     check('safety: New log or inspection with 3 a week shows in Digital inspections and under Logs due (0 / 3)', /Night walk-through/.test(sv) && /0 of 3 this week/.test(sv), sv.slice(0, 200));
-    await page.locator('#view .docrow:has-text("Night walk-through") button:has-text("Run now")').click(); await settle(page, 400);
+    await page.locator('#view .docrow:has-text("Night walk-through") button:has-text("Start")').click(); await settle(page, 400);   // v12.83: Run now is Start
     await page.locator('#inspFull .chip, #inspFull button').filter({ hasText: /^(Yes|Pass|✓|Compliant)$/ }).first().click().catch(() => {});
     await page.locator('#inspFull button:has-text("Complete")').first().click(); await settle(page, 700);
     await reload(page); await go(page, 'safety');

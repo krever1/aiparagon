@@ -136,19 +136,20 @@ function check(label, ok, detail) {
     const last = D[D.length - 1];
     check('...a log done for its period (2 of 2) turns green, says Done this week and goes to the bottom', last && /Water temperature/.test(last.n) && last.done && /Done this week/.test(last.pill) && last.bg !== 'rgba(0, 0, 0, 0)', JSON.stringify(D));
     const done = await page.evaluate(() => ({ sub: el('v1260Done').querySelector('.sub').innerText, rows: [...el('v1260Done').querySelectorAll('.v1260-lr b')].map((b) => b.textContent).length }));
-    check('Completed logs shows this week’s logs only (2 of the 4)', /2 logs finished this week/.test(done.sub) && done.rows === 2, JSON.stringify(done));
-    const M = await page.evaluate(() => { const c = el('v1262Months'); return c ? { heads: [...c.querySelectorAll('.v1262-moh b')].map((b) => b.textContent), counts: [...c.querySelectorAll('.v1262-moh .tiny')].map((b) => b.textContent), print: c.querySelectorAll('button:not(.v1262-moh)').length } : null; });
-    check('Past logs by month: a folder per month, newest first, each with Print month', M && M.heads[0] === 'December 2026' && M.heads[1] === 'November 2026' && M.counts[1] === '2 logs' && M.print === 2, JSON.stringify(M));
+    check('Completed logs shows this week’s logs only (2 of the 4)', /2 finished logs/.test(done.sub) && done.rows === 2, JSON.stringify(done));
+    // v12.83: Past logs by month is folded into Completed logs: a period over several months lists them under each month, each with its own box
     await page.evaluate(PRINTS);
-    await page.click('#v1262Months .v1262-mo:nth-of-type(2) button:has-text("Print month")'); await page.waitForTimeout(300);
-    const PM = await page.evaluate(() => ({ p: window.__printed, h: el('printArea').querySelector('h2').textContent, toc: [...el('printArea').querySelectorAll('.v1260-toc li')].map((l) => l.innerText), docs: el('printArea').querySelectorAll('.v1260-doc').length }));
-    check('Print month prints that month’s logs, oldest first, each on its own page', PM.p === 1 && /November 2026/.test(PM.h) && PM.docs === 2 && /November 3rd/.test(PM.toc[0]) && /November 20th/.test(PM.toc[1]), JSON.stringify(PM));
-    await page.click('#v1262Months .v1262-moh:has-text("November")'); await page.waitForTimeout(200);
-    check('a month opens to its logs', await page.evaluate(() => el('v1262Months').querySelectorAll('.v1262-mol .v1260-lr').length === 2));
-    await page.click('#v1262Months .v1262-mol .v1256-ck >> nth=0'); await page.waitForTimeout(150);
-    check('...ticking one shows the picks bar in the month card too (Print or save as PDF)', await page.evaluate(() => /1 log picked/.test(el('v1262MBar').innerText) && /Print or save as PDF/.test(el('v1262MBar').innerText)));
+    await run(page, () => { state.safeRange = 'range'; state.safeFrom = '2026-11-01'; state.safeTo = T; render(); });
+    const M = await page.evaluate(() => ({ none: !el('v1262Months'), heads: [...document.querySelectorAll('#v1260Done .v1283-moh b')].map((b) => b.textContent), counts: [...document.querySelectorAll('#v1260Done .v1283-moh .tiny')].map((b) => b.textContent) }));
+    check('Completed logs over several months: a heading per month, newest first, with how many (no separate Past logs by month)', M.none && M.heads[0] === 'December 2026' && M.heads[1] === 'November 2026' && M.counts[1] === '2 logs', JSON.stringify(M));
+    await page.check('#v1260Done [data-v1283mo="2026-11"]'); await page.waitForTimeout(250);
+    await page.click('#v1260LBar button:has-text("Print or save as PDF")'); await page.waitForTimeout(300);
+    const PM = await page.evaluate(() => ({ p: window.__printed, toc: [...el('printArea').querySelectorAll('.v1260-toc li')].map((l) => l.innerText), docs: el('printArea').querySelectorAll('.v1260-doc').length }));
+    check('a month’s box picks that month’s logs, and the bar prints them oldest first, each on its own page', PM.p === 1 && PM.docs === 2 && /November 3rd/.test(PM.toc[0]) && /November 20th/.test(PM.toc[1]), JSON.stringify(PM));
+    check('...the picks bar shows in the Completed logs card', await page.evaluate(() => /2 logs picked/.test(el('v1260LBar').innerText) && /Print or save as PDF/.test(el('v1260LBar').innerText)));
+    await run(page, () => { V1260_LSEL.clear(); state.safeRange = ''; render(); });
     await page.click('#view .v1260-rseg button:has-text("This month")'); await page.waitForTimeout(250);
-    check('This month shows the month’s logs', await page.evaluate(() => /finished this month/.test(el('v1260Done').querySelector('.sub').innerText)));
+    check('This month shows the month’s logs', await page.evaluate(() => /December 1, 2026 to December 31, 2026/.test(el('v1260Done').querySelector('.sub').innerText)));
     await page.click('#view .v1260-rseg button:has-text("Pick dates")'); await page.waitForTimeout(250);
     check('Pick dates shows the two date boxes', await page.evaluate(() => document.querySelectorAll('#view .v1260-dates input[type=date]').length === 2));
     await ctx.close();
@@ -371,8 +372,8 @@ function check(label, ok, detail) {
     const R = await page.evaluate(() => ({ sw: document.documentElement.scrollWidth, w: innerWidth, m: el('v1262Ex').scrollWidth <= el('v1262Ex').clientWidth + 1, h: Math.min(...[...document.querySelectorAll('#v1262Ex .v1262-mv button')].map((b) => b.getBoundingClientRect().height)) }));
     check('on a phone the print window fits, its arrows are tappable (32px or more)', R.sw <= R.w + 1 && R.m && R.h >= 32, JSON.stringify(R));
     await run(page, () => { closeAll(); const t = builtinLogEnsure('temps'); INSP_DONE.push({ id: 'qa9', tid: t.id, title: 'Water temperature log', date: '2026-11-20', at: 'Nov 20, 9:00 AM', by: 'Dana Ortiz', num: 1, den: 1, pct: 100, folder: 'Safety', responses: [{ label: 'Reading', v: '118', type: 'num' }] }); go('safety'); }, null, 400);
-    const S2 = await page.evaluate(() => ({ sw: document.documentElement.scrollWidth, w: innerWidth, mo: !!el('v1262Months') }));
-    check('on a phone the Safety log (with Past logs by month) fits', S2.sw <= S2.w + 1 && S2.mo, JSON.stringify(S2));
+    const S2 = await page.evaluate(() => ({ sw: document.documentElement.scrollWidth, w: innerWidth, mo: !!el('v1260Done') }));
+    check('on a phone the Safety log (with Completed logs) fits', S2.sw <= S2.w + 1 && S2.mo, JSON.stringify(S2));
     await ctx.close();
   }
 

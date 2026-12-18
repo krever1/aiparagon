@@ -3982,6 +3982,36 @@ body.v1260-dragging,body.v1260-dragging *{cursor:grabbing!important;user-select:
 .v1262-moh,.v1262-pwh{display:flex;align-items:center;gap:8px;background:none;border:0;padding:6px 0;font:inherit;color:inherit;cursor:pointer;text-align:left;min-height:32px}
 .v1262-car{width:14px;color:var(--muted)}
 .v1262-mol{border-top:1px solid var(--line)}
+.v1283-click{cursor:pointer}
+.v1283-click:hover td{background:var(--surface-2)}
+.v1283-click:focus-visible{outline:2px solid var(--navy);outline-offset:-2px}
+.v1283-dl{width:100%;border-collapse:collapse;font-size:14px}
+.v1283-dl th,.v1283-dl td{text-align:left;vertical-align:top;padding:8px 10px;border-bottom:1px solid var(--line)}
+.v1283-dl th{width:42%;font-weight:600;color:var(--ink-2,#4A4F60)}
+.v1283-bar{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px 18px;padding:10px 18px;border-top:1px solid var(--line)}
+.v1283-bar .v1260-dates{flex-wrap:wrap}
+.v1283-moh{display:flex;align-items:center;gap:8px;padding:10px 18px;background:var(--surface-2);border-top:1px solid var(--line);font-size:14px}
+.v1283-lr{cursor:pointer}
+@media (max-width:900px){.v1283-open{min-height:32px}}
+.v1283-open b{font-weight:700}
+.v1283-open{display:block;background:none;border:0;padding:0;font:inherit;font-size:14px;color:inherit;text-align:left;cursor:pointer;font-weight:700;max-width:100%;overflow-wrap:anywhere}
+.v1283-open:hover{text-decoration:underline}
+.v1283-due .v1283-open b{font-weight:700}
+.v1283-acts{display:flex;flex-wrap:wrap;gap:7px;padding:10px 18px;background:var(--surface-2);border-top:1px solid var(--line)}
+.v1283-due .v1283-more{min-width:36px}
+.v1283-fs{border:1px solid var(--line);border-radius:10px;padding:10px 12px 12px;margin:0 0 12px;min-width:0}
+.v1283-fs legend{font-weight:700;font-size:13px;padding:0 4px}
+.v1283-lk{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.4fr) auto;gap:6px;margin-bottom:6px}
+.v1283-tw{overflow-x:auto;max-width:100%}
+.v1283-et{border-collapse:collapse;min-width:100%}
+.v1283-et th,.v1283-et td{padding:3px;vertical-align:top}
+.v1283-et .inp{min-width:110px}
+.v1283-ch{display:flex;gap:4px;align-items:center}
+.v1283-tb2{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.v1283-mix{display:flex;flex-direction:column;gap:12px}
+.v1283-note{margin:0;font-size:13.4px;color:#4A4F60;white-space:pre-wrap;line-height:1.6}
+.v1283-links{display:flex;gap:8px;flex-wrap:wrap}
+@media (max-width:600px){.v1283-lk{grid-template-columns:minmax(0,1fr) auto}.v1283-lk [data-k=u]{grid-column:1}.v1283-lk button{grid-row:1/span 2;grid-column:2}}
 .v1262-pw{padding:6px 18px 12px;border-top:1px solid var(--line)}
 .v1262-pwr{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 0 8px 22px;border-top:1px dashed var(--line)}
 .v1262-pwr>div{min-width:0;display:flex;flex-direction:column}
@@ -8634,7 +8664,7 @@ function addSectionTiles(page){
     const t=document.createElement('button');
     t.className='add-sec-tile';
     t.type='button';
-    t.innerHTML=`<span class="as-plus">＋</span><span><b>Add a section</b><em>${cols.length>1?(i===0?'to this column':'to this column'):'to this page'} — notes, a table or quick links</em></span>`;
+    t.innerHTML=`<span class="as-plus">＋</span><span><b>Add notes</b><em>${cols.length>1?'to this column':'to this page'} — notes, links or a table, in one section</em></span>`;
     t.onclick=()=>csAddMenu(page,i);
     col.appendChild(t);
   });
@@ -16415,9 +16445,9 @@ function openInspCompleted(id){ const s=INSP_DONE.find(x=>x.id===id); if(s) prin
    ordinary configurable log: lines, answer types and weekly counts, all editable. The old
    readings stay on the page as history. */
 const BUILTIN_LOG_SEED={
-  temps:{name:'Water temperature log',folder:'Daily',desc:'Fixture readings — limit 120°F',perWeek:7,
+  temps:{name:'Water temperature log',folder:'Facility',sub:'Water Temp Logs',desc:'Fixture readings — limit 120°F',perWeek:7,
     lines:[['Home','text'],['Kitchen sink (°F)','num'],['Bathroom 1 (°F)','num'],['Bathroom 2 (°F)','num'],['Refrigerator (°F)','num'],['Freezer (°F)','num'],['Time checked','time'],['All readings within range','yn']]},
-  drills:{name:'Fire drill log',folder:'Daily',desc:'Monthly drill record per home',perWeek:1,
+  drills:{name:'Fire drill log',folder:'Facility',sub:'Fire Drills & Safety',desc:'Monthly drill record per home',perWeek:1,
     lines:[['Home','text'],['Shift','text'],['Time started','time'],['Evacuation time (minutes)','num'],['All residents accounted for','yn'],['Issues observed','text']]}
 };
 let LOG_CMT={};                                                       // v12.22: comments on water readings, by row
@@ -16795,29 +16825,14 @@ function viewSafety(){
     <div class="title-ic">${ico('shield',20)}</div>
     <div class="title-copy"><h1>Safety log</h1><p>Inspections, drills, temperatures and certification expiries — open any log to work in it</p></div>
     <div class="page-acts">
-      ${v1260RangeSeg()}
       ${(state.role==='director'&&state.layoutEdit)?`<button class="btn gold sm" onclick="pageEdit()">✓ Done editing</button>`:''}
       ${state.role==='director'?`<button class="btn ghost sm" onclick="openInspTemplateForm()">＋ New log or inspection</button>`:''}
     </div>
   </div>
 
-  <section class="card">
-    <div class="card-h"><h2>Digital inspections</h2><div class="sub">Complete a form on screen — it scores itself and files a report into the logs folder, no paper</div>
-      </div>
-    <div class="card-b flush">
-      ${INSP_TEMPLATES.filter(t=>!hid('insp',String(t.id||t.name))).map(t=>{const op=state.openInsp===String(t.id);
-        return `<div class="lrow" onclick="state.openInsp=state.openInsp===String('${t.id}')?'':'${t.id}';render()"><span class="row-ic">▣</span>
-        <span class="row-copy"><strong>${esc(t.name)}</strong><span>${esc(t.desc||'')} · ${t.questions.length} lines · ${esc(freqLabel(t))} · files to ${esc(FOLDER_NAMES[normBinder(t.folder).b]||t.folder)}</span></span>
-        <span class="go-sq">${op?'▾':'›'}</span></div>
-        ${op?`<div style="background:var(--surface-2);border-bottom:1px solid var(--line);padding:10px 14px;display:flex;gap:7px;flex-wrap:wrap" onclick="event.stopPropagation()">
-          ${logBtn('insp:'+t.id,'Start inspection',`startInspection('${t.id}')`,'btn navy sm','')}
-          <button class="btn ghost sm" onclick="startInspection('${t.id}',1)">Preview</button>
-          ${state.role==='director'?`<button class="btn gold sm" onclick="openInspTemplateForm('${t.id}')">✎ Edit</button>
-          <button class="btn ghost sm" onclick="inspTemplateRemove('${t.id}')">✕ Remove</button>`:''}</div>`:''}`;}).join('')}
-    </div>
-  </section>
+  ${v1260DueCard()}
 
-  ${v1260DoneCard()}${v1262MonthsCard()}
+  ${v1260DoneCard()}
 
 
   ${logPaneCard()}
@@ -16828,25 +16843,20 @@ function viewSafety(){
     <section class="card">
       <div class="sec-head soft-sage" style="cursor:pointer" onclick="logOpen('drills')"><h2>Fire drill log</h2>
         <span class="hd-n sage">${FIREDRILLS.filter(d=>!hid('drill',drillKey(d))).length}</span><p>click to open the full log</p>
-        <div class="head-act" style="display:flex;gap:6px">${logBtn('safety:drills','Log a drill','event.stopPropagation();openDrillForm()','btn navy sm','＋')}</div></div>
+        <div class="head-act" style="display:flex;gap:6px">${v1283EditBtn('drills')}${logBtn('safety:drills','Log a drill','event.stopPropagation();openDrillForm()','btn navy sm','＋')}</div></div>
       <div class="card-b flush">
         ${FIREDRILLS.every(d=>dParse(d.date).getMonth()!==TODAY.getMonth()||dParse(d.date).getFullYear()!==TODAY.getFullYear())?`<div class="sec-note" style="background:var(--bad-soft);border-color:#F0CBC7;color:#8C312B;margin:12px 14px"><span>⚠</span><div><b>No drill logged this month</b>A monthly drill is required per home.</div></div>`:''}
-        <table class="tb"><thead><tr><th>Date</th><th>Home</th><th>Shift</th><th>Evacuation</th><th>By</th><th></th></tr></thead>
-        <tbody>${FIREDRILLS.map((d,i)=>({d,i})).filter(x=>!hid('drill',drillKey(x.d))&&v1260InRange(x.d.date)).map(({d,i})=>`<tr><td>${fmtDate(d.date)}<div class="tiny muted">${hm12(d.time)}</div></td><td>${esc(d.home)}</td><td>${esc(d.shift)}</td><td>${esc(d.evac)}</td><td>${esc(d.by)}</td>
-        <td style="text-align:right" class="tiny muted">›</td></tr>`).join('')}</tbody></table>
+        ${v1283DrillTable()}
         <div class="log-hint" onclick="logOpen('drills')">Open the log to edit an entry, comment on it, print or file the week.</div>
       </div>
     </section>`}
-    ${v1260DueCard()}
     ${LOGS_HIDDEN.includes('temps')?'':`
     <section class="card">
       <div class="sec-head soft-blue" style="cursor:pointer" onclick="logOpen('temps')"><h2>Water temperature log</h2>
         <span class="hd-n blue">${WATERTEMP.filter(w=>!hid('temp',tempKey(w))).length}</span><p>click to open the full log</p>
-        <div class="head-act" style="display:flex;gap:6px">${logBtn('safety:temps','Add reading','event.stopPropagation();openTempForm()','btn navy sm','＋')}</div></div>
+        <div class="head-act" style="display:flex;gap:6px">${v1283EditBtn('temps')}${logBtn('safety:temps','Add reading','event.stopPropagation();openTempForm()','btn navy sm','＋')}</div></div>
       <div class="card-b flush">
-        <table class="tb"><thead><tr><th>Date</th><th>Home</th><th>Temp</th><th>By</th><th></th></tr></thead>
-        <tbody>${WATERTEMP.map((w,i)=>({w,i})).filter(x=>!hid('temp',tempKey(x.w))&&v1260InRange(x.w.date)).slice(0,30).map(({w,i})=>`<tr><td>${relDay(w.date)}</td><td>${esc(w.home)}</td><td><b>${w.temp}°F</b></td><td>${w.by}</td>
-        <td style="text-align:right"><span class="pill ${tempFlag(w).ok?'ok':'bad'}">${esc(tempFlag(w).txt)}</span></td></tr>`).join('')}</tbody></table>
+        ${v1283TempTable()}
         <div class="log-hint" onclick="logOpen('temps')">Limit ${TEMP_LIMIT}°F at fixtures · open the log to edit a reading, change the limit, print or file the week.</div>
       </div>
     </section>`}
@@ -16940,7 +16950,7 @@ function builtinLogEnsure(kind){
   const seed=BUILTIN_LOG_SEED[kind]; if(!seed) return null;
   const ex=INSP_TEMPLATES.find(t=>t.builtin===kind);
   if(ex) return ex;
-  const t={id:'insp-'+kind+'-'+Date.now(), name:seed.name, folder:seed.folder, desc:seed.desc,
+  const t={id:'insp-'+kind+'-'+Date.now(), name:seed.name, folder:seed.folder, sub:seed.sub||'', desc:seed.desc,
     perWeek:seed.perWeek, obs:true, builtin:kind,
     questions:seed.lines.map(([l,ty],i)=>({id:'q'+i,label:l,type:ty,req:false,perWeek:i===0?0:seed.perWeek}))};
   INSP_TEMPLATES.push(t); unhide('insp',String(t.id));
@@ -23243,7 +23253,7 @@ function saveTplAssign(tid){
    The director sets their own email + password — either on the welcome screen or later
    from Account settings. Real Supabase Auth when the project is configured;
    a clearly-labelled local credential otherwise so the pilot still works. */
-const APP_VERSION='v12.82 beta';                                     // v12.22: the one build label, on the sign-in screen and in the sidebar
+const APP_VERSION='v12.83 beta';                                     // v12.22: the one build label, on the sign-in screen and in the sidebar
 try{ const vs=document.getElementById('verStamp'); if(vs) vs.textContent=APP_VERSION; }catch(e){}
 let AUTH={ email:'', session:null, mode:'none' };   // mode: supabase | local | none
 /* ── v9.28: per-user layer ─────────────────────────────────────────────
@@ -32161,6 +32171,275 @@ function gcalChooseErr(D,A){
         <button type="button" class="btn gold sm" onclick="gcalChooseReconnect()">Connect again</button></div>`);
     return notes.join('')+h;
   };
+})();
+/*@@v1283js*/
+/* v12.83, Erica's notes on the Safety log and on Add a section:
+   1. the Fire drill and Water temperature cards have ✎ Edit log (directors) next to Log a drill and Add reading: the form
+      builder for that log's fields, and the card's columns follow the fields (v1283DrillTable, v1283TempTable). A row opens
+      that entry (v1283Entry). The two built-in logs are the home's papers, so they file to the Facility binder.
+   2. Add notes: one section with notes, links and a table, each optional, in one form (v1283MixEdit). Sections made before
+      (notes, a table, quick links) open in the same form and become one.
+   3. one Completed logs card: This week, This month or Select dates (back 3 years), what the period holds, Print this
+      period and the spreadsheet, every finished log with a box (All shown, a whole month, one at a time), and a row opens
+      the log (v1283Open). Past logs by month and the period card are gone into it.
+   4. Logs due lists every log (Not scheduled for one with no frequency), each with Start and, opened, Preview, ✎ Edit and
+      ✕ Remove; the Digital inspections card is gone. */
+(function(){
+  const SUB={temps:'Water Temp Logs',drills:'Fire Drills & Safety'};
+  window.v1283FixBuiltin=function(){
+    INSP_TEMPLATES.forEach(t=>{ if(!t||!t.builtin) return;
+      if(!t.folder||v1271IsClientB(t.folder)) t.folder='Facility';
+      if(!logSub(t)&&SUB[t.builtin]&&normBinder(t.folder).b==='Facility'&&subsOf('Facility').includes(SUB[t.builtin])) t.sub=SUB[t.builtin]; });
+  };
+  const _r=render;
+  render=function(){ try{ v1283FixBuiltin(); }catch(e){} return _r.apply(this,arguments); };
+
+  /* ── 1. the built-in logs' cards ── */
+  window.v1283EditBtn=k=>state.role==='director'?`<button type="button" class="btn ghost sm" title="Edit this log’s columns and fields" onclick="event.stopPropagation();editBuiltinLog('${k}')">✎ Edit log</button>`:'';
+  const short=l=>String(l||'').replace(/\s*\([^)]*\)\s*/g,' ').replace(/\s+/g,' ').trim()||String(l||'');
+  function fields(kind){
+    const t=INSP_TEMPLATES.find(x=>x.builtin===kind);
+    const qs=t?(t.questions||[]):(BUILTIN_LOG_SEED[kind]||{lines:[]}).lines.map(([label,type])=>({label,type}));
+    return {t,qs:qs.filter(q=>q&&q.label&&q.type!=='head'&&q.type!=='time')};
+  }
+  const homeOf=s=>{ const r=(s.responses||[]).find(x=>/home/i.test(x.label||'')); return r?String(r.v||r.note||'').trim().toLowerCase():''; };
+  function snapFor(kind,row,idx){
+    const F=fields(kind); if(!F.t) return null;
+    const list=kind==='drills'?FIREDRILLS:WATERTEMP;
+    const same=x=>x.date===row.date&&String(x.home||'').toLowerCase()===String(row.home||'').toLowerCase();
+    const nth=list.slice(0,idx).filter(same).length;              // the n-th entry that day at that home is the n-th run, newest first
+    const runs=INSP_DONE.filter(s=>s.tid===F.t.id&&s.date===row.date&&homeOf(s)===String(row.home||'').toLowerCase());
+    return runs[nth]||null;
+  }
+  function val(kind,row,q,snap){
+    const r=snap&&(snap.responses||[]).find(x=>x&&x.label===q.label);
+    if(r) return String(r.v!=null&&r.v!==''?r.v:(r.note||'')).trim();
+    const l=String(q.label||'');
+    if(/home/i.test(l)) return row.home||'';
+    if(kind==='drills'){
+      if(/shift/i.test(l)) return row.shift||'';
+      if(/evacuat/i.test(l)) return row.evac||'';
+      if(/issue|note|observ|comment/i.test(l)) return row.notes||row.note||'';
+    } else {
+      if(/refrigerator|fridge/i.test(l)) return row.fridge!=null?String(row.fridge):'';
+      if(/freezer/i.test(l)) return row.freezer!=null?String(row.freezer):'';
+      if(/within range|in range/i.test(l)) return tempFlag(row).ok?'Yes':'No';
+    }
+    return '';
+  }
+  const rowAttrs=(kind,i,what)=>`class="v1283-click" tabindex="0" aria-label="Open ${esc(what)}" onclick="v1283Entry('${kind}',${i})" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();v1283Entry('${kind}',${i})}"`;
+  window.v1283DrillTable=function(){
+    const cols=fields('drills').qs.slice(0,3);
+    const rows=FIREDRILLS.map((d,i)=>({d,i})).filter(x=>!hid('drill',drillKey(x.d))&&v1260InRange(x.d.date));
+    return `<table class="tb v1283-tb"><thead><tr><th>Date</th>${cols.map(q=>`<th>${esc(short(q.label))}</th>`).join('')}<th>By</th><th></th></tr></thead>
+      <tbody>${rows.map(({d,i})=>{ const sn=snapFor('drills',d,i);
+        return `<tr ${rowAttrs('drills',i,'the fire drill of '+fmtDate(d.date))}><td>${fmtDate(d.date)}<div class="tiny muted">${hm12(d.time)}</div></td>${cols.map(q=>`<td>${esc(val('drills',d,q,sn)||'—')}</td>`).join('')}<td>${esc(d.by)}</td>
+        <td style="text-align:right" class="tiny muted">›</td></tr>`; }).join('')}</tbody></table>`;
+  };
+  const isFix=q=>q.type==='num'&&!/refrigerator|fridge|freezer/i.test(q.label||'');
+  const tempExtra=()=>fields('temps').qs.filter(q=>!isFix(q)&&!/refrigerator|fridge|freezer|home|within range|in range/i.test(q.label||'')).slice(0,2);
+  window.v1283TempTable=function(){
+    const ex=tempExtra();
+    const rows=WATERTEMP.map((w,i)=>({w,i})).filter(x=>!hid('temp',tempKey(x.w))&&v1260InRange(x.w.date)).slice(0,30);
+    return `<table class="tb v1283-tb"><thead><tr><th>Date</th><th>Home</th><th>Temp</th>${ex.map(q=>`<th>${esc(short(q.label))}</th>`).join('')}<th>By</th><th></th></tr></thead>
+      <tbody>${rows.map(({w,i})=>{ const sn=ex.length?snapFor('temps',w,i):null;
+        return `<tr ${rowAttrs('temps',i,'the water reading of '+fmtDate(w.date)+' at '+(w.home||''))}><td>${relDay(w.date)}</td><td>${esc(w.home)}</td><td><b>${w.temp}°F</b></td>${ex.map(q=>`<td>${esc(val('temps',w,q,sn)||'—')}</td>`).join('')}<td>${esc(w.by)}</td>
+        <td style="text-align:right"><span class="pill ${tempFlag(w).ok?'ok':'bad'}">${esc(tempFlag(w).txt)}</span></td></tr>`; }).join('')}</tbody></table>`;
+  };
+  function entryRows(kind,i){
+    const row=(kind==='drills'?FIREDRILLS:WATERTEMP)[i]; if(!row) return null;
+    const sn=snapFor(kind,row,i), F=fields(kind), out=[['Date',fmtDate(row.date)+(kind==='drills'&&row.time?' · '+hm12(row.time):'')]];
+    if(kind==='temps') out.push(['Highest fixture reading',(row.temp!=null?row.temp+'°F · ':'')+tempFlag(row).txt]);
+    F.qs.forEach(q=>{ const v=val(kind,row,q,sn); if(v||!(kind==='temps'&&isFix(q))) out.push([short(q.label),v||'—']); });
+    if(sn&&sn.obs) out.push(['General observation',sn.obs]);
+    const note=kind==='drills'?(row.note||row.notes||''):(row.note||LOG_CMT[tempCKey(row)]||'');
+    if(note&&!(kind==='drills'&&F.qs.some(q=>/issue|note|observ|comment/i.test(q.label)&&!sn))) out.push(['Comment',note]);
+    out.push([kind==='drills'?'Conducted by':'Recorded by',row.by||'—']);
+    return {row,out,title:(kind==='drills'?'Fire drill':'Water temperature')+' · '+fmtDate(row.date)+(row.home?' · '+row.home:'')};
+  }
+  window.v1283Entry=function(kind,i){
+    const E=entryRows(kind,i); if(!E) return;
+    const tb=`<table class="v1283-dl">${E.out.map(([k,v])=>`<tr><th scope="row">${esc(k)}</th><td>${esc(v)}</td></tr>`).join('')}</table>`;
+    openModal(E.title,tb,`<button class="btn ghost" onclick="closeAll()">Close</button>
+      <button class="btn ghost" onclick="closeAll();logComment('${kind}',${i})">💬 Comment</button>
+      <button class="btn ghost" data-keep="1" onclick="closeAll();${kind==='drills'?'editDrill':'editTemp'}(${i})">✎ Edit</button>
+      <button class="btn navy" onclick="v1283EntryPrint('${kind}',${i})">⎙ Print</button>`);
+  };
+  window.v1283EntryPrint=function(kind,i){ const E=entryRows(kind,i); if(!E) return;
+    printSheet(`<h2>${esc(E.title)}</h2><div class="p-sub">${esc(agencyName())} · printed ${esc(fmtLong(T))} by ${esc(auditActor())}</div><table>${E.out.map(([k,v])=>`<tr><th style="width:240px">${esc(k)}</th><td>${esc(v)}</td></tr>`).join('')}</table><div class="siglines"><div class="sig">Reviewer signature / date</div></div>`);
+    logAudit('Printed a log entry',E.title); };
+
+  /* ── 2. Add notes: notes, links and a table in one section ── */
+  const PAGES='home, clients, calendar, tasks, incidents, team, safety, templates, forms, messages, weekly, directory';
+  function mxOf(cs){ const d=cs&&cs.data||{};
+    return {title:cs?cs.title:'My notes',text:d.text||'',items:(d.items||[]).map(x=>({t:x.t||'',u:x.u||''})),cols:(d.cols||[]).slice(),rows:(d.rows||[]).map(r=>r.slice())}; }
+  window.v1283MixEdit=function(page,id,col){
+    const cs=id?laySections(page).find(x=>x.id===id):null; if(id&&!cs) return;
+    window._mx={page,id:id||null,col:col==null?null:col,d:mxOf(cs)};
+    openModal(id?'Edit — '+esc(cs.title):'Add notes',`<div id="v1283Mx"></div>`,
+      `${id?`<button class="btn ghost" style="margin-right:auto" onclick="closeAll();csDel('${page}','${id}')">Remove section</button>`:''}<button class="btn ghost" onclick="closeAll()">Cancel</button><button class="btn navy" onclick="v1283MxSave()">${id?'Save':'Add it'}</button>`);
+    const m=el('modal'); if(m) m.classList.add('v1283-mxm');
+    v1283MxDraw();
+  };
+  function mxRead(){ const X=window._mx; if(!X||!el('v1283Mx')) return X; const d=X.d;
+    const t=el('mxTitle'); if(t) d.title=t.value;
+    const n=el('mxText'); if(n) d.text=n.value;
+    d.items=[...document.querySelectorAll('#v1283Mx .v1283-lk')].map(r=>({t:r.querySelector('[data-k=t]').value,u:r.querySelector('[data-k=u]').value}));
+    d.cols=[...document.querySelectorAll('#v1283Mx [data-col]')].map(x=>x.value);
+    d.rows=[...document.querySelectorAll('#v1283Mx tr[data-row]')].map(tr=>[...tr.querySelectorAll('[data-cell]')].map(x=>x.value));
+    return X; }
+  window.v1283MxDraw=function(focus){
+    const X=window._mx, box=el('v1283Mx'); if(!X||!box) return; const d=X.d;
+    box.innerHTML=`<p class="tiny muted" style="margin:0 0 12px">Only you see this section, on every device you sign in from. Fill in any part: notes, links, a table, or all three.</p>
+      <div class="field"><label for="mxTitle">Section title</label><input class="inp" id="mxTitle" value="${esc(d.title)}"></div>
+      <div class="field"><label for="mxText">Notes</label><textarea class="inp" id="mxText" rows="4" placeholder="Anything you want in front of you">${esc(d.text)}</textarea></div>
+      <fieldset class="v1283-fs"><legend>Links</legend>
+        ${d.items.map((it,k)=>`<div class="v1283-lk"><input class="inp" data-k="t" aria-label="Link ${k+1} name" placeholder="Name, e.g. Regional center" value="${esc(it.t)}"><input class="inp" data-k="u" aria-label="Link ${k+1} goes to" placeholder="safety, or www.acrc.org" value="${esc(it.u)}"><button type="button" class="btn ghost sm" aria-label="Remove link ${k+1}" onclick="v1283MxDo('dl',${k})">✕</button></div>`).join('')}
+        <button type="button" class="btn ghost sm" onclick="v1283MxDo('al')">＋ Add a link</button>
+        <div class="tiny muted" style="margin-top:6px">A link goes to a web address, or a portal page: ${PAGES}.</div></fieldset>
+      <fieldset class="v1283-fs"><legend>Table</legend>
+        ${d.cols.length?`<div class="v1283-tw"><table class="v1283-et"><thead><tr>${d.cols.map((c,ci)=>`<th><span class="v1283-ch"><input class="inp" data-col="${ci}" aria-label="Column ${ci+1} name" value="${esc(c)}"><button type="button" class="btn ghost sm" aria-label="Remove column ${ci+1}" onclick="v1283MxDo('dc',${ci})">✕</button></span></th>`).join('')}<th></th></tr></thead>
+          <tbody>${d.rows.map((r,ri)=>`<tr data-row="${ri}">${d.cols.map((_,ci)=>`<td><input class="inp" data-cell="${ci}" aria-label="Row ${ri+1}, ${esc(d.cols[ci]||'column '+(ci+1))}" value="${esc(r[ci]||'')}"></td>`).join('')}<td><button type="button" class="btn ghost sm" aria-label="Remove row ${ri+1}" onclick="v1283MxDo('dr',${ri})">✕</button></td></tr>`).join('')}</tbody></table></div>
+          <div class="v1283-tb2"><button type="button" class="btn ghost sm" onclick="v1283MxDo('ar')">＋ Add a row</button><button type="button" class="btn ghost sm" onclick="v1283MxDo('ac')">＋ Add a column</button><button type="button" class="btn ghost sm" onclick="v1283MxDo('xt')">Remove the table</button></div>`
+          :`<button type="button" class="btn ghost sm" onclick="v1283MxDo('at')">＋ Add a table</button><div class="tiny muted" style="margin-top:6px">Your own columns and rows: a phone tree, a roles table, whatever fits.</div>`}</fieldset>`;
+    if(focus){ const f=box.querySelector(focus); if(f) f.focus(); }
+  };
+  window.v1283MxDo=function(op,k){ const X=mxRead(); if(!X) return; const d=X.d; let f=null;
+    if(op==='al'){ d.items.push({t:'',u:''}); f='.v1283-lk:last-of-type [data-k=t]'; }
+    else if(op==='dl') d.items.splice(k,1);
+    else if(op==='at'){ d.cols=['Name','Details']; d.rows=[['','']]; f='[data-cell="0"]'; }
+    else if(op==='ac'){ d.cols.push(''); d.rows.forEach(r=>{ while(r.length<d.cols.length) r.push(''); }); f=`[data-col="${d.cols.length-1}"]`; }
+    else if(op==='dc'){ d.cols.splice(k,1); d.rows.forEach(r=>r.splice(k,1)); if(!d.cols.length) d.rows=[]; }
+    else if(op==='ar'){ d.rows.push(d.cols.map(()=>'')); f=`tr[data-row="${d.rows.length-1}"] [data-cell="0"]`; }
+    else if(op==='dr') d.rows.splice(k,1);
+    else if(op==='xt'){ d.cols=[]; d.rows=[]; }
+    v1283MxDraw(f); };
+  const KNOWN=PAGES.split(', ');
+  window.v1283MxSave=function(){
+    const X=mxRead(); if(!X) return; const d=X.d;
+    const items=[];
+    for(const it of d.items){ const t=String(it.t||'').trim(), u0=String(it.u||'').trim(); if(!t&&!u0) continue;
+      let u=u0.toLowerCase();
+      if(!KNOWN.includes(u)){ u=v1260Url(u0); if(!u) return toast(`“${u0||t}” isn’t a web address or a portal page. Use a web address, or one of: ${PAGES}.`); }
+      items.push({t:t||u0,u}); }
+    const cols=d.cols.map(c=>String(c||'').trim());
+    if(cols.length&&cols.some(c=>!c)) return toast('Give every column of the table a name, or remove it.');
+    const rows=cols.length?d.rows.map(r=>cols.map((_,ci)=>String(r[ci]||'').trim())).filter(r=>r.some(Boolean)):[];
+    const data={text:d.text||'',items,cols,rows}, title=String(d.title||'').trim()||'My notes';
+    const list=laySections(X.page);
+    if(X.id){ const cs=list.find(x=>x.id===X.id); if(!cs) return; cs.type='mix'; cs.title=title; cs.data=data; laySaveSections(X.page,list); }
+    else { const id='c'+Date.now(); laySaveSections(X.page,list.concat([{id,type:'mix',title,data}]));
+      if(X.col!=null){ const cfg=layCfg(X.page); cfg.col=cfg.col||{}; cfg.col['cs-'+id]=X.col; laySaveCfg(X.page,cfg); }
+      logAudit('Added a personal section',state.view); }
+    window._mx=null; closeAll(); render(); toast(X.id?'Saved to your layout.':'Added to your layout.');
+  };
+  const _csHtml=customSectionHtml;
+  customSectionHtml=function(page,cs){
+    if(!cs||cs.type!=='mix') return _csHtml.apply(this,arguments);
+    const lid='cs-'+cs.id, d=cs.data||{}, parts=[];
+    if(d.text) parts.push(`<p class="v1283-note">${esc(d.text)}</p>`);
+    if((d.items||[]).length) parts.push(`<div class="v1283-links">${d.items.map(it=>/^https?:/.test(it.u)
+      ?`<a class="btn ghost sm" style="text-decoration:none" href="${esc(it.u)}" target="_blank" rel="noopener">${esc(it.t)} ↗</a>`
+      :`<a class="btn ghost sm" style="text-decoration:none" href="#" onclick="event.preventDefault();go('${esc(it.u)}')">${esc(it.t)}</a>`).join('')}</div>`);
+    if((d.cols||[]).length) parts.push(`<div class="v1283-tw"><table class="tb"><thead><tr>${d.cols.map(c=>`<th>${esc(c)}</th>`).join('')}</tr></thead><tbody>${(d.rows||[]).map(r=>`<tr>${d.cols.map((_,ci)=>`<td>${esc(r[ci]||'')}</td>`).join('')}</tr>`).join('')||`<tr><td colspan="${d.cols.length}"><div class="empty">No rows yet — hit ✎ to fill it in.</div></td></tr>`}</tbody></table></div>`);
+    return `<section class="card" data-lid="${lid}" data-cs="1"><div class="card-h"><h2>${esc(cs.title)}</h2><div class="sub">Your notes — only you see them</div>
+      ${!state.layoutEdit?`<div class="right"><button class="btn ghost sm" aria-label="Edit ${esc(cs.title)}" onclick="csEdit('${page}','${cs.id}')">✎</button></div>`:''}</div>
+      <div class="card-b v1283-mix">${parts.join('')||'<div class="empty">Nothing here yet — hit ✎ to add notes, links or a table.</div>'}</div></section>`;
+  };
+  const _csEdit=csEdit;
+  csEdit=function(page,id){ const cs=laySections(page).find(x=>x.id===id); if(cs&&['notes','links','table','mix'].includes(cs.type)) return v1283MixEdit(page,id); return _csEdit.apply(this,arguments); };
+  const _csCreate=csCreate;
+  csCreate=function(page,type){ if(['notes','links','table','mix'].includes(type)){ const c=window._csCol; closeAll(); return v1283MixEdit(page,null,c); } return _csCreate.apply(this,arguments); };
+  const _csMenu=csAddMenu;
+  csAddMenu=function(page,col){
+    window._csCol=(col==null?null:col);
+    const more=state.role==='director'&&(page==='client-care'||page==='templates');
+    if(!more) return v1283MixEdit(page,null,col);
+    openModal('Add to your layout',`
+      ${[['mix','✎ Add notes','Notes, links and a table, in one section. Only you see it'],
+         ...(page==='client-care'?[['clog','▤ Client log','A form staff fill in for each client, with its own button and table. Shared with the whole team']]:[]),
+         ...(page==='templates'?[['binder','🗀 Binder','A new binder with its own table of documents, shared with the whole team']]:[])].map(([k,t,d])=>`
+      <button class="checkrow" style="width:100%;cursor:pointer;text-align:left;border-color:var(--line)" onclick="csCreate('${page}','${k}')"><div class="cb">＋</div><div class="ct"><b>${t}</b><div class="tiny muted">${d}</div></div></button>`).join('')}`,
+      `<button class="btn ghost" onclick="closeAll()">Cancel</button>`);
+  };
+
+  /* ── 3. one Completed logs card ── */
+  const mo=s=>String(s.date||'').slice(0,7);
+  window.v1283Month=function(k,on){ const [a,b]=v1260Range(); INSP_DONE.filter(s=>mo(s)===k&&v1260InRange(s.date||'')).forEach(s=>{ if(on) V1260_LSEL.add(s.id); else V1260_LSEL.delete(s.id); }); render(); };
+  window.v1283Sync=function(){
+    const L=INSP_DONE.filter(s=>v1260InRange(s.date||''));
+    const set=(c,list)=>{ if(!c) return; const all=list.length>0&&list.every(s=>V1260_LSEL.has(s.id)); c.checked=all; c.indeterminate=!all&&list.some(s=>V1260_LSEL.has(s.id)); };
+    set(el('v1283All'),L);
+    document.querySelectorAll('#v1260Done [data-v1283mo]').forEach(c=>set(c,L.filter(s=>mo(s)===c.dataset.v1283mo)));
+    document.querySelectorAll('#v1260Done input.v1256-ck[data-id]').forEach(c=>{ c.checked=V1260_LSEL.has(c.dataset.id); });
+    const b=el('v1260LBar'); if(b) b.innerHTML=v1260LBar();
+  };
+  v1260LPick=function(id,on){ if(on) V1260_LSEL.add(id); else V1260_LSEL.delete(id); v1283Sync(); };
+  v1262MonthsCard=function(){ return ''; };
+  v1260DoneCard=function(){
+    const can=state.role!=='family', dir=state.role==='director';
+    [...V1260_LSEL].forEach(id=>{ if(!INSP_DONE.some(s=>s.id===id)) V1260_LSEL.delete(id); });
+    const P=v1272Period();
+    const list=P.done.slice().sort((a,b)=>String(b.date||'').localeCompare(String(a.date||''))||String(b.at||'').localeCompare(String(a.at||'')));
+    const parts=[P.drills.length&&v1256Plural(P.drills.length,'fire drill'),P.temps.length&&v1256Plural(P.temps.length,'water reading'),
+      P.done.length&&v1256Plural(P.done.length,'finished log'),P.signed.length&&v1256Plural(P.signed.length,'signed paper log')].filter(Boolean);
+    const all=list.length>0&&list.every(s=>V1260_LSEL.has(s.id));
+    const months=[...new Set(list.map(mo))], multi=months.length>1;
+    const older=V1272.floor&&P.a<V1272.floor&&sbOn()&&ORG_ID&&realSession();
+    let last='';
+    const rows=pageOf(list,'v1260ld').map(s=>{
+      let h='';
+      if(multi&&mo(s)!==last){ last=mo(s); const ML=list.filter(x=>mo(x)===last), on=ML.every(x=>V1260_LSEL.has(x.id));
+        h=`<div class="v1283-moh">${can?`<label class="v1256-ckw"><input type="checkbox" class="v1256-ck" data-v1283mo="${last}" aria-label="Pick every log in ${esc(v1262MonthName(last))}" ${on?'checked':''} onchange="v1283Month('${last}',this.checked)"></label>`:''}<b>${esc(v1262MonthName(last))}</b><span class="tiny muted">${v1256Plural(ML.length,'log')}</span></div>`; }
+      const tp=inspTpl(s.tid)||{}, fk=v1271Team(normBinder(s.folder||tp.folder||'').b), fsub=tp.id?logSub(tp):'';
+      return h+`<div class="docrow v1260-lr v1283-lr" onclick="if(!event.target.closest('button,label,input,a'))v1283Open('${esc(s.id)}')">${can?`<label class="v1256-ckw"><input type="checkbox" class="v1256-ck" data-id="${esc(s.id)}" aria-label="Pick ${esc(s.title)}" ${V1260_LSEL.has(s.id)?'checked':''} onchange="v1260LPick('${esc(s.id)}',this.checked)"></label>`:''}<div class="di">PDF</div>
+        <div class="dt"><button type="button" class="v1283-open" onclick="v1283Open('${esc(s.id)}')"><b>${esc(s.title)}</b></button><span>${esc(v1260When(s))} · ${esc(FOLDER_NAMES[fk]||fk||'')}${fsub?' / '+esc(fsub):''} · by ${esc(s.by)}</span></div>
+        ${tp.builtin?'<span class="pill neutral">Logged</span>':`<span class="pill ${s.pct>=80?'ok':s.pct>=50?'warn':'bad'}">${s.num}/${s.den} · ${s.pct}%</span>`}
+        <button class="btn ghost sm" onclick="v1283Open('${esc(s.id)}')">View</button>
+        ${dir?`<button class="btn ghost sm" title="File to a binder" onclick="inspToBinder('${esc(s.id)}')">⇩ File</button>`:''}</div>`;
+    }).join('');
+    return `<section class="card" id="v1260Done">
+      <div class="card-h"><div><h2>Completed logs</h2><div class="sub">${esc(v1272D(P.a))} to ${esc(v1272D(P.b))} · ${parts.length?esc(parts.join(' · ')):'nothing logged'}</div></div>
+        ${can?`<div class="right"><button type="button" class="btn navy sm" onclick="v1272Print()" ${P.n?'':'disabled'}>⎙ Print this period</button>
+          <button type="button" class="btn ghost sm" onclick="v1272Xlsx()" ${P.n?'':'disabled'}>⇩ Spreadsheet (Excel)</button></div>`:''}</div>
+      <div class="v1283-bar">${v1260RangeSeg()}${can&&list.length?`<label class="v1260-all"><input type="checkbox" id="v1283All" ${all?'checked':''} onchange="v1260LAll(this.checked)"> All ${list.length} shown</label>`:''}</div>
+      <div id="v1260LBar">${v1260LBar()}</div>
+      <div class="card-b flush">${rows||`<div class="empty">No logs were finished ${esc(v1260RangeWord())}. Pick another period above.</div>`}</div>${pager(list.length,'v1260ld')}
+      <div class="card-b v1272-keep tiny muted">${V1272.busy?'Reading older logs…':older?'Reading the logs before '+esc(v1272D(V1272.floor))+'…':`Tick logs to print or file them, or print the whole period. Every log is kept for at least ${V1272_KEEP_YEARS} years: pick dates to see any period.`}</div></section>`;
+  };
+  window.v1283Open=function(id){
+    const s=INSP_DONE.find(x=>x.id===id); if(!s) return;
+    const dir=state.role==='director', can=state.role!=='family', tp=inspTpl(s.tid)||{};
+    const fk=v1271Team(normBinder(s.folder||tp.folder||'').b), fsub=tp.id?logSub(tp):'';
+    const rows=(s.responses||[]).filter(r=>r&&r.label).map(r=>`<tr><th scope="row">${esc(r.label)}</th><td>${esc(r.v!=null&&r.v!==''?r.v:'')||(r.note?'':'—')}${r.note?`<div class="tiny muted">${r.v!=null&&r.v!==''?'Note: ':''}${esc(r.note)}</div>`:''}</td></tr>`).join('');
+    openModal(esc(s.title),`<div class="tiny muted" style="margin:0 0 10px">${esc(v1260When(s))} · by ${esc(s.by)}${tp.builtin?'':` · score ${s.num}/${s.den} (${s.pct}%)`} · filed to ${esc(FOLDER_NAMES[fk]||fk||'')}${fsub?' / '+esc(fsub):''}</div>
+      <table class="v1283-dl">${rows||'<tr><td>No answers were recorded.</td></tr>'}</table>${s.obs?`<p style="margin:10px 0 0"><b>General observation.</b> ${esc(s.obs)}</p>`:''}`,
+      `${dir?`<button class="btn ghost" style="margin-right:auto" onclick="closeAll();delInspDone('${esc(s.id)}')">✕ Delete</button>`:''}<button class="btn ghost" onclick="closeAll()">Close</button>
+       ${dir?`<button class="btn ghost" onclick="closeAll();inspToBinder('${esc(s.id)}')">⇩ File</button>`:''}${can?`<button class="btn navy" onclick="openInspCompleted('${esc(s.id)}')">⎙ Print</button>`:''}`);
+  };
+  const _rnd=render;
+  render=function(){ const r=_rnd.apply(this,arguments); try{ if(el('v1260Done')) v1283Sync(); }catch(e){} return r; };
+
+  /* ── 4. Logs due lists every log, with its actions ── */
+  v1260DueCard=function(){
+    const dir=state.role==='director', can=state.role!=='family';
+    const wl=INSP_TEMPLATES.filter(t=>!hid('insp',String(t.id||t.name)));
+    if(!wl.length&&!dir) return '';
+    const rows=wl.map(t=>{ const n=logTimes(t); if(!n) return {t,n,runs:[],done:false,rank:1};
+      const p=logPeriod(t), runs=INSP_DONE.filter(x=>x.tid===t.id&&x.date&&p.has(x.date)), done=runs.length>=n; return {t,n,runs,done,rank:done?2:0}; });
+    rows.sort((a,b)=>a.rank-b.rank);
+    return `<section class="card" id="v1260Due"><div class="card-h"><div><h2>Logs due</h2><div class="sub">This week: ${esc(weekSpan(weekStart()))} · every log, with how often it is due · open one to preview, edit or remove it</div></div>
+      ${dir?`<div class="right"><button class="btn ghost sm" onclick="openInspTemplateForm()">＋ New log</button></div>`:''}</div>
+      <div class="card-b flush">${rows.map(({t,n,runs,done})=>{ const f=logFreq(t), op=state.openInsp===String(t.id), fk=v1271Team(normBinder(t.folder||'').b), sub=logSub(t);
+        return `<div class="docrow v1283-due${done?' v1262-done':''}${op?' open':''}" onclick="if(!event.target.closest('button,a,label,input'))v1283DueToggle('${esc(t.id)}')"><div class="di">${done?'✓':'▣'}</div>
+          <div class="dt"><button type="button" class="v1283-open" aria-expanded="${op}" onclick="v1283DueToggle('${esc(t.id)}')"><b>${esc(t.name)}</b></button><span>${n?`${runs.length} of ${n} ${FREQ_WORD[f]} · due ${esc(freqLabel(t).toLowerCase())}${f==='month'?' · '+esc(v1262Period(f)):''}${runs.length?` · last by ${esc(runs[0].by)}`:''}`:`Not scheduled · ${v1256Plural((t.questions||[]).filter(q=>q&&q.type!=='head').length,'line')}`} · files to ${esc(FOLDER_NAMES[fk]||fk||'')}${sub?' / '+esc(sub):''}</span></div>
+          ${n?`<span class="pill ${done?'ok':'warn'}">${done?'Done '+FREQ_WORD[f]:runs.length+' / '+n}</span>`:'<span class="pill neutral">Not scheduled</span>'}
+          ${can?logBtn('insp:'+t.id,'Start',`startInspection('${t.id}')`,'btn navy sm',''):''}
+          <button type="button" class="btn ghost sm v1283-more" aria-expanded="${op}" aria-label="More for ${esc(t.name)}" onclick="v1283DueToggle('${esc(t.id)}')">${op?'▾':'⋯'}</button></div>
+          ${op?`<div class="v1283-acts"><button class="btn ghost sm" onclick="startInspection('${t.id}',1)">Preview</button>
+            ${dir?`<button class="btn gold sm" data-keep="1" onclick="openInspTemplateForm('${t.id}')">✎ Edit</button><button class="btn ghost sm" onclick="inspTemplateRemove('${t.id}')">✕ Remove</button>`:''}</div>`:''}`; }).join('')||'<div class="empty">No logs yet. Make one with ＋ New log.</div>'}</div></section>`;
+  };
+  window.v1283DueToggle=function(id){ state.openInsp=state.openInsp===String(id)?'':String(id); render(); };
 })();
 captureSamples();   // end of script, every seed declared — still guaranteed before any hydration response lands
 
