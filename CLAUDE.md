@@ -1255,6 +1255,13 @@ The older "Voice Agent Demo" and "Voice Agent Realtime Session" workflows were a
     - Replayed as phone calls with caller ID, 93 of the 863 saved bench calls would get the hold (89 never confirmed, 3 never read back). Every suite, fuzzer and replay check passes (krever1/aiparagon-voice's CLAUDE.md has them).
     - Not checked: a real call where it fires.
   - Bench spend on Dec 21: about $0.90 (the prompt edits $0.48, the A/B $0.42).
+- Dec 21, evening: the other details one question at a time, rounds 84 (krever1/aiparagon-voice#137) and 84b (krever1/aiparagon-voice#138), live on every call (Kaeser: "Do the next ones").
+  - Why: in 82 saved bench calls that got the hand-off's details list (the address, the name, where the damage is, since when), Ava asked its first item and mostly skipped the rest. "Since when" was asked once.
+  - Now a hand-off's answer gives one detail question at most (none when it already asks for the number), and end_call asks for the next one still missing before the call ends (`NOT YET. ONE MORE QUESTION.`). At most two "before you go" questions a call, counting the address and number holds; never a detail the caller already gave, none after a booking, and none after a no or a goodbye to one. What they answer goes on the call's ticket (an addition that pages nobody). The step card says what the hold asked for.
+  - The A/B bench (Kaeser's go; executions 55944 Pinecrest copy and 55945 Granite Peak, 4 AI callers, about $0.46): on Pinecrest, with it on, Ava got the last name; off, she never asked it or where the leak was. Granite Peak was the same both ways because Ava promised "a technician will call you back" and logged nothing.
+  - Round 84b fixed what the bench found: a callback the backstops logged counts as the hand-off; "a technician will call you back" is a promise the backstop logs (it was missed); and "No, none of the water is near anything electrical" is no longer a danger (it was logged urgent and offered a transfer).
+  - Checked: new suites in the kit (rb84, rb84b), every older suite (with `cmp84.sh` classifying each answer that differs with it on: 0 unexplained), compare42 (69,840 requests, 0 unexplained), six fuzzers, and the 863 bench calls replayed (48 new hang-up holds, 287 answers lose the list; the two fixes alone change nothing).
+  - Bench spend on Dec 21 in all: about $1.36.
 
 ## Open items
 - The prompt move (live Dec 17) on real calls: the first calls on each line are the check, the household rule on a shared phone, and a `prime` line for each agent in aiparagon-voice's runtime logs once two calls in a row start with the same prompt.
@@ -1268,7 +1275,7 @@ The older "Voice Agent Demo" and "Voice Agent Realtime Session" workflows were a
 - Reply latency, measured on Kaeser's Dec 18 call: 1.6 s median, with three replies at 2.2 to 3.1 s when OpenAI was slow to start. A faster model than gpt-4.1 is the next lever, if it is ever worth the risk to how well she follows her rules.
 - OpenAI billing (Kaeser): the account ran out on Dec 20 with auto top-up on; it took requests again at 14:22 UTC Dec 21 (Keep Warm's bell note). Check the auto top-up's card and amount, since it ran out with it on.
 - The backup OpenAI key (Kaeser): make a key in another OpenAI account with its own billing, then put it in Vercel, project aiparagon-voice, Settings, Environment Variables, `OPENAI_API_KEY_BACKUP`, Production, and redeploy. Until then the backup code does nothing.
-- One step per answer, next after the callback number (round 83b): the other steps the call reviews flag (the address, the name, where and since when) one at a time, each with an A/B bench first (Kaeser's OK on the cost).
+- Round 84 on real calls: the first calls where the hang-up asks one more question are the check (`NOT YET. ONE MORE QUESTION.` in the end_call step, then the answer on the ticket).
 - The number hold on a real call: the first call where Ava skips the caller ID question is the check (`NOT YET. NUMBER FIRST.` in its end_call step, then her question).
 - Alpine Ridge marks a small leak "onto the kitchen floor" urgent (water spreading counts as damage since round 45), so a dishwasher drip offers a live transfer to Erica (seen on the Dec 21 bench). Kaeser and Erica: should a small spill page anyone?
 - Pushover paging (Kaeser): the app, its token as the n8n credential "Pushover AI Paragon" on the four Pushover nodes, user keys in Settings, Urgent alerts, then publish Vapi Alert Timers.
