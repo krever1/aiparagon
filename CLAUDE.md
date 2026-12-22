@@ -1286,6 +1286,12 @@ The older "Voice Agent Demo" and "Voice Agent Realtime Session" workflows were a
   - The call-start warm-up primes the new model and keeps each agent's learnt prompt, so the first calls after the switch are warm.
   - To go back: empty `LIVE_SWAP` and deploy (a couple of minutes).
   - Checked: typecheck, lint, 1,068 unit tests and the 44 endpoint e2e tests (the new ones fail on the code before), the production deploy, and the keep-warm ping on it (ready). Not checked: a real call on 5.6 Terra (its log line is the check).
+  - QA after the switch (Kaeser: a cheap test, QA and regression): every test on main (184 of 184 browser and server tests, the unit and Voice Guard tests), no production errors since the deploy, nothing unsaved.
+  - The lab test (Kaeser's OK, about $0.40): two lab calls on copies of the live Pinecrest and Alpine Ridge agents that kept their live labels, so they took the live path. Every request went out as gpt-5.6-terra (asked gpt-4.1), and the tools, the one-moment line, both read-backs and the goodbye worked.
+  - Found on Pinecrest: after the number was confirmed, OpenAI didn't start the next reply for 5 s (both copies), so the endpoint's short line went out. The scripted caller had said bye, so no booking was made.
+  - Latency was worse than in the speed check: 18 replies, middle 1.05 s, 8 over 1.2 s plus that stall.
+  - Found on Alpine Ridge: an empty reply to "Okay, I'll try that now." (12 s of silence until Vapi's "Are you still there?"). It also asked where in the condo there was no hot water, and verified the guest, before looking up the home's hot water steps.
+  - Spent $0.20 at Vapi and about $0.13 at OpenAI.
 
 ## Open items
 - The prompt move (live Dec 17) on real calls: the first calls on each line are the check, the household rule on a shared phone, and a `prime` line for each agent in aiparagon-voice's runtime logs once two calls in a row start with the same prompt.
