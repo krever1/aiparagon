@@ -63804,6 +63804,171 @@ function v174Card(){
 };})();
 /*@@v174end*/
 </script>
+<style id="v175css">
+/* ===================== v175 · Connect with Slack (team) ===================== */
+.v172-con[data-own="slack"] .v167-go{background:#fff;color:#4a154b;border-color:#4a154b}
+.v172-con[data-own="slack"] .v167-go:hover{background:#f6eef6}
+.v175-miss{color:#9b3d1e}
+</style>
+<script id="v175js">
+/* ===================== v175 · Connect with Slack (team) ===================== */
+/* One Slack login for the whole team (Kaeser, Dec 17: HubSpot and Slack once for the team). A teammate adds the Slack
+   app to the team's workspace in a small window (v172's engine, a config of its own) and clicks Allow; n8n keeps the
+   bot login (Integrations · Slack Connect, /webhook/slack-oauth: start, status, disconnect; oauth_connections, provider
+   slack, owner team) and refuses another workspace (wrong_account). Share to Slack and the workflows that post to
+   Slack move over to that login one at a time; until each has, and whenever the login is gone, they use the Slack
+   credential in n8n as before. The browser never holds a Slack token: it only asks whether the team is connected. */
+const V175_SL_ICON='<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2.5" y="2.5" width="19" height="19" rx="5" fill="#4a154b"/><path d="M9.5 6.5v5M14.5 12.5v5M6.5 14.5h5M12.5 9.5h5" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round"/></svg>';
+const V175S=v172Own({key:'slack',name:'Slack',hook:AP_N8N+'slack-oauth',wf:'Integrations · Slack Connect',
+  url:/^https:\/\/slack\.com\/oauth\/v2\/authorize\?/,icon:V175_SL_ICON,allow:'Allow',
+  fallback:'Posts keep going through the Slack credential in n8n.',
+  why:'Add the Slack app to the team’s workspace once for the whole team. Share to Slack and the review messages move over to this login, with the Slack credential in n8n as the backup.',
+  how:'Slack’s sign-in opens in a new window. Sign in to the AI Paragon workspace, check it’s the one picked at the top right, then click <b>Allow</b>. The login is kept in the team’s n8n, not in anyone’s browser.',
+  after:function(){V175.at=0;}});
+V175S.err.wrong_account='That’s a different Slack workspace from the team’s. Pick the AI Paragon workspace at the top right of Slack’s page and try again.';
+V175S.err.no_scopes='Slack didn’t grant the permission to post messages. Try again and allow it.';
+const V175={st:null,at:0,busy:null,name:'',by:'',since:0,missing:[],msg:''};
+/* the team's login, as n8n sees it (asked at most every 30 s unless forced) */
+function v175Load(force){
+  if(!force&&V175.at&&Date.now()-V175.at<30000)return Promise.resolve(V175);
+  if(V175.busy)return V175.busy;
+  V175.busy=(async function(){
+    let j;
+    try{j=await apXTimed(apX(V175S.cfg.hook,{action:'status'},V175S.cfg.wf),15000);}
+    catch(e){j={ok:false,code:e.code||'',message:e.message||''};}
+    if(j&&j.ok!==false){
+      V175.st=j.connected?'on':j.set_up===false?'nosetup':'off';
+      V175.name=String(j.name||'');V175.by=String(j.by||'');V175.since=Number(j.since)||0;
+      V175.missing=Array.isArray(j.missing)?j.missing.map(String).slice(0,8):[];V175.msg='';
+      V175S.conn=!!j.connected;V175S.name=V175.name;V175S.since=V175.since;V175S.at=Date.now();
+    }else{V175.st=j&&j.code==='off'?'missing':j&&j.code==='not_set_up'?'nosetup':'err';V175.msg=String(j&&j.message||'');}
+    V175.at=Date.now();
+    return V175;
+  })().finally(function(){V175.busy=null;});
+  return V175.busy;
+}
+function v175Repaint(){if(state.view==='integrations')apRenderIntegrations();}
+function v175Connect(){v172Connect('slack',function(){V175.at=0;v175Repaint();});}
+function v175Disconnect(){
+  return v172Disconnect('slack','Disconnect the team’s Slack login? Posts go back to the Slack credential in n8n, for everyone. Nothing in Slack changes.',
+    function(){V175.at=0;v175Repaint();});
+}
+/* Integrations: the Slack card shows the team's login, the backup credential and the channels */
+function v175Card(){
+  const c=document.querySelector('.ap-int-card[data-k="slack"]');if(!c)return;
+  const m=c.querySelector('.meta'),a=c.querySelector('.acts'),p=c.querySelector(':scope>p');if(!m||!a)return;
+  const chans=m.dataset.v175ch||m.textContent;m.dataset.v175ch=chans;
+  const on=V175.st==='on';
+  const login=on?'Connected to '+(V175.name||'the team’s Slack')+(V175.by?' by '+v174Who(V175.by):'')+(V175.since?' · '+v174Day(V175.since):''):
+    V175.st==='missing'?'The Slack Connect workflow is not switched on in n8n yet.':
+    V175.st==='nosetup'?'Not set up yet: the Slack app’s keys aren’t in n8n.':
+    V175.st==='err'?'Couldn’t check just now'+(V175.msg?': '+V175.msg:'.'):'Not connected. Add the Slack app once for the whole team.';
+  const back='Slack credential in n8n'+(on?' · used if the login stops working':' · what posts use now');
+  m.classList.add('v167-two');
+  m.innerHTML='<div class="v167-line"><b>Team login</b><span>'+esc(login)+'</span></div>'+
+    '<div class="v167-line"><b>Backup</b><span>'+esc(back)+'</span></div>'+
+    (on&&V175.missing.length?'<div class="v167-line v175-miss"><b>Permissions</b><span>'+esc('Slack didn’t grant: '+V175.missing.join(', ')+'. Reconnect and allow them.')+'</span></div>':'')+
+    '<div class="v167-line"><b>Channels</b><span>'+esc(chans)+'</span></div>';
+  if(p)p.textContent='Share a call’s summary and next steps to a channel. Pipeline already posts its review messages here. Connect Slack once for the whole team; the Slack credential in n8n stays as the backup.';
+  a.innerHTML=(on?'':'<button class="rd-btn sm pri v175-go" onclick="v175Connect()">Connect Slack</button>')+
+    '<a class="rd-btn sm'+(on?' pri':'')+'" href="https://app.slack.com/client" target="_blank" rel="noopener">Open Slack ↗</a>'+
+    (on?'<button class="rd-btn sm v175-re" onclick="v175Connect()">Reconnect</button><button class="rd-btn sm v175-dis" onclick="v175Disconnect()">Disconnect</button>':'');
+}
+(function(){const _ri=apRenderIntegrations;apRenderIntegrations=async function(){
+  const st=v175Load(true);
+  const r=await _ri.apply(this,arguments);
+  try{await st;if(state.view==='integrations')v175Card();}catch(e){console.warn('v175 slack card',e.message);}
+  return r;
+};})();
+/*@@v175end*/
+</script>
+<style id="v176css">
+.v176-note{margin:10px 0 0;padding:10px 12px;border:1px solid var(--line,#e3e0d8);border-radius:8px;background:var(--sunk,#f6f4ef);font-size:13.5px;color:var(--ink-2,#4a4a44)}
+</style>
+<script id="v176js">
+/* v176: Slack huddles on Calls. n8n's Meetings · Slack Huddles saves each huddle Slack AI took notes for as post-call
+   actions (call_outputs, call id slack:<file id>, the notes in deliverable with url and attendees). Calls lists them
+   with the Fathom calls: the notes, the action items and Open the notes in Slack; nothing on a huddle asks Fathom. */
+function v176Is(id){return /^slack:/.test(String(id||''));}
+function v176Obj(v){if(v&&typeof v==='object')return v;try{const p=JSON.parse(String(v||''));return p&&typeof p==='object'?p:{};}catch(e){return {};}}
+function v176Url(u){u=String(u||'');return /^https:\/\/[a-z0-9-]+\.slack\.com\/\S+$/i.test(u)?u:'';}
+function v176Call(o){
+  const d=v176Obj(o.deliverable),who=Array.isArray(d.attendees)?d.attendees.map(String).filter(Boolean).slice(0,20):[];
+  return {id:String(o.call_id),title:(AP_CX.meta[String(o.call_id)]&&AP_CX.meta[String(o.call_id)].title)||o.call_title||'Slack huddle',_ftTitle:o.call_title||'Slack huddle',
+    start:o.call_start||o.created_at,end:'',created_at:o.created_at,share_url:'',url:'',recorded_by:null,
+    invitees:who.map(function(n){return {name:n,email:'',external:false};}),summary:String(d.markdown||''),actions:[],shared_with:'',external:false,
+    _huddle:true,_slack:v176Url(d.url)};
+}
+function v176Huddles(){
+  return Object.keys(AP_CX.out||{}).map(function(k){return AP_CX.out[k];})
+    .filter(function(o){return o&&v176Is(o.call_id)&&o.status==='done';}).map(v176Call);
+}
+/* the huddles join the Fathom list once it is read, newest first with the calls */
+function v176Inject(){
+  if(!AP_FT.loaded)return;
+  const rest=(AP_FT.items||[]).filter(function(c){return !v176Is(c.id);});
+  const h=v176Huddles();
+  AP_FT.items=h.length?rest.concat(h).sort(function(a,b){return String(b.start||b.created_at||'').localeCompare(String(a.start||a.created_at||''));}):rest;
+}
+/* a picker that reads a call's transcript (New draft's Fathom call, New run) gets a huddle's notes instead; Fathom is never asked */
+(function(){const _tx=apFtTranscript;apFtTranscript=async function(id){
+  if(!v176Is(id))return _tx.apply(this,arguments);
+  const c=(AP_FT.items||[]).find(function(x){return String(x.id)===String(id);});
+  const md=c&&c.summary?String(c.summary):'';
+  AP_FT.tx[id]=md?md.split('\n').filter(function(l){return l.trim();}).map(function(l){return {speaker:'Huddle notes',text:l.replace(/^#+\s*/,'').replace(/^\s*[-*\u2022]\s+(\[[ xX]\]\s*)?/,'').trim(),t:''};}):[];
+  return AP_FT.tx[id];
+};})();
+(function(){
+  const _cl=apCxLoad;
+  apCxLoad=async function(){const r=await _cl.apply(this,arguments);try{v176Inject();}catch(e){console.warn('v176 inject',e.message);}return r;};
+  const _cd=apCallDetail;
+  apCallDetail=function(d,c){
+    const hud=!!(c&&v176Is(c.id));
+    if(hud&&(AP_FT.seg==='transcript'||AP_FT.seg==='actions'))AP_FT.seg='summary';
+    const r=_cd.apply(this,arguments);
+    if(!hud||!d)return r;
+    try{
+      const box=d.querySelector('.ap-call-d');if(!box)return r;
+      const meta=box.querySelector('.meta');if(meta&&!/Slack huddle/.test(meta.textContent))meta.textContent=(meta.textContent?meta.textContent+' · ':'')+'Slack huddle';
+      box.querySelectorAll('.ap-call-player,.ap-call-note').forEach(function(x){x.remove();});
+      const acts=box.querySelector('.ap-call-acts');
+      if(acts){
+        acts.insertAdjacentHTML('beforebegin','<p class="v176-note">A Slack huddle. Its notes and action items come from the huddle notes Slack AI wrote; the recording and transcript stay in Slack.</p>');
+        acts.querySelectorAll('button').forEach(function(b){if(/Use as content source|Copy transcript/.test(b.textContent))b.remove();});
+        acts.querySelectorAll('a').forEach(function(a){if(/Fathom/.test(a.textContent))a.remove();});
+        if(c._slack)acts.insertAdjacentHTML('afterbegin','<a class="rd-btn sm pri" href="'+esc(c._slack)+'" target="_blank" rel="noopener">Open the notes in Slack ↗</a>');
+      }
+      box.querySelectorAll('.ap-call-seg [data-s="transcript"],.ap-call-seg [data-s="actions"]').forEach(function(b){b.remove();});
+      const s1=box.querySelector('.ap-call-seg [data-s="summary"]');if(s1)s1.textContent='Huddle notes';
+      box.querySelectorAll('.ap-cx-meta button').forEach(function(b){if(/HubSpot/.test(b.textContent))b.remove();});
+      if(AP_FT.seg==='summary'){const em=box.querySelector('.ap-call-body .ap-nt-empty');if(em)em.textContent='Slack has no notes for this huddle.';}
+    }catch(e){console.warn('v176 detail',e.message);}
+    return r;
+  };
+  const _sp=apCallSegPaint;
+  apCallSegPaint=function(d,c){
+    const r=_sp.apply(this,arguments);
+    try{if(c&&v176Is(c.id)&&AP_FT.seg==='summary'){const em=d.querySelector('.ap-call-body .ap-nt-empty');if(em)em.textContent='Slack has no notes for this huddle.';}}catch(e){}
+    return r;
+  };
+  const _pp=apCxPostPaint;
+  apCxPostPaint=function(box,c){
+    const r=_pp.apply(this,arguments);
+    if(!box||!c||!v176Is(c.id))return r;
+    try{
+      const ph=box.querySelector('.ap-cx-ph');
+      if(ph){const t=ph.querySelector('small');if(t)t.textContent='The huddle’s summary points and action items, from the notes Slack AI wrote. Ticks stay here, and they can go to Asana or Slack.';
+        const tg=ph.querySelector('.ap-tgl');if(tg)tg.remove();}
+      box.querySelectorAll('button').forEach(function(b){if(/Write again|Write post-call actions|Try again/.test(b.textContent))b.remove();});
+      const om=box.querySelector('.ap-cx-ometa > span:not(.sp)');
+      const o=apCo(c.id);if(om&&o)om.textContent='From Slack AI’s huddle notes, read '+apAgo(o.created_at);
+      box.querySelectorAll('section.ap-cx-card').forEach(function(s){if(s.querySelector('[onclick^="apCxCopyDeliv"]'))s.remove();});
+    }catch(e){console.warn('v176 post',e.message);}
+    return r;
+  };
+})();
+/*@@v176end*/
+</script>
 
 
 
