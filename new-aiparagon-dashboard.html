@@ -63882,6 +63882,93 @@ function v175Card(){
 };})();
 /*@@v175end*/
 </script>
+<style id="v176css">
+.v176-note{margin:10px 0 0;padding:10px 12px;border:1px solid var(--line,#e3e0d8);border-radius:8px;background:var(--sunk,#f6f4ef);font-size:13.5px;color:var(--ink-2,#4a4a44)}
+</style>
+<script id="v176js">
+/* v176: Slack huddles on Calls. n8n's Meetings · Slack Huddles saves each huddle Slack AI took notes for as post-call
+   actions (call_outputs, call id slack:<file id>, the notes in deliverable with url and attendees). Calls lists them
+   with the Fathom calls: the notes, the action items and Open the notes in Slack; nothing on a huddle asks Fathom. */
+function v176Is(id){return /^slack:/.test(String(id||''));}
+function v176Obj(v){if(v&&typeof v==='object')return v;try{const p=JSON.parse(String(v||''));return p&&typeof p==='object'?p:{};}catch(e){return {};}}
+function v176Url(u){u=String(u||'');return /^https:\/\/[a-z0-9-]+\.slack\.com\/\S+$/i.test(u)?u:'';}
+function v176Call(o){
+  const d=v176Obj(o.deliverable),who=Array.isArray(d.attendees)?d.attendees.map(String).filter(Boolean).slice(0,20):[];
+  return {id:String(o.call_id),title:(AP_CX.meta[String(o.call_id)]&&AP_CX.meta[String(o.call_id)].title)||o.call_title||'Slack huddle',_ftTitle:o.call_title||'Slack huddle',
+    start:o.call_start||o.created_at,end:'',created_at:o.created_at,share_url:'',url:'',recorded_by:null,
+    invitees:who.map(function(n){return {name:n,email:'',external:false};}),summary:String(d.markdown||''),actions:[],shared_with:'',external:false,
+    _huddle:true,_slack:v176Url(d.url)};
+}
+function v176Huddles(){
+  return Object.keys(AP_CX.out||{}).map(function(k){return AP_CX.out[k];})
+    .filter(function(o){return o&&v176Is(o.call_id)&&o.status==='done';}).map(v176Call);
+}
+/* the huddles join the Fathom list once it is read, newest first with the calls */
+function v176Inject(){
+  if(!AP_FT.loaded)return;
+  const rest=(AP_FT.items||[]).filter(function(c){return !v176Is(c.id);});
+  const h=v176Huddles();
+  AP_FT.items=h.length?rest.concat(h).sort(function(a,b){return String(b.start||b.created_at||'').localeCompare(String(a.start||a.created_at||''));}):rest;
+}
+/* a picker that reads a call's transcript (New draft's Fathom call, New run) gets a huddle's notes instead; Fathom is never asked */
+(function(){const _tx=apFtTranscript;apFtTranscript=async function(id){
+  if(!v176Is(id))return _tx.apply(this,arguments);
+  const c=(AP_FT.items||[]).find(function(x){return String(x.id)===String(id);});
+  const md=c&&c.summary?String(c.summary):'';
+  AP_FT.tx[id]=md?md.split('\n').filter(function(l){return l.trim();}).map(function(l){return {speaker:'Huddle notes',text:l.replace(/^#+\s*/,'').replace(/^\s*[-*\u2022]\s+(\[[ xX]\]\s*)?/,'').trim(),t:''};}):[];
+  return AP_FT.tx[id];
+};})();
+(function(){
+  const _cl=apCxLoad;
+  apCxLoad=async function(){const r=await _cl.apply(this,arguments);try{v176Inject();}catch(e){console.warn('v176 inject',e.message);}return r;};
+  const _cd=apCallDetail;
+  apCallDetail=function(d,c){
+    const hud=!!(c&&v176Is(c.id));
+    if(hud&&(AP_FT.seg==='transcript'||AP_FT.seg==='actions'))AP_FT.seg='summary';
+    const r=_cd.apply(this,arguments);
+    if(!hud||!d)return r;
+    try{
+      const box=d.querySelector('.ap-call-d');if(!box)return r;
+      const meta=box.querySelector('.meta');if(meta&&!/Slack huddle/.test(meta.textContent))meta.textContent=(meta.textContent?meta.textContent+' · ':'')+'Slack huddle';
+      box.querySelectorAll('.ap-call-player,.ap-call-note').forEach(function(x){x.remove();});
+      const acts=box.querySelector('.ap-call-acts');
+      if(acts){
+        acts.insertAdjacentHTML('beforebegin','<p class="v176-note">A Slack huddle. Its notes and action items come from the huddle notes Slack AI wrote; the recording and transcript stay in Slack.</p>');
+        acts.querySelectorAll('button').forEach(function(b){if(/Use as content source|Copy transcript/.test(b.textContent))b.remove();});
+        acts.querySelectorAll('a').forEach(function(a){if(/Fathom/.test(a.textContent))a.remove();});
+        if(c._slack)acts.insertAdjacentHTML('afterbegin','<a class="rd-btn sm pri" href="'+esc(c._slack)+'" target="_blank" rel="noopener">Open the notes in Slack ↗</a>');
+      }
+      box.querySelectorAll('.ap-call-seg [data-s="transcript"],.ap-call-seg [data-s="actions"]').forEach(function(b){b.remove();});
+      const s1=box.querySelector('.ap-call-seg [data-s="summary"]');if(s1)s1.textContent='Huddle notes';
+      box.querySelectorAll('.ap-cx-meta button').forEach(function(b){if(/HubSpot/.test(b.textContent))b.remove();});
+      if(AP_FT.seg==='summary'){const em=box.querySelector('.ap-call-body .ap-nt-empty');if(em)em.textContent='Slack has no notes for this huddle.';}
+    }catch(e){console.warn('v176 detail',e.message);}
+    return r;
+  };
+  const _sp=apCallSegPaint;
+  apCallSegPaint=function(d,c){
+    const r=_sp.apply(this,arguments);
+    try{if(c&&v176Is(c.id)&&AP_FT.seg==='summary'){const em=d.querySelector('.ap-call-body .ap-nt-empty');if(em)em.textContent='Slack has no notes for this huddle.';}}catch(e){}
+    return r;
+  };
+  const _pp=apCxPostPaint;
+  apCxPostPaint=function(box,c){
+    const r=_pp.apply(this,arguments);
+    if(!box||!c||!v176Is(c.id))return r;
+    try{
+      const ph=box.querySelector('.ap-cx-ph');
+      if(ph){const t=ph.querySelector('small');if(t)t.textContent='The huddle’s summary points and action items, from the notes Slack AI wrote. Ticks stay here, and they can go to Asana or Slack.';
+        const tg=ph.querySelector('.ap-tgl');if(tg)tg.remove();}
+      box.querySelectorAll('button').forEach(function(b){if(/Write again|Write post-call actions|Try again/.test(b.textContent))b.remove();});
+      const om=box.querySelector('.ap-cx-ometa > span:not(.sp)');
+      const o=apCo(c.id);if(om&&o)om.textContent='From Slack AI’s huddle notes, read '+apAgo(o.created_at);
+      box.querySelectorAll('section.ap-cx-card').forEach(function(s){if(s.querySelector('[onclick^="apCxCopyDeliv"]'))s.remove();});
+    }catch(e){console.warn('v176 post',e.message);}
+    return r;
+  };
+})();
+/*@@v176end*/
+</script>
 
 
 
