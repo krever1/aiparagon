@@ -28,25 +28,27 @@ a:focus-visible,button:focus-visible{outline:3px solid var(--gold);outline-offse
 (function () {
   var q = new URLSearchParams(location.search);
   var prov = String(q.get('provider') || '').replace(/[^a-z]/g, '').slice(0, 20);
-  var ok = q.get('ok') === '1';
+  var sent = q.get('sent') === '1', ev = String(q.get('event') || '').replace(/[^A-Za-z_]/g, '').slice(0, 30);
+  var ok = sent ? ev === 'Send' : q.get('ok') === '1';
   var err = String(q.get('error') || '').replace(/[^a-z_]/g, '').slice(0, 40);
   var why = String(q.get('why') || '').replace(/[^a-z_0-9]/g, '').slice(0, 40);
   var mode = q.get('mode') === 'tab' ? 'tab' : 'popup';
   var back = String(q.get('back') || '');
   var BACK = /^(https:\/\/(aiparagon|aiparagon-dashboard)(-[a-z0-9-]+-kaesers-projects)?\.vercel\.app|http:\/\/(localhost|127\.0\.0\.1):\d{2,5})(\/[^\s#]*)?$/;
-  var name = { asana: 'Asana', notion: 'Notion', fathom: 'Fathom', calendly: 'Calendly', hubspot: 'HubSpot', slack: 'Slack' }[prov] || 'The app';
+  var name = { asana: 'Asana', notion: 'Notion', fathom: 'Fathom', calendly: 'Calendly', hubspot: 'HubSpot', slack: 'Slack', docusign: 'DocuSign' }[prov] || 'The app';
   var MSG = {
     denied: 'You chose not to connect ' + name + '. Nothing was changed.',
     expired: 'That sign-in took too long or was already used. Go back to the dashboard and click Connect again.',
     not_set_up: 'Connect with ' + name + ' isn’t set up yet.'
   };
+  if (sent) { MSG.Save = 'Saved as a draft in DocuSign. It hasn’t gone to anyone yet.'; MSG.Cancel = 'Not sent. Nothing went to anyone.'; }
   var box = document.getElementById('box'), t = document.getElementById('t'), m = document.getElementById('m'), act = document.getElementById('act'), mk = document.getElementById('mk');
   box.className = ok ? 'ok' : 'no';
   mk.textContent = ok ? '✓' : '!';
-  t.textContent = ok ? name + ' is connected' : name + ' didn’t connect';
-  m.textContent = ok ? 'You can go back to the dashboard.' : (MSG[err] || name + ' didn’t finish connecting' + (why ? ' (' + why.replace(/_/g, ' ') + ')' : '') + '. Go back and try again.');
-  document.title = (ok ? name + ' connected' : name + ' didn’t connect') + ' · AI Paragon';
-  var data = { type: 'ap-oauth', provider: prov, ok: ok, error: err, why: why };
+  t.textContent = sent ? (ok ? 'Sent for signature' : 'Not sent yet') : ok ? name + ' is connected' : name + ' didn’t connect';
+  m.textContent = ok ? 'You can go back to the dashboard.' : sent ? (MSG[ev] || 'DocuSign didn’t send it. It’s in the team’s DocuSign drafts.') : (MSG[err] || name + ' didn’t finish connecting' + (why ? ' (' + why.replace(/_/g, ' ') + ')' : '') + '. Go back and try again.');
+  document.title = sent ? (ok ? 'Sent for signature' : 'Not sent') + ' · AI Paragon' : (ok ? name + ' connected' : name + ' didn’t connect') + ' · AI Paragon';
+  var data = { type: 'ap-oauth', provider: prov, ok: ok, error: err, why: why, sent: sent, event: ev };
   var told = false;
   try { if (window.opener && !window.opener.closed) { window.opener.postMessage(data, '*'); told = true; } } catch (e) {}
   if (mode === 'tab' && BACK.test(back)) {

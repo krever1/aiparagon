@@ -326,7 +326,7 @@ const RESULTS = [
     const c = await ev(page, () => ({ k: [...document.querySelectorAll('.ap-tphost[data-tp="inuse"] .ap-int-card')].map((x) => x.dataset.k).join(','),
       st: [...document.querySelectorAll('.ap-int-card[data-k="calendly"],.ap-int-card[data-k="meta_ads"],.ap-int-card[data-k="linkedin_ads"]')].map((x) => x.querySelector('.st').textContent).join('|'),
       strip: (document.getElementById('apStrip') || {}).textContent || '' }));
-    check('Integrations has Calendly, Meta Ads and LinkedIn Ads in use', /calendly,meta_ads,linkedin_ads$/.test(c.k), c.k);
+    check('Integrations has Calendly, Meta Ads and LinkedIn Ads in use', /calendly,meta_ads,linkedin_ads(,docusign)?$/.test(c.k), c.k);
     check('each says it is not connected yet', c.st === 'Not connected|Not connected|Not connected', c.st);
     check('the Working tile counts the new connections', /of 8 connections/.test(c.strip), c.strip.slice(0, 120));
     await page.click('.ap-int-card[data-k="meta_ads"] button:has-text("Connect")'); await wait(page, 200);
