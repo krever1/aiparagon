@@ -29,7 +29,10 @@ a:focus-visible,button:focus-visible{outline:3px solid var(--gold);outline-offse
   var q = new URLSearchParams(location.search);
   var prov = String(q.get('provider') || '').replace(/[^a-z]/g, '').slice(0, 20);
   var sent = q.get('sent') === '1', ev = String(q.get('event') || '').replace(/[^A-Za-z_]/g, '').slice(0, 30);
-  var ok = sent ? ev === 'Send' : q.get('ok') === '1';
+  /* v178: back from DocuSign's signing page (signed=1); keep=1 means the dashboard takes this window on to the next step */
+  var signed = q.get('signed') === '1';
+  var ok = signed ? ev === 'signing_complete' : sent ? ev === 'Send' : q.get('ok') === '1';
+  var keep = q.get('keep') === '1' && ok && (sent || signed);
   var err = String(q.get('error') || '').replace(/[^a-z_]/g, '').slice(0, 40);
   var why = String(q.get('why') || '').replace(/[^a-z_0-9]/g, '').slice(0, 40);
   var mode = q.get('mode') === 'tab' ? 'tab' : 'popup';
@@ -42,13 +45,21 @@ a:focus-visible,button:focus-visible{outline:3px solid var(--gold);outline-offse
     not_set_up: 'Connect with ' + name + ' isn’t set up yet.'
   };
   if (sent) { MSG.Save = 'Saved as a draft in DocuSign. It hasn’t gone to anyone yet.'; MSG.Cancel = 'Not sent. Nothing went to anyone.'; }
+  if (signed) {
+    MSG.cancel = 'Nothing was signed. You can finish it later from the dashboard with Sign now.';
+    MSG.decline = 'You declined to sign it. The dashboard shows it as declined.';
+    MSG.session_timeout = MSG.ttl_expired = 'The signing page timed out. Open it again from the dashboard with Sign now.';
+    MSG.viewing_complete = 'Nothing was signed.';
+  }
   var box = document.getElementById('box'), t = document.getElementById('t'), m = document.getElementById('m'), act = document.getElementById('act'), mk = document.getElementById('mk');
   box.className = ok ? 'ok' : 'no';
   mk.textContent = ok ? '✓' : '!';
-  t.textContent = sent ? (ok ? 'Sent for signature' : 'Not sent yet') : ok ? name + ' is connected' : name + ' didn’t connect';
-  m.textContent = ok ? 'You can go back to the dashboard.' : sent ? (MSG[ev] || 'DocuSign didn’t send it. It’s in the team’s DocuSign drafts.') : (MSG[err] || name + ' didn’t finish connecting' + (why ? ' (' + why.replace(/_/g, ' ') + ')' : '') + '. Go back and try again.');
-  document.title = sent ? (ok ? 'Sent for signature' : 'Not sent') + ' · AI Paragon' : (ok ? name + ' connected' : name + ' didn’t connect') + ' · AI Paragon';
-  var data = { type: 'ap-oauth', provider: prov, ok: ok, error: err, why: why, sent: sent, event: ev };
+  t.textContent = signed ? (ok ? 'Signed' : ev === 'decline' ? 'Declined' : 'Not signed yet') : sent ? (ok ? 'Sent for signature' : 'Not sent yet') : ok ? name + ' is connected' : name + ' didn’t connect';
+  m.textContent = keep ? (signed ? 'Opening the next signer’s page…' : 'Opening the signing page…') :
+    signed ? (ok ? 'Thanks. The signed copy goes to the lead’s files.' : (MSG[ev] || 'DocuSign didn’t finish the signing. Open it again from the dashboard with Sign now.')) :
+    ok ? 'You can go back to the dashboard.' : sent ? (MSG[ev] || 'DocuSign didn’t send it. It’s in the team’s DocuSign drafts.') : (MSG[err] || name + ' didn’t finish connecting' + (why ? ' (' + why.replace(/_/g, ' ') + ')' : '') + '. Go back and try again.');
+  document.title = signed ? (ok ? 'Signed' : 'Not signed') + ' · AI Paragon' : sent ? (ok ? 'Sent for signature' : 'Not sent') + ' · AI Paragon' : (ok ? name + ' connected' : name + ' didn’t connect') + ' · AI Paragon';
+  var data = { type: 'ap-oauth', provider: prov, ok: ok, error: err, why: why, sent: sent, event: ev, signed: signed, keep: keep };
   var told = false;
   try { if (window.opener && !window.opener.closed) { window.opener.postMessage(data, '*'); told = true; } } catch (e) {}
   if (mode === 'tab' && BACK.test(back)) {
@@ -57,7 +68,11 @@ a:focus-visible,button:focus-visible{outline:3px solid var(--gold);outline-offse
     location.replace(u.toString());
     return;
   }
-  if (told) {
+  if (keep) {
+    /* the dashboard moves this window on; if it can't reach it, or nothing happens, say how to carry on */
+    var stuck = function () { m.textContent = (signed ? 'Signed. ' : 'Sent. ') + 'Close this window and use Sign now on the document in the dashboard.'; };
+    if (!told) stuck(); else setTimeout(stuck, 25000);
+  } else if (told) {
     m.textContent += ' This window closes by itself.';
     setTimeout(function () { try { window.close(); } catch (e) {} }, ok ? 900 : 4000);
   }
