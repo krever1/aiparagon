@@ -2,7 +2,7 @@
 // (Integrations · DocuSign Connect in n8n), Send for signature on a lead's uploaded file and on its client proposal
 // (Dashboard · DocuSign in n8n), DocuSign's own window to place the fields, and the signed copy filed in the lead's files.
 // Both workflows answer from a stand-in here and Supabase from the in-memory store, so nothing reaches DocuSign or n8n.
-// Usage: node tests/dashboard-v177.test.js   (ONLY=card,file,proposal,filing,page)
+// Usage: node tests/dashboard-v177.test.js   (ONLY=card,file,proposal,filing,phone,page)
 const path = require('path');
 const H = require('./lib/dashboard-harness');
 const { makeStore } = require('./lib/rest-stub');
@@ -185,6 +185,24 @@ const PDF = Buffer.from('%PDF-1.4 a QA form to sign');
   }
 
   // 5. The page DocuSign comes back to
+  // 6. a phone: the preview's Send for signature and the Send window fit a 390px screen
+  if (want('phone')) {
+    const S = fresh();
+    const { ctx, page } = await open('/dashboard/lead-pipeline', S, { width: 390 });
+    await page.evaluate((e) => openE1Lead(e), L1); await page.waitForTimeout(2600);
+    const tab = page.locator('#apChrome .rd-tab', { hasText: /^Files/ }); if (await tab.count()) { await tab.first().click(); await page.waitForTimeout(800); }
+    await page.locator('#main .v145-wr .v153-open', { hasText: 'QA-Form-ADV' }).first().click(); await page.waitForSelector('#v153D', { timeout: 6000 }); await page.waitForTimeout(600);
+    const send = page.locator('#v153Body .nw-d-foot .v177-send');
+    const sb = await send.boundingBox().catch(() => null);
+    check('On a phone the preview’s Send for signature is on screen and tappable', !!sb && sb.x >= 0 && sb.x + sb.width <= 391 && sb.height >= 32, JSON.stringify(sb));
+    await send.click(); await page.waitForTimeout(500);
+    await page.click('text=+ Add a signer'); await page.waitForTimeout(200);
+    const w = await page.evaluate(() => { const m = document.getElementById('v177SB'); const r = m && m.getBoundingClientRect(); const go = document.getElementById('v177Go'); const g = go && go.getBoundingClientRect();
+      return { doc: document.documentElement.scrollWidth, left: r && Math.round(r.left), right: r && Math.round(r.right), inner: m && (m.scrollWidth - m.clientWidth), go: g && Math.round(g.right) }; });
+    check('On a phone the Send window has no sideways scroll and its button fits', w.doc <= 391 && w.left >= 0 && w.right <= 391 && w.inner <= 1 && w.go <= 391, JSON.stringify(w));
+    await ctx.close();
+  }
+
   if (want('page')) {
     const ctx = await browser.newContext(); const page = await ctx.newPage();
     await page.goto(BASE + '/oauth-done.html?provider=docusign&sent=1&event=Send', { waitUntil: 'load' });
