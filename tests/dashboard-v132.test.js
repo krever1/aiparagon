@@ -372,7 +372,7 @@ function tables(fn) { const t = FX.tables(); if (fn) fn(t); return t; }
     await page.evaluate(() => window.scrollTo(0, document.querySelector('.v132-pfoot').getBoundingClientRect().top + scrollY - 300));
     await page.waitForTimeout(300);
     const bar = await page.$eval('.v132-dbar', (b) => ({ top: Math.round(b.getBoundingClientRect().top), btns: [...b.querySelectorAll('button')].map((x) => x.textContent), z: getComputedStyle(b).position }));
-    check('at the end of the document the toolbar is still on screen, with Edit and Save as PDF', bar.z === 'sticky' && bar.top >= 60 && bar.top <= 80 && JSON.stringify(bar.btns) === '["✎ Edit","Save as PDF"]', JSON.stringify(bar));
+    check('at the end of the document the toolbar is still on screen, with Edit and Save as PDF', bar.z === 'sticky' && bar.top >= 60 && bar.top <= 80 && /^\["✎ Edit","Save as PDF"(,"Send for signature")?\]$/.test(JSON.stringify(bar.btns)), JSON.stringify(bar));
     await page.evaluate(() => window.scrollTo(0, 0));
     const cov = await page.$eval('.v132-cover', (e) => e.getBoundingClientRect().height);
     check('the cover fits on the screen', cov <= 900 - 100 && cov >= 600, String(cov));

@@ -63969,6 +63969,290 @@ function v176Inject(){
 })();
 /*@@v176end*/
 </script>
+<style id="v177css">
+/* ===================== v177 · DocuSign (team) ===================== */
+.v172-con[data-own="docusign"] .v167-go{background:#fff;color:#1e1246;border-color:#4c00ff}
+.v172-con[data-own="docusign"] .v167-go:hover{background:#f4f0ff}
+.v177-test{background:#fdf5e6;color:#866329;border-radius:999px;padding:1px 8px;font-size:12px;margin-left:6px}
+.v177-m .v177-sg{display:grid;grid-template-columns:22px minmax(0,1fr) minmax(0,1.3fr) 38px;gap:8px;align-items:center;margin-bottom:8px}
+.v177-m .v177-n{color:var(--nw-muted,#6b7280);font-size:13px;text-align:center}
+.v177-m label.v177-chk{display:flex;gap:8px;align-items:flex-start;margin:8px 0}
+.v177-m .v177-lbl{display:block;font-weight:600;margin:12px 0 4px}
+.v177-m textarea{width:100%}
+.v177-list{display:flex;flex-direction:column;gap:8px}
+.v177-row{display:flex;gap:10px;align-items:center;justify-content:space-between;border:1px solid var(--nw-line,#e5e7eb);border-radius:10px;padding:10px 12px}
+.v177-row>div{min-width:0}
+.v177-chip{display:inline-block;border-radius:999px;padding:1px 9px;font-size:12px;margin-left:6px;background:#edf3f8;color:#4e6b82}
+.v177-completed{background:#edf5ef;color:#38725e}.v177-declined,.v177-voided{background:#fcf0eb;color:#9b5344}.v177-draft{background:#fdf5e6;color:#866329}
+.v177-st{font-size:13px;margin-top:6px}
+@media(max-width:560px){.v177-m .v177-sg{grid-template-columns:22px minmax(0,1fr) 38px}.v177-m .v177-sg [data-f="email"]{grid-column:2/3}}
+</style>
+<script id="v177js">
+/* ===================== v177 · DocuSign (team) ===================== */
+/* Kaeser, Dec 24: secure e-signatures on the documents the dashboard already has. One DocuSign account for the team
+   (Integrations · DocuSign Connect keeps the login in n8n, /webhook/docusign-oauth: start, status, disconnect), and
+   Dashboard · DocuSign (/webhook/docusign: send, list, sync, void, signed, filed) does the rest, with the envelopes in the
+   n8n data table esign_envelopes. A lead's uploaded file or its client proposal gets Send for signature: who signs, then
+   DocuSign's own window (sender view) to place the fields and send it. When everyone has signed, the signed copy (with
+   DocuSign's certificate of completion) is filed in the lead's files, and to HubSpot like any upload. The browser never
+   holds a DocuSign token. Built against DocuSign's developer sandbox: both workflows are inactive until the app's keys are in. */
+const V177_ICON='<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2.5" y="2.5" width="19" height="19" rx="5" fill="#4c00ff"/><path d="M8 7.5h4.2a4.5 4.5 0 010 9H8z" fill="none" stroke="#fff" stroke-width="2"/><path d="M6.5 17.5h11" stroke="#ffd33d" stroke-width="2" stroke-linecap="round"/></svg>';
+const V177D=v172Own({key:'docusign',name:'DocuSign',hook:AP_N8N+'docusign-oauth',wf:'Integrations · DocuSign Connect',
+  url:/^https:\/\/account(-d)?\.docusign\.com\/oauth\/auth\?/,icon:V177_ICON,allow:'Accept',
+  fallback:'Nothing can be sent for signature until it is connected.',
+  why:'Sign in to DocuSign once for the whole team. Documents go out from the team’s DocuSign account, and the signed copies come back to the lead’s files.',
+  how:'DocuSign’s sign-in opens in a new window. Sign in with the team’s DocuSign account and click <b>Accept</b>. The login is kept in the team’s n8n, not in anyone’s browser.',
+  after:function(){V177.at=0;}});
+const V177_HOOK=AP_N8N+'docusign',V177_WF='Dashboard · DocuSign',V177_MAX=10*1024*1024;
+const V177={st:null,at:0,busy:null,name:'',by:'',since:0,env:'',user:'',msg:'',rows:[],rowsAt:0,rowsBusy:null,filing:{},open:null,watch:null};
+const V177_ST={draft:'Draft',sent:'Out for signature',delivered:'Opened by a signer',completed:'Signed',declined:'Declined',voided:'Canceled'};
+function v177Esc(x){return esc(x==null?'':String(x));}
+/* the team's login, as n8n sees it */
+function v177Load(force){
+  if(!force&&V177.at&&Date.now()-V177.at<30000)return Promise.resolve(V177);
+  if(V177.busy)return V177.busy;
+  V177.busy=(async function(){
+    let j;try{j=await apXTimed(apX(V177D.cfg.hook,{action:'status'},V177D.cfg.wf),15000);}catch(e){j={ok:false,code:e.code||'',message:e.message||''};}
+    if(j&&j.ok!==false){
+      V177.st=j.connected?'on':j.set_up===false?'nosetup':'off';V177.name=String(j.name||'');V177.by=String(j.by||'');V177.since=Number(j.since)||0;
+      V177.env=String(j.env||'');V177.user=String(j.user_name||'');V177.msg='';V177D.conn=!!j.connected;V177D.name=V177.name;V177D.since=V177.since;V177D.at=Date.now();
+    }else{V177.st=j&&j.code==='off'?'missing':j&&j.code==='not_set_up'?'nosetup':'err';V177.msg=String(j&&j.message||'');}
+    try{if(V177.st==='on')localStorage.setItem('ap.v177.on','1');else if(V177.st==='off'||V177.st==='nosetup'||V177.st==='missing')localStorage.removeItem('ap.v177.on');}catch(e){}
+    V177.at=Date.now();return V177;
+  })().finally(function(){V177.busy=null;});
+  return V177.busy;
+}
+function v177Who(e){e=String(e||'');const n=e.split('@')[0];return n?n.charAt(0).toUpperCase()+n.slice(1):e;}
+function v177Repaint(){if(state.view==='integrations')apRenderIntegrations();}
+function v177Connect(){v172Connect('docusign',function(){V177.at=0;v177Repaint();});}
+function v177Disconnect(){
+  return v172Disconnect('docusign','Disconnect the team’s DocuSign? Nothing can be sent for signature until someone connects it again. Documents already sent stay in DocuSign.',
+    function(){V177.at=0;v177Repaint();});
+}
+/* Integrations: a DocuSign card in the In use tab */
+function v177CardHtml(){
+  const on=V177.st==='on';
+  const stt=on?'Connected':V177.st==='missing'?'Not switched on':V177.st==='nosetup'?'Not set up':V177.st==='err'?'Needs attention':V177.st?'Not connected':'Checking…';
+  const line=on?'Connected to '+(V177.name||'the team’s DocuSign')+(V177.user?' as '+V177.user:'')+(V177.by?' · by '+v177Who(V177.by):'')+(V177.since?' · '+nwDay(V177.since):''):
+    V177.st==='missing'?'The DocuSign Connect workflow is not switched on in n8n yet.':V177.st==='nosetup'?'Not set up yet: the DocuSign app’s keys aren’t in n8n.':
+    V177.st==='err'?'Couldn’t check just now'+(V177.msg?': '+V177.msg:'.'):V177.st?'Not connected. Sign in once with DocuSign for the whole team.':'Checking…';
+  const n=V177.rows.length;
+  const acts=(on?'':(V177.st==='off'?'<button class="rd-btn sm pri v177-go" onclick="v177Connect()">Connect DocuSign</button>':''))+
+    (on?'<button class="rd-btn sm pri" onclick="v177ListOpen()">Documents sent for signature</button><button class="rd-btn sm v177-dis" onclick="v177Disconnect()">Disconnect</button>':'');
+  return '<article class="ap-int-card" data-k="docusign"><div class="hd"><div class="lg" style="background:#4c00ff;color:#fff">DS</div><h3>DocuSign</h3><span class="st '+(on?'ok':V177.st?'warn':'')+'">'+esc(stt)+'</span></div>'+
+    '<p>Send a lead’s files and client proposals for a secure e-signature from the team’s DocuSign account. Signed copies come back to the lead’s files and to HubSpot.</p>'+
+    '<div class="meta v167-two"><div class="v167-line"><b>Team login</b><span>'+esc(line)+(on&&V177.env==='demo'?'<span class="v177-test">Test mode</span>':'')+'</span></div>'+
+    (on?'<div class="v167-line"><b>Sent</b><span>'+esc(n?nwPlural(n,'document')+' sent for signature':'Nothing sent yet. Use Send for signature on a lead’s file or proposal.')+'</span></div>':'')+
+    '</div><div class="acts">'+acts+'</div></article>';
+}
+function v177Card(){
+  const grid=v113IntGrid();if(!grid)return;
+  const html=v177CardHtml(),old=grid.querySelector('.ap-int-card[data-k="docusign"]');
+  if(old)old.outerHTML=html;else grid.insertAdjacentHTML('beforeend',html);
+}
+(function(){const _ri=apRenderIntegrations;apRenderIntegrations=async function(){
+  const st=v177Load(true);
+  const r=await _ri.apply(this,arguments);
+  try{await st;if(V177.st==='on')await v177Rows(false);if(state.view==='integrations')v177Card();}catch(e){console.warn('v177 docusign card',e.message);}
+  return r;
+};})();
+
+/* ---------- envelopes ---------- */
+async function v177Rows(force){
+  if(!force&&V177.rowsAt&&Date.now()-V177.rowsAt<20000)return V177.rows;
+  if(V177.rowsBusy)return V177.rowsBusy;
+  V177.rowsBusy=(async function(){
+    let j;try{j=await apXTimed(apX(V177_HOOK,{action:'list'},V177_WF),30000);}catch(e){j={ok:false,message:e.message};}
+    if(j&&j.ok&&Array.isArray(j.rows)){V177.rows=j.rows;V177.rowsAt=Date.now();v177FileSigned();}
+    return V177.rows;
+  })().finally(function(){V177.rowsBusy=null;});
+  return V177.rowsBusy;
+}
+function v177Chip(r){return '<span class="v177-chip v177-'+v177Esc(r.status)+'">'+esc(V177_ST[r.status]||r.status||'')+'</span>';}
+function v177ForFile(id){return V177.rows.filter(function(r){return r.source==='file'&&String(r.file_id)===String(id);});}
+function v177ForProposal(email){email=String(email||'').toLowerCase();return V177.rows.filter(function(r){return r.source==='proposal'&&r.lead_email===email;});}
+function v177RowsHtml(rows,empty){
+  if(!rows.length)return '<p class="nw-muted">'+esc(empty||'Nothing has been sent for signature yet.')+'</p>';
+  const me=String(whoAmI()||'').toLowerCase();
+  return rows.map(function(r){
+    const who=(r.signers||[]).map(function(s){return esc(s.name)+(s.status==='completed'?' ✓':'');}).join(', ');
+    const can=['draft','sent','delivered'].includes(r.status);
+    return '<div class="v177-row" data-env="'+v177Esc(r.envelope_id)+'"><div><b>'+esc(r.doc_name)+'</b> '+v177Chip(r)+
+      '<div class="nw-muted nw-small">'+[r.lead_name||r.lead_email,who,r.sent_ms?'sent '+nwDay(r.sent_ms):'',r.filed_ms?'signed copy filed':''].filter(Boolean).map(function(x){return x;}).join(' · ')+'</div></div>'+
+      (can?'<button class="rd-btn sm v177-void" onclick="v177Void('+v177Esc(JSON.stringify(r.envelope_id))+')">'+(r.status==='draft'?'Set aside':'Cancel')+'</button>':'')+'</div>';
+  }).join('');
+}
+async function v177ListOpen(){
+  nwModal('v177L','<div class="nw-m-head"><div class="nw-m-titles"><div class="nw-kicker">Integrations · DocuSign</div><h2>Documents sent for signature</h2></div>'+
+    '<button type="button" class="nw-icon-btn" onclick="nwModalClose()" aria-label="Close">'+nwIc('x',18)+'</button></div>'+
+    '<div class="nw-m-body v177-m"><div class="v177-list" id="v177List"><p class="nw-muted">Asking DocuSign…</p></div>'+
+    '<div class="nw-m-foot" style="margin-top:12px"><button class="rd-btn sm" onclick="v177ListPaint(true)">Refresh</button></div></div>',true);
+  v177ListPaint(true);
+}
+async function v177ListPaint(force){
+  await v177Rows(force);const w=document.getElementById('v177List');if(!w)return;
+  w.innerHTML=v177RowsHtml(V177.rows,'Nothing has been sent for signature yet. Use Send for signature on a lead’s file or client proposal.');
+}
+function v177Void(id){
+  const r=V177.rows.find(function(x){return x.envelope_id===id;});if(!r)return;
+  if(!confirm((r.status==='draft'?'Set aside ':'Cancel the signature request for ')+r.doc_name+'? Signers can no longer sign it.'))return;
+  apXTimed(apX(V177_HOOK,{action:'void',envelope_id:id},V177_WF),30000).then(function(j){
+    if(!j||j.ok===false)return nwToast((j&&j.message)||'DocuSign didn’t cancel it. Try again.');
+    nwToast('Canceled.');V177.rowsAt=0;v177ListPaint(true);v177PaneRefresh();
+  }).catch(function(e){nwToast(e.message||'DocuSign didn’t cancel it.');});
+}
+
+/* ---------- Send for signature ---------- */
+function v177B64(buf){const u=new Uint8Array(buf);let s='';for(let i=0;i<u.length;i+=0x8000)s+=String.fromCharCode.apply(null,u.subarray(i,i+0x8000));return btoa(s);}
+function v177Pop(){
+  if(window.__v177Pop)return window.__v177Pop();
+  let w=null;try{w=window.open('about:blank','v177ds','width=1100,height=820');}catch(e){}
+  if(w){try{w.document.title='DocuSign';w.document.body.innerHTML='<p style="font:16px system-ui;margin:40px">Opening DocuSign…</p>';}catch(e){}}
+  return w;
+}
+async function v177Send(doc){
+  await v177Load();
+  if(V177.st!=='on')return nwToast(V177.st==='missing'||V177.st==='nosetup'?'DocuSign isn’t set up for the dashboard yet.':'Connect the team’s DocuSign first (Integrations).');
+  V177.open={doc:doc,signers:doc.lead_email?[{name:doc.lead_name||'',email:doc.lead_email}]:[{name:'',email:''}]};
+  nwModal('v177S','<div class="nw-m-head"><div class="nw-m-titles"><div class="nw-kicker">DocuSign'+(V177.env==='demo'?' · test mode':'')+'</div><h2>Send for signature</h2></div>'+
+    '<button type="button" class="nw-icon-btn" onclick="nwModalClose()" aria-label="Close">'+nwIc('x',18)+'</button></div>'+
+    '<div class="nw-m-body v177-m" id="v177SB"><p>Sending <b>'+esc(doc.name)+'</b>'+(doc.lead_name?' <span class="nw-muted">· '+esc(doc.lead_name)+'</span>':'')+'</p>'+
+    '<div class="v177-lbl">Who signs</div><div id="v177Signers"></div>'+
+    '<button type="button" class="rd-btn sm" onclick="v177Read();V177.open.signers.push({name:\'\',email:\'\'});v177SgPaint()">+ Add a signer</button>'+
+    '<label class="v177-chk"><input type="checkbox" id="v177Order"> Sign in this order (each signer gets it after the one before)</label>'+
+    '<label class="v177-lbl" for="v177Subj">Email subject</label><input class="nw-input" id="v177Subj" maxlength="100" value="'+v177Esc(('Please sign: '+doc.name).slice(0,100))+'">'+
+    '<label class="v177-lbl" for="v177Msg">Message (optional)</label><textarea class="nw-input" id="v177Msg" rows="3" maxlength="2000"></textarea>'+
+    '<p class="nw-muted nw-small">Next, DocuSign opens in its own window so you can place the signature and date fields, then press Send. The signed copy comes back to '+esc(doc.lead_name||'the lead')+'’s files.</p>'+
+    '<p class="v120-msg" id="v177Msg2" role="status"></p>'+
+    '<div class="nw-m-foot"><button class="rd-btn sm" onclick="nwModalClose()">Cancel</button><button class="rd-btn sm pri" id="v177Go" onclick="v177Go()">Continue to DocuSign</button></div></div>',true);
+  v177SgPaint();
+}
+function v177SgPaint(){
+  const w=document.getElementById('v177Signers');if(!w||!V177.open)return;const sg=V177.open.signers;
+  w.innerHTML=sg.map(function(x,i){return '<div class="v177-sg"><span class="v177-n">'+(i+1)+'</span>'+
+    '<input class="nw-input" data-f="name" aria-label="Signer '+(i+1)+' name" placeholder="Name" maxlength="100" value="'+v177Esc(x.name)+'">'+
+    '<input class="nw-input" data-f="email" type="email" aria-label="Signer '+(i+1)+' email" placeholder="name@example.com" maxlength="200" value="'+v177Esc(x.email)+'">'+
+    (sg.length>1?'<button type="button" class="nw-icon-btn" aria-label="Remove signer '+(i+1)+'" onclick="v177Read();V177.open.signers.splice('+i+',1);v177SgPaint()">'+nwIc('x',14)+'</button>':'<span></span>')+'</div>';}).join('');
+}
+function v177Read(){if(!V177.open)return;V177.open.signers=[].slice.call(document.querySelectorAll('#v177Signers .v177-sg')).map(function(r){return {name:r.querySelector('[data-f="name"]').value.trim(),email:r.querySelector('[data-f="email"]').value.trim()};});}
+async function v177Go(){
+  if(!V177.open||V177.open.busy)return;v177Read();
+  const say=function(t,e){v145Say('v177Msg2',t,e);};
+  const doc=V177.open.doc,sg=V177.open.signers.filter(function(x){return x.name||x.email;});
+  if(!sg.length)return say('Add who signs.',true);
+  if(sg.some(function(x){return !x.name||!/^[^\s@]+@[^\s@]+\.[a-z]{2,}$/i.test(x.email);}))return say('Each signer needs a name and an email address.',true);
+  const win=v177Pop();if(!win)return say('Your browser blocked the DocuSign window. Allow pop-ups for this site, then try again.',true);
+  const btn=document.getElementById('v177Go');V177.open.busy=true;if(btn){btn.disabled=true;btn.textContent='Sending to DocuSign…';}
+  const fail=function(t){try{win.close();}catch(e){}V177.open.busy=false;if(btn){btn.disabled=false;btn.textContent='Continue to DocuSign';}say(t,true);};
+  let b64='',name=doc.name;
+  try{
+    if(doc.html){const u=new TextEncoder().encode(doc.html);if(u.length>V177_MAX)return fail('That document is larger than 10 MB.');b64=v177B64(u);if(!/\.html?$/i.test(name))name=name+'.html';}
+    else{const r=await fetch(doc.url);if(!r.ok)throw new Error('The file couldn’t be read ('+r.status+').');const buf=await r.arrayBuffer();if(!buf.byteLength)return fail('That file is empty, so there is nothing to sign.');if(buf.byteLength>V177_MAX)return fail('That file is larger than 10 MB. DocuSign gets files up to 10 MB from the dashboard.');b64=v177B64(buf);}
+  }catch(e){return fail(e.message||'The file couldn’t be read.');}
+  let j;try{j=await apXTimed(apX(V177_HOOK,{action:'send',name:name,b64:b64,signers:sg,order:!!(document.getElementById('v177Order')||{}).checked,
+    subject:(document.getElementById('v177Subj')||{}).value||'',message:(document.getElementById('v177Msg')||{}).value||'',
+    lead_email:doc.lead_email||'',lead_name:doc.lead_name||'',source:doc.html?'proposal':'file',file_id:doc.file_id||''},V177_WF),60000);}
+  catch(e){j={ok:false,message:e.message};}
+  if(!j||j.ok===false)return fail((j&&j.message)||'DocuSign didn’t take the document. Try again.');
+  V177.rowsAt=0;nwModalClose();
+  if(!j.sender_url){try{win.close();}catch(e){}nwToast(j.warn||'Sent to DocuSign.');v177Rows(true).then(v177PaneRefresh);return;}
+  try{win.location.href=j.sender_url;}catch(e){}
+  nwToast('In the DocuSign window: place the signature fields, then press Send.');
+  v177Watch(win,j.envelope_id,doc.name);
+}
+/* while DocuSign's window is open, check every 4 s whether it went out */
+function v177Watch(win,id,name){
+  clearInterval(V177.watch);let n=0;
+  const done=function(sent){clearInterval(V177.watch);V177.watch=null;window.removeEventListener('message',onMsg);V177.rowsAt=0;
+    v177Rows(true).then(function(){v177PaneRefresh();const r=V177.rows.find(function(x){return x.envelope_id===id;});
+      nwToast(r&&r.status!=='draft'||sent?'Sent for signature: '+name+'. The signed copy is filed with the lead once everyone has signed.':name+' isn’t sent yet. It’s in the team’s DocuSign drafts, and in Documents sent for signature.');});};
+  const onMsg=function(e){if(!V167_ORIG.test(e.origin))return;const d=e.data||{};if(d.type==='ap-oauth'&&d.provider==='docusign'&&d.sent)done(!!d.ok);};
+  window.addEventListener('message',onMsg);
+  V177.watch=setInterval(async function(){
+    n++;const closed=!win||win.closed;
+    let st='';try{const j=await apXTimed(apX(V177_HOOK,{action:'sync',envelope_id:id},V177_WF),20000);st=j&&j.rows&&j.rows[0]&&j.rows[0].status||'';}catch(e){}
+    if((st&&st!=='draft')||closed||n>150){try{if(st&&st!=='draft'&&win&&!win.closed)win.close();}catch(e){}done(st&&st!=='draft');}
+  },4000);
+}
+
+/* ---------- the signed copy, filed with the lead ---------- */
+function v177LeadEmail(e){e=String(e||'');try{const L=(window._e1Last&&window._e1Last.leads)||[];const m=L.find(function(l){return String(l.email||'').toLowerCase()===e.toLowerCase();});if(m)return m.email;}catch(x){}return e;}
+async function v177FileSigned(){
+  for(const r of V177.rows){
+    if(r.status!=='completed'||r.filed_ms||!r.lead_email||V177.filing[r.envelope_id])continue;
+    V177.filing[r.envelope_id]=1;
+    try{
+      const j=await apXTimed(apX(V177_HOOK,{action:'signed',envelope_id:r.envelope_id},V177_WF),60000);
+      if(!j||!j.ok||!j.claimed||!j.b64)continue;
+      const bin=atob(j.b64),u=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)u[i]=bin.charCodeAt(i);
+      const email=v177LeadEmail(r.lead_email),base=String(r.doc_name||'Document').replace(/\.[a-z0-9]{1,5}$/i,''),fname=base.replace(/[^\w.\- ]+/g,'').trim().slice(0,80)+' - signed.pdf';
+      const path=email+'/'+Date.now()+'-'+fname.replace(/[^\w.\-]+/g,'_');
+      const res=await fetch(SUPABASE_URL+'/storage/v1/object/lead-files/'+path,{method:'POST',headers:{apikey:SUPABASE_ANON_KEY,Authorization:'Bearer '+SUPABASE_ANON_KEY,'x-upsert':'true','Content-Type':'application/pdf'},body:new Blob([u],{type:'application/pdf'})});
+      if(!res.ok)throw new Error('Storage turned the signed copy away ('+res.status+').');
+      const url=SUPABASE_URL+'/storage/v1/object/public/lead-files/'+path,note='Signed with DocuSign'+(r.completed_ms?' on '+nwDay(r.completed_ms):'');
+      const made=await apSb('lead_files',{method:'POST',headers:{Prefer:'return=representation'},body:JSON.stringify({lead_email:email,file_name:fname,file_url:url,file_path:path,stage:'manual',note:note,source:'docusign',uploaded_by:whoAmI()})});
+      if(!((made||[])[0]||{}).id)throw new Error('The signed copy was stored, but its row was not saved.');
+      try{fetch(hsSyncHook(),{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({fileUrl:url,fileName:fname,leadEmail:email,note:note,uploadedBy:whoAmI()})}).catch(function(){});}catch(e){}
+      await apXTimed(apX(V177_HOOK,{action:'filed',envelope_id:r.envelope_id},V177_WF),30000);r.filed_ms=Date.now();
+      nwToast('Signed: '+base+'. The signed copy is in '+(r.lead_name||email)+'’s files.');
+      try{Object.keys(cache).forEach(function(k){if(k.indexOf('lead_files')===0)delete cache[k];});}catch(e){}
+    }catch(e){console.warn('v177 filing',e.message);}
+    finally{delete V177.filing[r.envelope_id];}
+  }
+}
+
+/* ---------- where it shows: a lead's file preview, and the client proposal ---------- */
+function v177PaneRefresh(){try{if(document.getElementById('v153Body'))v153Paint();}catch(e){}try{document.querySelectorAll('.v132-pc[data-email]').forEach(function(c){v177PropPaint(c.dataset.email);});}catch(e){}}
+(function(){const _p=v153Paint;v153Paint=function(){
+  const r=_p.apply(this,arguments);
+  try{
+    const i=v153Item(V153.key);if(!i||!(i.kind==='upload'||i.kind==='transcript')||!i.id)return r;
+    const link=(i.fm||[]).find(function(f){return f.u&&/^https?:\/\//i.test(f.u);});if(!link)return r;
+    const foot=document.querySelector('#v153Body .nw-d-foot'),grow=foot&&foot.querySelector('.nw-grow');if(!foot)return r;
+    const lead=(V145.ws.data||{}).lead||{};
+    const b=document.createElement('button');b.type='button';b.className='nw-btn v177-send';b.textContent='Send for signature';
+    b.onclick=function(){v177Send({name:i.name+(/\.[a-z0-9]{1,5}$/i.test(i.name)?'':'.'+String(link.l||'pdf').toLowerCase().replace(/[^a-z0-9]/g,'')),url:link.u,file_id:String(i.id),lead_email:lead.email||'',lead_name:lead.prospect_name||lead.name||''});};
+    foot.insertBefore(b,grow||null);
+    const rows=v177ForFile(i.id);
+    if(rows.length){const p=document.createElement('div');p.className='v177-st nw-muted';p.innerHTML='DocuSign: '+rows.map(function(x){return v177Chip(x)+(x.filed_ms?' signed copy filed':'');}).join(' ');
+      const body=document.querySelector('#v153Body .nw-d-body');if(body)body.insertBefore(p,body.firstChild);}
+  }catch(e){console.warn('v177 preview',e.message);}
+  return r;
+};})();
+function v177PropHtml(email){
+  const o=(V132.props[email]||[])[0];if(!o)return '';
+  const css=((document.getElementById('v132css')||{}).textContent||'')+((document.getElementById('v138css')||{}).textContent||'');
+  const doc=v132DocOf(o);
+  return '<!doctype html><html><head><meta charset="utf-8"><title>'+esc((doc.kicker||'Proposal')+(doc.client?' · '+doc.client:''))+'</title><style>'+css+
+    'html,body{margin:0;background:#fff}.v132-doc{background:none;padding:0;gap:0;display:block}.v132-page{box-shadow:none;border-radius:0;max-width:none;padding:.6in .6in}.v132-sec{break-inside:avoid-page}</style></head><body>'+v132DocHtml(o)+'</body></html>';
+}
+function v177SendProp(email){
+  const o=(V132.props[email]||[])[0];if(!o)return;const d=v132DocOf(o)||{};
+  const L=((window._e1Last&&window._e1Last.leads)||[]).find(function(l){return l.email===email;})||{};
+  v177Send({name:((d.kicker||'Proposal')+(d.client?' - '+d.client:'')).slice(0,140)+'.html',html:v177PropHtml(email),lead_email:email,lead_name:L.prospect_name||L.name||d.client||''});
+}
+function v177PropPaint(email){
+  const card=document.querySelector('.v132-pc[data-email="'+CSS.escape(email)+'"]');if(!card)return;
+  const bar=card.querySelector('.v132-dbar');if(!bar)return;
+  const old=card.querySelector('.v177-st');if(old)old.remove();
+  const rows=v177ForProposal(email);
+  if(rows.length){const p=document.createElement('div');p.className='v177-st nw-muted';p.innerHTML='DocuSign: '+v177Chip(rows[0])+(rows[0].filed_ms?' · signed copy in the lead’s files':'');bar.insertAdjacentElement('afterend',p);}
+}
+/* the proposal's toolbar: Send for signature next to Save as PDF (not while editing) */
+(function(){const _b=v132DocBar;v132DocBar=function(email){
+  let s=_b.apply(this,arguments);
+  try{if(V132.edit!==email)s=s.replace('<span class="note">','<button class="rd-btn sm v177-send" onclick="v177SendProp(\''+esc(email)+'\')">Send for signature</button><span class="note">');}catch(e){}
+  return s;
+};})();
+(function(){const _o=v132Open;v132Open=function(email){const r=_o.apply(this,arguments);try{v177PropPaint(email);}catch(e){}return r;};})();
+/* signed copies are filed when the list is read: on Integrations, after sign-in and every 5 minutes once connected */
+(function(){
+  /* only in a browser that has seen DocuSign connected, so nobody else pays an n8n run for it */
+  const _a=apAfterLogin;apAfterLogin=function(){const r=_a.apply(this,arguments);let seen=false;try{seen=!!localStorage.getItem('ap.v177.on');}catch(e){}if(seen)setTimeout(function(){v177Load(true).then(function(){if(V177.st==='on')v177Rows(true);}).catch(function(){});},4000);return r;};
+  setInterval(function(){if(V177.st==='on'&&document.visibilityState==='visible')v177Rows(true).catch(function(){});},300000);
+})();
+/*@@v177end*/
+</script>
 
 
 
