@@ -64079,7 +64079,7 @@ function v177RowsHtml(rows,empty){
     const can=['draft','sent','delivered'].includes(r.status);
     return '<div class="v177-row" data-env="'+v177Esc(r.envelope_id)+'"><div><b>'+esc(r.doc_name)+'</b> '+v177Chip(r)+
       '<div class="nw-muted nw-small">'+[r.lead_name||r.lead_email,who,r.sent_ms?'sent '+nwDay(r.sent_ms):'',r.filed_ms?'signed copy filed':''].filter(Boolean).map(function(x){return x;}).join(' · ')+'</div></div>'+
-      (can?'<button class="rd-btn sm v177-void" onclick="v177Void('+v177Esc(JSON.stringify(r.envelope_id))+')">'+(r.status==='draft'?'Set aside':'Cancel')+'</button>':'')+'</div>';
+      '<div class="v178-acts">'+v178SignBtn(r)+(can?'<button class="rd-btn sm v177-void" onclick="v177Void('+v177Esc(JSON.stringify(r.envelope_id))+')">'+(r.status==='draft'?'Set aside':'Cancel')+'</button>':'')+'</div></div>';
   }).join('');
 }
 async function v177ListOpen(){
@@ -64119,10 +64119,13 @@ async function v177Send(doc){
     '<div class="nw-m-body v177-m" id="v177SB"><p>Sending <b>'+esc(doc.name)+'</b>'+(doc.lead_name?' <span class="nw-muted">· '+esc(doc.lead_name)+'</span>':'')+'</p>'+
     '<div class="v177-lbl">Who signs</div><div id="v177Signers"></div>'+
     '<button type="button" class="rd-btn sm" onclick="v177Read();V177.open.signers.push({name:\'\',email:\'\'});v177SgPaint()">+ Add a signer</button>'+
+    /* v178: sign here, on this computer (no email), or by email from DocuSign as before */
+    v178HowHtml()+
+    '<div id="v178Mail"'+(v178How()==='here'?' hidden':'')+'>'+
     '<label class="v177-chk"><input type="checkbox" id="v177Order"> Sign in this order (each signer gets it after the one before)</label>'+
     '<label class="v177-lbl" for="v177Subj">Email subject</label><input class="nw-input" id="v177Subj" maxlength="100" value="'+v177Esc(('Please sign: '+doc.name).slice(0,100))+'">'+
-    '<label class="v177-lbl" for="v177Msg">Message (optional)</label><textarea class="nw-input" id="v177Msg" rows="3" maxlength="2000"></textarea>'+
-    '<p class="nw-muted nw-small">Next, DocuSign opens in its own window so you can place the signature and date fields, then press Send. The signed copy comes back to '+esc(doc.lead_name||'the lead')+'’s files.</p>'+
+    '<label class="v177-lbl" for="v177Msg">Message (optional)</label><textarea class="nw-input" id="v177Msg" rows="3" maxlength="2000"></textarea></div>'+
+    '<p class="nw-muted nw-small" id="v178Note">'+v178NoteText(v178How(),doc)+'</p>'+
     '<p class="v120-msg" id="v177Msg2" role="status"></p>'+
     '<div class="nw-m-foot"><button class="rd-btn sm" onclick="nwModalClose()">Cancel</button><button class="rd-btn sm pri" id="v177Go" onclick="v177Go()">Continue to DocuSign</button></div></div>',true);
   v177SgPaint();
@@ -64149,21 +64152,25 @@ async function v177Go(){
     if(doc.html){const u=new TextEncoder().encode(doc.html);if(u.length>V177_MAX)return fail('That document is larger than 10 MB.');b64=v177B64(u);if(!/\.html?$/i.test(name))name=name+'.html';}
     else{const r=await fetch(doc.url);if(!r.ok)throw new Error('The file couldn’t be read ('+r.status+').');const buf=await r.arrayBuffer();if(!buf.byteLength)return fail('That file is empty, so there is nothing to sign.');if(buf.byteLength>V177_MAX)return fail('That file is larger than 10 MB. DocuSign gets files up to 10 MB from the dashboard.');b64=v177B64(buf);}
   }catch(e){return fail(e.message||'The file couldn’t be read.');}
-  let j;try{j=await apXTimed(apX(V177_HOOK,{action:'send',name:name,b64:b64,signers:sg,order:!!(document.getElementById('v177Order')||{}).checked,
-    subject:(document.getElementById('v177Subj')||{}).value||'',message:(document.getElementById('v177Msg')||{}).value||'',
-    lead_email:doc.lead_email||'',lead_name:doc.lead_name||'',source:doc.html?'proposal':'file',file_id:doc.file_id||''},V177_WF),60000);}
+  const here=v178How()==='here';
+  let j;try{j=await apXTimed(apX(V177_HOOK,Object.assign({action:'send',name:name,b64:b64,signers:sg,order:here||!!(document.getElementById('v177Order')||{}).checked,
+    subject:(document.getElementById('v177Subj')||{}).value||'',message:here?'':(document.getElementById('v177Msg')||{}).value||'',
+    lead_email:doc.lead_email||'',lead_name:doc.lead_name||'',source:doc.html?'proposal':'file',file_id:doc.file_id||''},v178Body(here)),V177_WF),60000);}
   catch(e){j={ok:false,message:e.message};}
   if(!j||j.ok===false)return fail((j&&j.message)||'DocuSign didn’t take the document. Try again.');
   V177.rowsAt=0;nwModalClose();
   if(!j.sender_url){try{win.close();}catch(e){}nwToast(j.warn||'Sent to DocuSign.');v177Rows(true).then(v177PaneRefresh);return;}
   try{win.location.href=j.sender_url;}catch(e){}
-  nwToast('In the DocuSign window: place the signature fields, then press Send.');
-  v177Watch(win,j.envelope_id,doc.name);
+  nwToast(here&&j.here?'In the DocuSign window: place the signature fields, then press Send. The signing page opens right after.':'In the DocuSign window: place the signature fields, then press Send.');
+  v177Watch(win,j.envelope_id,doc.name,here&&j.here);
 }
 /* while DocuSign's window is open, check every 4 s whether it went out */
-function v177Watch(win,id,name){
-  clearInterval(V177.watch);let n=0;
-  const done=function(sent){clearInterval(V177.watch);V177.watch=null;window.removeEventListener('message',onMsg);V177.rowsAt=0;
+function v177Watch(win,id,name,here){
+  clearInterval(V177.watch);let n=0,over=false;
+  const done=async function(sent){if(over)return;over=true;clearInterval(V177.watch);V177.watch=null;window.removeEventListener('message',onMsg);V177.rowsAt=0;
+    /* v178: this envelope is asked about first, so the list doesn't show it as a draft for another minute */
+    if(sent)try{await apXTimed(apX(V177_HOOK,{action:'sync',envelope_id:id},V177_WF),20000);}catch(e){}
+    if(sent&&here)return v178Sign(win,id,name);
     v177Rows(true).then(function(){v177PaneRefresh();const r=V177.rows.find(function(x){return x.envelope_id===id;});
       nwToast(r&&r.status!=='draft'||sent?'Sent for signature: '+name+'. The signed copy is filed with the lead once everyone has signed.':name+' isn’t sent yet. It’s in the team’s DocuSign drafts, and in Documents sent for signature.');});};
   const onMsg=function(e){if(!V167_ORIG.test(e.origin))return;const d=e.data||{};if(d.type==='ap-oauth'&&d.provider==='docusign'&&d.sent)done(!!d.ok);};
@@ -64171,7 +64178,7 @@ function v177Watch(win,id,name){
   V177.watch=setInterval(async function(){
     n++;const closed=!win||win.closed;
     let st='';try{const j=await apXTimed(apX(V177_HOOK,{action:'sync',envelope_id:id},V177_WF),20000);st=j&&j.rows&&j.rows[0]&&j.rows[0].status||'';}catch(e){}
-    if((st&&st!=='draft')||closed||n>150){try{if(st&&st!=='draft'&&win&&!win.closed)win.close();}catch(e){}done(st&&st!=='draft');}
+    if((st&&st!=='draft')||closed||n>150){try{if(!here&&st&&st!=='draft'&&win&&!win.closed)win.close();}catch(e){}done(st&&st!=='draft');}
   },4000);
 }
 
@@ -64252,6 +64259,179 @@ function v177PropPaint(email){
   setInterval(function(){if(V177.st==='on'&&document.visibilityState==='visible')v177Rows(true).catch(function(){});},300000);
 })();
 /*@@v177end*/
+</script>
+<style id="v178css">
+/* ===================== v178 · DocuSign: sign here, on the dashboard ===================== */
+.v178-how{display:grid;gap:8px;margin:4px 0 10px}
+.v178-how label{display:flex;gap:10px;align-items:flex-start;border:1px solid var(--nw-line,#e5e7eb);border-radius:10px;padding:10px 12px;cursor:pointer;line-height:1.35}
+.v178-how label:has(input:checked){border-color:#4c00ff;box-shadow:0 0 0 1px #4c00ff inset}
+.v178-how input{margin-top:3px;flex:none}
+.v178-how .nw-small{display:block;margin-top:2px}
+.v178-acts{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end;flex:none}
+.v177-st .v178-sign{margin-left:8px}
+</style>
+<script id="v178js">
+/* ===================== v178 · DocuSign: sign here, on the dashboard ===================== */
+/* Kaeser, Dec 25: "I want to sign directly from the dashboard". The Send window asks how they sign: Sign here now (on this
+   computer, one after another, no email: DocuSign's embedded signing, each signer with a clientUserId) or Email them a link
+   (as in v177). Signing here: DocuSign's window opens to place the fields as before; after Send it comes back to
+   oauth-done.html with keep=1, so it stays open, and the dashboard takes the same window to the signing page (Dashboard ·
+   DocuSign's sign action), then the next signer's, then files the signed copy. Sign now (a lead's file preview, the client
+   proposal, Documents sent for signature) opens the signing page again for anyone still to sign here. Also: the dashboard asks
+   DocuSign again about an envelope when you come back to its tab, and every 2 minutes while one is out (it only did every 5). */
+const V178={busy:null,sign:null,ticks:0};
+const V178_DONE_RX=/^https:\/\/aiparagon(-[a-z0-9-]+-kaesers-projects)?\.vercel\.app$/;
+function v178Wait(ms){return new Promise(function(r){setTimeout(r,ms);});}
+/* the return page on this address (a preview's own), else n8n uses the live one */
+function v178Done(){try{return V178_DONE_RX.test(location.origin)?location.origin+'/oauth-done.html':'';}catch(e){return '';}}
+function v178Body(here){const d=v178Done(),o={};if(here)o.here=true;if(d)o.return_to=d;return o;}
+function v178How(){
+  const c=document.querySelector('input[name="v178How"]:checked');if(c)return c.value==='email'?'email':'here';
+  let v='';try{v=localStorage.getItem('ap.v178.how')||'';}catch(e){}return v==='email'?'email':'here';
+}
+function v178NoteText(how,doc){
+  const who=esc((doc&&doc.lead_name)||'the lead');
+  return how==='here'?'Next, DocuSign opens in its own window: place the signature and date fields, then press Send. The signing page opens right after in that window, for each signer in turn. No email goes out. The signed copy comes back to '+who+'’s files.':
+    'Next, DocuSign opens in its own window so you can place the signature and date fields, then press Send. The signed copy comes back to '+who+'’s files.';
+}
+function v178HowHtml(){
+  const h=v178How(),r=function(v,t,s){return '<label><input type="radio" name="v178How" value="'+v+'"'+(h===v?' checked':'')+' onchange="v178SetHow(this.value)"><span><b>'+t+'</b><span class="nw-muted nw-small">'+s+'</span></span></label>';};
+  return '<div class="v177-lbl" id="v178HowL">How they sign</div><div class="v178-how" role="radiogroup" aria-labelledby="v178HowL">'+
+    r('here','Sign here now','On this computer, one after another. No email goes out.')+
+    r('email','Email them a link','DocuSign emails each signer a link to sign.')+'</div>';
+}
+function v178SetHow(v){
+  v=v==='email'?'email':'here';try{localStorage.setItem('ap.v178.how',v);}catch(e){}
+  const m=document.getElementById('v178Mail');if(m)m.hidden=v==='here';
+  const n=document.getElementById('v178Note');if(n)n.innerHTML=v178NoteText(v,V177.open&&V177.open.doc);
+}
+function v178Shut(win){try{if(win&&!win.closed)win.close();}catch(e){}}
+/* still to sign here: out for signature, with a signer who signs on the dashboard and hasn't yet */
+function v178Pending(r){
+  return !!r&&['sent','delivered'].includes(r.status)&&(r.signers||[]).some(function(s){return s.here&&!['completed','signed','declined'].includes(String(s.status||'').toLowerCase());});
+}
+function v178SignBtn(r,cls){return v178Pending(r)?'<button type="button" class="'+(cls||'rd-btn sm pri')+' v178-sign" onclick="v178SignNow('+v177Esc(JSON.stringify(r.envelope_id))+')">Sign now</button>':'';}
+/* DocuSign's signing page for the next one signing here, in the window given */
+async function v178Sign(win,id,name,tries){
+  tries=tries||0;V178.busy=id;
+  let j;try{j=await apXTimed(apX(V177_HOOK,Object.assign({action:'sign',envelope_id:id},v178Body(false)),V177_WF),30000);}catch(e){j={ok:false,message:e.message};}
+  if(j&&j.ok===false&&j.code==='not_sent'&&tries<4){await v178Wait(2000);return v178Sign(win,id,name,tries+1);}
+  if(!j||j.ok===false){
+    V178.busy=null;
+    if(j&&j.code==='signed')return v178Finished(win,id,name);
+    v178Shut(win);v178Refresh(true);
+    return nwToast((j&&j.message)||'DocuSign didn’t open the signing page. Use Sign now to try again.');
+  }
+  let went=false;if(win&&!win.closed){try{win.location.href=j.url;went=true;}catch(e){}}
+  V178.busy=null;
+  if(!went){v178Refresh(true);return v178Offer(id,name,j.signer);}
+  nwToast('Signing page open for '+(j.signer||'the signer')+(j.left?'. Then '+nwPlural(j.left,'more signer')+'.':'.'));
+  v178Watch(win,id,name);
+}
+/* while the signing page is open: DocuSign's return page tells this window how it went; a window closed with no word is asked about once */
+function v178Watch(win,id,name){
+  v178Stop();let over=false;const t0=Date.now();
+  const end=function(){if(over)return false;over=true;v178Stop();return true;};
+  const onMsg=function(e){
+    if(!V167_ORIG.test(e.origin))return;const d=e.data||{};
+    if(d.type!=='ap-oauth'||d.provider!=='docusign'||!d.signed||!end())return;
+    const ev=String(d.event||'');
+    if(ev==='signing_complete'&&d.keep)return v178Sign(win,id,name);
+    if(ev==='signing_complete')return v178Finished(win,id,name);
+    v178After(ev,id,name);
+  };
+  window.addEventListener('message',onMsg);
+  const tick=setInterval(function(){
+    if(over)return;
+    if(Date.now()-t0>30*60000){end();return;}
+    if(!win||win.closed){if(end())v178Check(id,name);}
+  },1500);
+  V178.sign={id:id,stop:function(){clearInterval(tick);window.removeEventListener('message',onMsg);}};
+}
+function v178Stop(){if(V178.sign){try{V178.sign.stop();}catch(e){}V178.sign=null;}}
+async function v178Sync(id){
+  try{const j=await apXTimed(apX(V177_HOOK,{action:'sync',envelope_id:id},V177_WF),20000);return (j&&j.rows&&j.rows[0])||null;}catch(e){return null;}
+}
+/* the window closed with no word from DocuSign: ask once where it stands */
+async function v178Check(id,name){
+  const r=await v178Sync(id);
+  if(r&&r.status==='completed')return v178Finished(null,id,name);
+  await v178Refresh(true);
+  if(r&&r.status==='declined')return nwToast('Declined: '+name+'. It won’t be signed.');
+  if(r&&v178Pending(r))nwToast('Not signed yet: '+name+'. When they’re ready, use Sign now on it.');
+}
+function v178After(ev,id,name){
+  v178Refresh(true);
+  if(ev==='decline')return nwToast('Declined: '+name+'. It won’t be signed.');
+  if(ev==='cancel')return nwToast('Not signed yet: '+name+'. When they’re ready, use Sign now on it.');
+  if(ev==='session_timeout'||ev==='ttl_expired')return nwToast('The signing page timed out before it was signed. Use Sign now on '+name+' to open it again.');
+  nwToast('DocuSign closed the signing page before it was signed. Use Sign now on '+name+' to open it again.');
+}
+/* signed by everyone here: DocuSign can take a few seconds to call it done, then the copy is filed */
+async function v178Finished(win,id,name){
+  setTimeout(function(){v178Shut(win);},3000);
+  nwToast('Signed: '+name+'. Filing the signed copy…');
+  let r=null;
+  for(let i=0;i<10;i++){r=await v178Sync(id);if(r&&['completed','declined','voided'].includes(r.status))break;await v178Wait(3000);}
+  V177.rowsAt=0;await v178Refresh(true);
+  if(!r||r.status!=='completed')nwToast('Signed. DocuSign is still finishing it, so the signed copy is filed in a few minutes.');
+}
+/* the signing page couldn't open in DocuSign's window (it was closed): a button, so the browser lets the new window open */
+function v178Offer(id,name,signer){
+  nwModal('v178O','<div class="nw-m-head"><div class="nw-m-titles"><div class="nw-kicker">DocuSign</div><h2>Ready to sign</h2></div>'+
+    '<button type="button" class="nw-icon-btn" onclick="nwModalClose()" aria-label="Close">'+nwIc('x',18)+'</button></div>'+
+    '<div class="nw-m-body v177-m"><p><b>'+esc(name)+'</b> is out for signature. Open DocuSign’s signing page'+(signer?' for '+esc(signer):'')+' here.</p>'+
+    '<div class="nw-m-foot"><button class="rd-btn sm" onclick="nwModalClose()">Not now</button><button class="rd-btn sm pri v178-sign" onclick="v178SignNow('+v177Esc(JSON.stringify(id))+')">Sign now</button></div></div>');
+}
+function v178SignNow(id){
+  const r=V177.rows.find(function(x){return x.envelope_id===id;})||{};
+  const win=v177Pop();if(!win)return nwToast('Your browser blocked the DocuSign window. Allow pop-ups for this site, then try again.');
+  if(document.getElementById('v178O'))try{nwModalClose();}catch(e){}
+  v178Stop();v178Sign(win,id,r.doc_name||'The document');
+}
+/* read the list again; draw again only when something changed */
+function v178Sig(){return V177.rows.map(function(r){return r.envelope_id+':'+r.status+':'+(r.filed_ms?1:0)+':'+(r.signers||[]).map(function(s){return s.status;}).join(',');}).join('|');}
+async function v178Refresh(force){
+  const before=v178Sig();if(force)V177.rowsAt=0;
+  try{await v177Rows(true);}catch(e){}
+  if(v178Sig()!==before||force){v177PaneRefresh();if(document.getElementById('v177List'))v177ListPaint(false);}
+}
+function v178Out(){return V177.rows.some(function(r){return (['sent','delivered'].includes(r.status)&&Date.now()-Number(r.sent_ms||0)<2*864e5)||(r.status==='completed'&&!r.filed_ms);});}
+/* Sign now on a lead's file preview, and on the client proposal */
+(function(){const _p=v153Paint;v153Paint=function(){
+  const r=_p.apply(this,arguments);
+  try{
+    const i=v153Item(V153.key);if(!i||!i.id)return r;
+    const row=v177ForFile(i.id).find(v178Pending);if(!row)return r;
+    const send=document.querySelector('#v153Body .nw-d-foot .v177-send');if(!send)return r;
+    send.insertAdjacentHTML('beforebegin',v178SignBtn(row,'nw-btn nw-btn-primary'));
+  }catch(e){console.warn('v178 preview',e.message);}
+  return r;
+};})();
+(function(){const _p=v177PropPaint;v177PropPaint=function(email){
+  const r=_p.apply(this,arguments);
+  try{
+    const card=document.querySelector('.v132-pc[data-email="'+CSS.escape(email)+'"]'),st=card&&card.querySelector('.v177-st');
+    const row=v177ForProposal(email)[0];if(st&&v178Pending(row))st.insertAdjacentHTML('beforeend',v178SignBtn(row,'rd-btn sm pri'));
+  }catch(e){console.warn('v178 proposal',e.message);}
+  return r;
+};})();
+/* a signed copy just filed shows on the open preview and proposal at once */
+(function(){const _f=v177FileSigned;v177FileSigned=async function(){
+  const n=function(){return V177.rows.filter(function(x){return x.filed_ms;}).length;},a=n();
+  const r=await _f.apply(this,arguments);
+  try{if(n()!==a){v177PaneRefresh();if(document.getElementById('v177List'))v177ListPaint(false);}}catch(e){}
+  return r;
+};})();
+/* back on the dashboard's tab, and every 2 minutes while something is out: ask DocuSign again */
+document.addEventListener('visibilitychange',function(){
+  if(document.visibilityState!=='visible'||V177.st!=='on'||V177.watch||V178.busy||V178.sign)return;
+  if(!V177.rows.some(function(r){return ['draft','sent','delivered'].includes(r.status)||(r.status==='completed'&&!r.filed_ms);}))return;
+  if(V177.rowsAt&&Date.now()-V177.rowsAt<15000)return;
+  v178Refresh(false).catch(function(){});
+});
+setInterval(function(){if(V177.st==='on'&&document.visibilityState==='visible'&&!V177.watch&&!V178.busy&&!V178.sign&&v178Out())v178Refresh(false).catch(function(){});},120000);
+/*@@v178end*/
 </script>
 
 

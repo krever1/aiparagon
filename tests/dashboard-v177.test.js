@@ -62,6 +62,7 @@ const PDF = Buffer.from('%PDF-1.4 a QA form to sign');
     await page.route('**/storage/v1/object/public/lead-files/**', (route) => route.fulfill({ status: 200, contentType: 'application/pdf', headers: { 'access-control-allow-origin': '*' }, body: PDF }));
     await ctx.addInitScript(() => {
       window.__qaToasts = [];
+      try { localStorage.setItem('ap.v178.how', 'email'); } catch (e) {} // v178: these send by email; signing here is tests/dashboard-v178.test.js
       window.__pops = []; window.__v177Pop = () => { const w = { closed: false, location: { href: 'about:blank' }, close() { this.closed = true; } }; window.__pops.push(w); return w; };
     });
     await page.setViewportSize({ width: o.width || 1440, height: 900 });
