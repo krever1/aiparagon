@@ -64199,9 +64199,10 @@ async function v177FileSigned(){
       const url=SUPABASE_URL+'/storage/v1/object/public/lead-files/'+path,note='Signed with DocuSign'+(r.completed_ms?' on '+nwDay(r.completed_ms):'');
       const made=await apSb('lead_files',{method:'POST',headers:{Prefer:'return=representation'},body:JSON.stringify({lead_email:email,file_name:fname,file_url:url,file_path:path,stage:'manual',note:note,source:'docusign',uploaded_by:whoAmI()})});
       if(!((made||[])[0]||{}).id)throw new Error('The signed copy was stored, but its row was not saved.');
+      try{if(typeof v179Filed==='function')v179Filed(r,email,made[0],url);}catch(e){}   /* v179: the open workspace shows it at once */
       try{fetch(hsSyncHook(),{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({fileUrl:url,fileName:fname,leadEmail:email,note:note,uploadedBy:whoAmI()})}).catch(function(){});}catch(e){}
       await apXTimed(apX(V177_HOOK,{action:'filed',envelope_id:r.envelope_id},V177_WF),30000);r.filed_ms=Date.now();
-      nwToast('Signed: '+base+'. The signed copy is in '+(r.lead_name||email)+'’s files.');
+      nwToast('Signed: '+base+'. The signed copy is in '+(r.lead_name||email)+'’s files'+(typeof v179Where==='function'?v179Where(r):'')+'.');   /* v179: and in which folder */
       try{Object.keys(cache).forEach(function(k){if(k.indexOf('lead_files')===0)delete cache[k];});}catch(e){}
     }catch(e){console.warn('v177 filing',e.message);}
     finally{delete V177.filing[r.envelope_id];}
@@ -64432,6 +64433,141 @@ document.addEventListener('visibilitychange',function(){
 });
 setInterval(function(){if(V177.st==='on'&&document.visibilityState==='visible'&&!V177.watch&&!V178.busy&&!V178.sign&&v178Out())v178Refresh(false).catch(function(){});},120000);
 /*@@v178end*/
+</script>
+<style id="v179css">
+.v177-st .v179-open{margin-left:8px;vertical-align:middle}
+.v179-from{margin:0 0 10px}
+</style>
+<script id="v179js">
+/* v179 (Dec 28, Kaeser's test: the signed copy was filed, but he looked for it in the original's folder and on the
+   original's PDF). A signed copy shows in the folder of the document it was signed from, until someone moves it (worked
+   out as the workspace draws, so nothing new is saved and copies filed before follow too), the toast names that folder,
+   and the original's preview and the client proposal have Open the signed copy. The signed copy's own preview says
+   which document it was signed from. */
+const V179={made:{}};
+function v179Low(s){return String(s||'').toLowerCase();}
+/* the signed copy's name, as v177FileSigned writes it */
+function v179Name(doc){const base=String(doc||'Document').replace(/\.[a-z0-9]{1,5}$/i,'');return base.replace(/[^\w.\- ]+/g,'').trim().slice(0,80)+' - signed.pdf';}
+/* the lead's files and workspace settings the dashboard holds now */
+function v179Files(email){const D=V145.ws.data||{};if(!D.lead||v179Low(D.lead.email)!==v179Low(email))return [];return D.files||[];}
+function v179Ws(email){const m=(V145.ws.meta||{})[v179Low(email)]||{};return {folders:Array.isArray(m.folders)?m.folders:[],items:m.items||{}};}
+function v179Folders(email){
+  let st=[];try{st=v136Stages().map(function(s){return {id:s.key,name:s.name};});}catch(e){}
+  return st.concat(v179Ws(email).folders.map(function(f){return {id:f.id,name:f.name};}));
+}
+function v179Ok(email,id){return id&&v179Folders(email).some(function(f){return f.id===id;})?id:'';}
+/* the folder a lead's file shows in: the one it was put in, else its stage's */
+function v179FileFolder(email,f){
+  if(!f)return '';
+  const m=v179Ws(email).items['f:'+f.id]||{};
+  return v179Ok(email,m.folder!=null?m.folder:(v145StageOfAgent(f.stage)||''));
+}
+/* where an envelope's original sits: an uploaded file's folder, the client proposal's stage folder */
+function v179FolderOf(r){
+  if(!r)return '';
+  const em=r.lead_email;
+  if(r.source==='proposal')return v179Ok(em,'proposal');
+  if(!r.file_id)return '';
+  const m=v179Ws(em).items['f:'+r.file_id]||{};
+  if(m.folder!=null)return v179Ok(em,m.folder);
+  return v179FileFolder(em,v179Files(em).find(function(x){return String(x.id)===String(r.file_id);}));
+}
+function v179Where(r){
+  try{const id=v179FolderOf(r);if(!id)return '';const f=v179Folders(r.lead_email).find(function(x){return x.id===id;});return f?', in the '+f.name+' folder':'';}catch(e){return '';}
+}
+/* the envelope a signed copy came from: the one filed in this session, else a completed one whose name gives it */
+function v179EnvOf(f){
+  const k=Object.keys(V179.made).find(function(e){return String(V179.made[e].id)===String(f.id);});
+  const rows=(V177.rows||[]).filter(function(r){return r.status==='completed'&&v179Low(r.lead_email)===v179Low(f.lead_email);});
+  if(k){const r=rows.find(function(x){return x.envelope_id===k;});if(r)return r;}
+  return rows.filter(function(r){return v179Name(r.doc_name)===f.file_name;}).sort(function(a,b){return (b.completed_ms||0)-(a.completed_ms||0);})[0]||null;
+}
+/* a signed copy's original among the lead's files, when no envelope says (by name, the name given in the workspace too) */
+function v179OrigByName(f){
+  const meta=v179Ws(f.lead_email).items;
+  return v179Files(f.lead_email).find(function(x){return x.source!=='docusign'&&String(x.id)!==String(f.id)&&(v179Name(x.file_name)===f.file_name||((meta['f:'+x.id]||{}).name&&v179Name(meta['f:'+x.id].name)===f.file_name));})||null;
+}
+function v179OrigOf(f){
+  const r=v179EnvOf(f);
+  if(r){if(r.source==='proposal')return {proposal:true,r:r};const o=v179Files(f.lead_email).find(function(x){return String(x.id)===String(r.file_id);});return o?{file:o,r:r}:{r:r};}
+  const o=v179OrigByName(f);return o?{file:o}:null;
+}
+/* a signed copy, for an envelope: the row filed in this session, else the lead's DocuSign file with its name, filed after it completed */
+function v179SignedOf(r){
+  const mk=V179.made[r.envelope_id],files=v179Files(r.lead_email);
+  let f=mk&&files.find(function(x){return String(x.id)===String(mk.id);});
+  if(!f){
+    const c=files.filter(function(x){return x.source==='docusign'&&x.file_name===v179Name(r.doc_name);});
+    const t=r.completed_ms||0;
+    f=c.filter(function(x){const d=Date.parse(x.created_at||'');return !t||!isFinite(d)||d>=t-120000;}).sort(function(a,b){return String(a.created_at||'').localeCompare(String(b.created_at||''));})[0]||c[0];
+  }
+  return f||(mk?{id:mk.id,file_url:mk.url,off:true}:null);
+}
+function v179OpenBtn(r){
+  const f=v179SignedOf(r);if(!f)return '';
+  let it=null;try{it=!f.off&&v153Item('f:'+f.id);}catch(e){}
+  if(it)return '<button type="button" class="nw-btn nw-btn-sm v179-open" onclick="v179Open('+esc(JSON.stringify(String(f.id)))+')">Open the signed copy</button>';
+  return /^https:\/\//.test(f.file_url||'')?'<a class="nw-btn nw-btn-sm v179-open" href="'+esc(f.file_url)+'" target="_blank" rel="noopener">Open the signed copy</a>':'';
+}
+function v179Open(id){try{v153Open('f:'+id,'preview');}catch(e){}}
+/* right after filing: the open workspace has the new file at once (the read cache is already cleared) */
+function v179Filed(r,email,row,url){
+  V179.made[r.envelope_id]={id:row.id,url:url};
+  const D=V145.ws.data;
+  if(D&&D.lead&&v179Low(D.lead.email)===v179Low(email)){
+    D.files=[row].concat((D.files||[]).filter(function(x){return String(x.id)!==String(row.id);}));
+    try{v145WsPaint();}catch(e){}
+  }
+}
+/* the workspace: a signed copy nobody has filed shows in its original's folder */
+(function(){const _i=v145WsItems;v145WsItems=function(){
+  const list=_i.apply(this,arguments);
+  try{
+    const D=V145.ws.data||{},em=D.lead&&D.lead.email,meta=v145WsMine().items,files=D.files||[];
+    if(em)list.forEach(function(it){
+      if(it.kind!=='upload'||it.folder||!it.id)return;
+      if((meta[it.key]||{}).folder!=null)return;
+      const f=files.find(function(x){return String(x.id)===String(it.id);});if(!f||f.source!=='docusign')return;
+      const o=v179OrigOf(f);if(!o)return;
+      const id=o.r?v179FolderOf(o.r):'';
+      it.folder=id||(o.file?v179FileFolder(em,o.file):'');
+    });
+  }catch(e){}
+  return list;
+};})();
+/* the original's preview: Open the signed copy; the signed copy's preview: which document it was signed from */
+(function(){const _p=v153Paint;v153Paint=function(){
+  const res=_p.apply(this,arguments);
+  try{
+    const i=v153Item(V153.key);if(!i||!i.id||!(i.kind==='upload'||i.kind==='transcript'))return res;
+    const st=document.querySelector('#v153Body .v177-st');
+    if(st&&!st.querySelector('.v179-open')){const r=v177ForFile(i.id).filter(function(x){return x.filed_ms;})[0];if(r){const b=v179OpenBtn(r);if(b)st.insertAdjacentHTML('beforeend',' '+b);}}
+    const f=v179Files(((V145.ws.data||{}).lead||{}).email).find(function(x){return String(x.id)===String(i.id);});
+    if(f&&f.source==='docusign'&&!document.querySelector('#v153Body .v179-from')){
+      const o=v179OrigOf(f),body=document.querySelector('#v153Body .nw-d-body');
+      if(o&&body){
+        let from='';
+        if(o.file){const oi=v153Item('f:'+o.file.id);from=oi?'<button type="button" class="nw-btn nw-btn-sm" onclick="v179Open('+esc(JSON.stringify(String(o.file.id)))+')">Open the original</button>':'';}
+        const nm=o.file?((v145WsMine().items['f:'+o.file.id]||{}).name||o.file.file_name):o.proposal?'the client proposal':'';
+        const p=document.createElement('div');p.className='v179-from nw-muted';
+        p.innerHTML='Signed with DocuSign'+(nm?' from '+esc(nm):'')+(o.r&&o.r.completed_ms?' on '+esc(nwDay(o.r.completed_ms)):'')+'. '+from;
+        body.insertBefore(p,body.firstChild);
+      }
+    }
+  }catch(e){console.warn('v179 preview',e.message);}
+  return res;
+};})();
+/* the client proposal: Open the signed copy next to its status */
+(function(){const _pp=v177PropPaint;v177PropPaint=function(email){
+  const res=_pp.apply(this,arguments);
+  try{
+    const card=document.querySelector('.v132-pc[data-email="'+CSS.escape(email)+'"]'),st=card&&card.querySelector('.v177-st');
+    const r=v177ForProposal(email).filter(function(x){return x.filed_ms;})[0];
+    if(st&&r&&!st.querySelector('.v179-open')){const b=v179OpenBtn(r);if(b)st.insertAdjacentHTML('beforeend',' '+b);}
+  }catch(e){}
+  return res;
+};})();
+/*@@v179end*/
 </script>
 
 
