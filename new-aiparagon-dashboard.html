@@ -64456,21 +64456,28 @@ function v179Folders(email){
   return st.concat(v179Ws(email).folders.map(function(f){return {id:f.id,name:f.name};}));
 }
 function v179Ok(email,id){return id&&v179Folders(email).some(function(f){return f.id===id;})?id:'';}
-/* the folder a lead's file shows in: the one it was put in, else its stage's */
-function v179FileFolder(email,f){
+/* the folder a lead's file shows in: the one it was put in, else its stage's. v180: a signed copy nobody has put
+   anywhere follows its own original, so a signed copy of a signed copy goes back to the first original's folder */
+function v179FileFolder(email,f,depth){
   if(!f)return '';
   const m=v179Ws(email).items['f:'+f.id]||{};
-  return v179Ok(email,m.folder!=null?m.folder:(v145StageOfAgent(f.stage)||''));
+  if(m.folder!=null)return v179Ok(email,m.folder);
+  const d=depth||0;
+  if(f.source==='docusign'&&d<6){
+    const o=v179OrigOf(f);
+    if(o){const id=(o.r?v179FolderOf(o.r,d+1):'')||(o.file?v179FileFolder(email,o.file,d+1):'');if(id)return id;}
+  }
+  return v179Ok(email,v145StageOfAgent(f.stage)||'');
 }
 /* where an envelope's original sits: an uploaded file's folder, the client proposal's stage folder */
-function v179FolderOf(r){
+function v179FolderOf(r,depth){
   if(!r)return '';
   const em=r.lead_email;
   if(r.source==='proposal')return v179Ok(em,'proposal');
   if(!r.file_id)return '';
   const m=v179Ws(em).items['f:'+r.file_id]||{};
   if(m.folder!=null)return v179Ok(em,m.folder);
-  return v179FileFolder(em,v179Files(em).find(function(x){return String(x.id)===String(r.file_id);}));
+  return v179FileFolder(em,v179Files(em).find(function(x){return String(x.id)===String(r.file_id);}),depth);
 }
 function v179Where(r){
   try{const id=v179FolderOf(r);if(!id)return '';const f=v179Folders(r.lead_email).find(function(x){return x.id===id;});return f?', in the '+f.name+' folder':'';}catch(e){return '';}
@@ -64482,10 +64489,11 @@ function v179EnvOf(f){
   if(k){const r=rows.find(function(x){return x.envelope_id===k;});if(r)return r;}
   return rows.filter(function(r){return v179Name(r.doc_name)===f.file_name;}).sort(function(a,b){return (b.completed_ms||0)-(a.completed_ms||0);})[0]||null;
 }
-/* a signed copy's original among the lead's files, when no envelope says (by name, the name given in the workspace too) */
+/* a signed copy's original among the lead's files, when no envelope says (by name, the name given in the workspace too);
+   v180: another signed copy can be one */
 function v179OrigByName(f){
   const meta=v179Ws(f.lead_email).items;
-  return v179Files(f.lead_email).find(function(x){return x.source!=='docusign'&&String(x.id)!==String(f.id)&&(v179Name(x.file_name)===f.file_name||((meta['f:'+x.id]||{}).name&&v179Name(meta['f:'+x.id].name)===f.file_name));})||null;
+  return v179Files(f.lead_email).find(function(x){return String(x.id)!==String(f.id)&&(v179Name(x.file_name)===f.file_name||((meta['f:'+x.id]||{}).name&&v179Name(meta['f:'+x.id].name)===f.file_name));})||null;
 }
 function v179OrigOf(f){
   const r=v179EnvOf(f);
@@ -64519,7 +64527,7 @@ function v179Filed(r,email,row,url){
     try{v145WsPaint();}catch(e){}
   }
 }
-/* the workspace: a signed copy nobody has filed shows in its original's folder */
+/* the workspace: a signed copy nobody has filed shows in its original's folder (v180: back along the chain) */
 (function(){const _i=v145WsItems;v145WsItems=function(){
   const list=_i.apply(this,arguments);
   try{
@@ -64528,9 +64536,7 @@ function v179Filed(r,email,row,url){
       if(it.kind!=='upload'||it.folder||!it.id)return;
       if((meta[it.key]||{}).folder!=null)return;
       const f=files.find(function(x){return String(x.id)===String(it.id);});if(!f||f.source!=='docusign')return;
-      const o=v179OrigOf(f);if(!o)return;
-      const id=o.r?v179FolderOf(o.r):'';
-      it.folder=id||(o.file?v179FileFolder(em,o.file):'');
+      const id=v179FileFolder(em,f);if(id)it.folder=id;
     });
   }catch(e){}
   return list;
