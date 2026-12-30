@@ -83,7 +83,7 @@ async function newPage(browser, BASE, opts) {
     if (opts.hooks && u.startsWith('https://n8n.aiparagonconsulting.com/')) {           // n8n webhooks, answered by the suite (nothing reaches n8n)
       const cors = { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*', 'access-control-allow-methods': '*' };
       if (req.method() === 'OPTIONS') return route.fulfill({ status: 204, headers: cors });
-      const r = opts.hooks(u, req.method(), req.postData());
+      const r = await opts.hooks(u, req.method(), req.postData());   // a suite's answer may be async (v181 runs n8n's own step)
       if (r) return route.fulfill({ status: r.status || 200, contentType: 'application/json', headers: cors, body: JSON.stringify(r.body == null ? {} : r.body) });
     }
     return route.abort();

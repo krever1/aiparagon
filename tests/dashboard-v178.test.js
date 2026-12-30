@@ -206,8 +206,9 @@ const MAP = { created: 'draft', sent: 'sent', delivered: 'delivered', completed:
     await page.locator('#v153Body .nw-d-foot .v177-send').click(); await page.waitForTimeout(400);
     await page.click('#v177Go'); await page.waitForTimeout(1200);
     S.ds['env-1'].status = 'sent';
-    await waitPop(page, /Signing\/env-1/, 0);
-    check('No message from the window: the 4-second check sees it sent and opens the signing page', /Signing\/env-1\/PatQA/.test(await popHref(page, 0)), await popHref(page, 0));
+    // v181: n8n is asked every 15 seconds while DocuSign's window is open (it was every 4)
+    await page.waitForFunction(() => { const w = window.__pops[0]; return !!w && /Signing\/env-1/.test(w.location.href); }, null, { timeout: 20000 }).catch(() => {});
+    check('No message from the window: the 15-second check sees it sent and opens the signing page', /Signing\/env-1\/PatQA/.test(await popHref(page, 0)), await popHref(page, 0));
     check('The window is not closed after Send when they sign here', await page.evaluate(() => !window.__pops[0].closed));
     await ctx.close();
 
