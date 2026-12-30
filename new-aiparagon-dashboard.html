@@ -64575,6 +64575,102 @@ function v179Filed(r,email,row,url){
 };})();
 /*@@v179end*/
 </script>
+<script id="v181js">
+/* ===================== v181 · DocuSign's go-live rules: notices, not polling ===================== */
+/* DocuSign reviews an app before it goes live and turns it down if it asks about an envelope more than once every 15
+   minutes, or at all once it is finished. Dashboard · DocuSign (n8n) now reads an envelope only from 20 minutes after it
+   was sent and once every 20 minutes, and DocuSign's own notices keep its row (Dashboard · DocuSign Notices). So the
+   dashboard tells n8n what DocuSign's window showed (sync with sent after Send; sign with after send or after complete),
+   watches that window every second but asks n8n only every 15 s, and gives a signed envelope a minute to be called done. */
+const V181_WATCH={tick:1000,ask:15,max:600,end:3600};   /* ticks: the window every second, n8n every 15, for 10 minutes; listen for an hour */
+const V181_DONE={tries:12,every:5000};                   /* after the last signature: a minute for DocuSign's notice */
+function v181NotSent(name,why,here){
+  const later=here?', and Sign now opens the signing page':'';
+  if(why==='closed')return 'DocuSign’s window closed before it said whether '+name+' went out. If you pressed Send, it shows as Out for signature here in a minute or two'+later+'. If not, it’s in the team’s DocuSign drafts.';
+  if(why==='timeout')return 'Still no Send for '+name+', so the dashboard stopped waiting. If it’s sent later, it shows as Out for signature here in a minute or two'+later+'.';
+  return name+' isn’t sent yet. It’s in the team’s DocuSign drafts, and in Documents sent for signature.';
+}
+/* while DocuSign's window is open: its return page says Send; else the row (kept by DocuSign's notices) is asked every 15 s */
+function v177Watch(win,id,name,here){
+  clearInterval(V177.watch);let n=0,over=false,busy=false;
+  const done=async function(sent,told,why){if(over)return;over=true;clearInterval(V177.watch);V177.watch=null;window.removeEventListener('message',onMsg);V177.rowsAt=0;
+    /* DocuSign's window said Send: n8n marks it out for signature from that, with no read of DocuSign */
+    if(sent&&told)try{await apXTimed(apX(V177_HOOK,{action:'sync',envelope_id:id,sent:true},V177_WF),20000);}catch(e){}
+    if(sent&&here)return v178Sign(win,id,name,0,told?'send':'');
+    v177Rows(true).then(function(){v177PaneRefresh();const r=V177.rows.find(function(x){return x.envelope_id===id;});
+      nwToast(sent||(r&&r.status!=='draft')?'Sent for signature: '+name+'. The signed copy is filed with the lead once everyone has signed.':v181NotSent(name,why,here));});};
+  const onMsg=function(e){if(!V167_ORIG.test(e.origin))return;const d=e.data||{};if(d.type==='ap-oauth'&&d.provider==='docusign'&&d.sent)done(!!d.ok,true);};
+  window.addEventListener('message',onMsg);
+  V177.watch=setInterval(async function(){
+    if(over||busy)return;n++;
+    const closed=!win||win.closed;
+    if(!closed&&(n%V181_WATCH.ask||n>V181_WATCH.max)){if(n>=V181_WATCH.end)done(false,false,'timeout');return;}
+    busy=true;let st='';
+    try{const j=await apXTimed(apX(V177_HOOK,{action:'sync',envelope_id:id},V177_WF),20000);st=(j&&j.rows&&j.rows[0]&&j.rows[0].status)||'';}catch(e){}
+    busy=false;if(over)return;
+    if(st&&st!=='draft'){if(!here)v178Shut(win);return done(true,false);}
+    if(closed)done(false,false,'closed');
+  },V181_WATCH.tick);
+}
+/* DocuSign's signing page for the next one signing here; after says what DocuSign's window just showed (send, complete) */
+async function v178Sign(win,id,name,tries,after){
+  tries=tries||0;V178.busy=id;
+  let j;try{j=await apXTimed(apX(V177_HOOK,Object.assign({action:'sign',envelope_id:id},after?{after:after}:{},v178Body(false)),V177_WF),30000);}catch(e){j={ok:false,message:e.message};}
+  /* not out yet, or DocuSign still catching up after Send or a signature: a few more tries */
+  if(j&&j.ok===false&&(j.code==='not_sent'||j.code==='wait')&&tries<4){await v178Wait(j.code==='wait'?3000:2000);return v178Sign(win,id,name,tries+1,after);}
+  if(!j||j.ok===false){
+    V178.busy=null;
+    if(j&&j.code==='signed')return v178Finished(win,id,name);
+    v178Shut(win);v178Refresh(true);
+    return nwToast((j&&j.message)||'DocuSign didn’t open the signing page. Use Sign now to try again.');
+  }
+  let went=false;if(win&&!win.closed){try{win.location.href=j.url;went=true;}catch(e){}}
+  V178.busy=null;
+  if(!went){v178Refresh(true);return v178Offer(id,name,j.signer);}
+  nwToast('Signing page open for '+(j.signer||'the signer')+(j.left?'. Then '+nwPlural(j.left,'more signer')+'.':'.'));
+  v178Watch(win,id,name);
+}
+/* while the signing page is open: DocuSign's return page tells this window how it went; a window closed with no word is asked about once */
+function v178Watch(win,id,name){
+  v178Stop();let over=false;const t0=Date.now();
+  const end=function(){if(over)return false;over=true;v178Stop();return true;};
+  const onMsg=function(e){
+    if(!V167_ORIG.test(e.origin))return;const d=e.data||{};
+    if(d.type!=='ap-oauth'||d.provider!=='docusign'||!d.signed||!end())return;
+    const ev=String(d.event||'');
+    /* signed with someone after them: n8n marks that signer done from DocuSign's word and opens the next one's page;
+       the last one: DocuSign's notice calls it completed */
+    if(ev==='signing_complete'&&d.keep)return v178Sign(win,id,name,0,'complete');
+    if(ev==='signing_complete')return v178Finished(win,id,name);
+    v178After(ev,id,name);
+  };
+  window.addEventListener('message',onMsg);
+  const tick=setInterval(function(){
+    if(over)return;
+    if(Date.now()-t0>30*60000){end();return;}
+    if(!win||win.closed){if(end())v178Check(id,name);}
+  },1500);
+  V178.sign={id:id,stop:function(){clearInterval(tick);window.removeEventListener('message',onMsg);}};
+}
+/* the signing window closed with no word from DocuSign: ask once where it stands (DocuSign's notice may still be on its way) */
+async function v178Check(id,name){
+  const r=await v178Sync(id);
+  if(r&&r.status==='completed')return v178Finished(null,id,name);
+  await v178Refresh(true);
+  if(r&&r.status==='declined')return nwToast('Declined: '+name+'. It won’t be signed.');
+  if(r&&v178Pending(r))nwToast('Not signed yet: '+name+'. If it was just signed, it shows here in a minute or two. If not, use Sign now on it when they’re ready.');
+}
+/* signed by everyone here: DocuSign's notice calls it done, usually within seconds, then the copy is filed */
+async function v178Finished(win,id,name){
+  setTimeout(function(){v178Shut(win);},3000);
+  nwToast('Signed: '+name+'. Filing the signed copy…');
+  let r=null;
+  for(let i=0;i<V181_DONE.tries;i++){r=await v178Sync(id);if(r&&['completed','declined','voided'].includes(r.status))break;await v178Wait(V181_DONE.every);}
+  V177.rowsAt=0;await v178Refresh(true);
+  if(!r||r.status!=='completed')nwToast('Signed. DocuSign is still finishing it, so the signed copy is filed in a few minutes.');
+}
+/*@@v181end*/
+</script>
 
 
 

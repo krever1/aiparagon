@@ -136,7 +136,8 @@ const PDF = Buffer.from('%PDF-1.4 a QA form to sign');
     const pop = await page.evaluate(() => window.__pops[0] && window.__pops[0].location.href);
     check('DocuSign’s own window opens on the sender view', pop === 'https://appdemo.docusign.com/send/env-1', pop);
     S.rows[0].status = 'sent';
-    await page.waitForFunction(() => window.__qaToasts.some((m) => /Sent for signature: /.test(m)), null, { timeout: 9000 }).catch(() => {});
+    // v181: n8n is asked every 15 seconds while DocuSign's window is open (it was every 4)
+    await page.waitForFunction(() => window.__qaToasts.some((m) => /Sent for signature: /.test(m)), null, { timeout: 20000 }).catch(() => {});
     check('Once DocuSign says it went out, the window closes and the dashboard says so', /Sent for signature: QA-Form-ADV/.test(await toasts(page)) && await page.evaluate(() => window.__pops[0].closed));
     await page.waitForTimeout(500);
     const st = await page.locator('#v153Body .v177-st').textContent().catch(() => '');
