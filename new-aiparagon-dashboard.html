@@ -64913,6 +64913,106 @@ function v182Fb(m,name,url,on){
 }
 /*@@v182end*/
 </script>
+<style id="v183css">
+/* v183: the ad a campaign is modelled on, in Marketing Generation's side */
+.nw-uses li.v183-use .v183-th{display:flex;gap:4px;margin-top:6px;flex-wrap:wrap}
+.nw-uses li.v183-use .v183-th img{width:34px;height:48px;object-fit:cover;border-radius:4px;border:1px solid var(--nw-line,#e3e5ea);background:#f3f4f6}
+</style>
+<script id="v183js">
+/* v183: "Utilize this ad copy" models the campaign on the whole ad, not a summary. The Ad Upload Analyzer's read of it (the
+   caption, the CTA, the offer, the copy formula, the patterns and takeaways, the visual style, layout and text on screen)
+   and up to six of its screenshots go with the campaign request as model_ad, to the Low-Ticket Agent and the Funnel
+   Builder, which give the pictures to the model as images. Kept until the campaign is sent or the team takes it out. */
+const V183={m:null};
+const V183_IMG=/^https:\/\/lesyptuwllcgajdxzjje\.supabase\.co\/storage\/v1\/object\/public\/creatives\/[A-Za-z0-9_\-\/.]+\.(png|jpe?g|webp|gif)$/i;
+/* up to six, spread over the ad from the first frame to the last, each once */
+function v183Spread(urls,n){
+  const u=[];(urls||[]).forEach(function(x){x=String(x||'');if(V183_IMG.test(x)&&x.indexOf('..')<0&&u.indexOf(x)<0)u.push(x);});
+  if(u.length<=n)return u;
+  const out=[];for(let i=0;i<n;i++){const x=u[Math.round(i*(u.length-1)/(n-1))];if(out.indexOf(x)<0)out.push(x);}
+  return out;
+}
+function v183Model(a){
+  if(!a)return null;
+  const ua=apJson(a.upload_analysis)||{},v=ua.visual&&typeof ua.visual==='object'?ua.visual:{};
+  const s=function(x,n){return String(x==null?'':x).trim().slice(0,n);};
+  let imgs=apArr(a.image_urls);if(!imgs.length&&a.image_url)imgs=[a.image_url];
+  const caption=a.dyn?'':s(ua.pasted_copy||nwAdClean(a.body),6000);
+  const m={id:a.id,advertiser:s(a.adv||a.advertiser_name,120),platform:s(a.platform,40),format:s(a.format,40),
+    hook:a.dyn?'':s(nwAdClean(a.hook),300),caption:caption,cta:s(a.cta,300),offer:s(a.offer_inferred,400),price:s(a.price_point_inferred,60),
+    copy_formula:s(a.copy_formula,400),patterns:apArr(a.extracted_patterns).map(function(x){return s(e9Clean(String(x)),240);}).filter(Boolean).slice(0,8),
+    takeaways:apArr(ua.takeaways).map(function(x){return s(x,400);}).filter(Boolean).slice(0,6),
+    visual:{style:s(v.style,300),layout:s(v.layout,400),palette:s(v.palette,200),visual_hook:s(v.visual_hook,300),text_on_screen:s(v.text_on_image,1500),brand_presence:s(v.brand_presence,200)},
+    images:v183Spread(imgs,6)};
+  Object.keys(m.visual).forEach(function(k){if(!m.visual[k])delete m.visual[k];});
+  return m.caption||m.hook||m.images.length?m:null;
+}
+/* what the side says the model ad gives the campaign */
+function v183What(m){
+  const p=[];
+  if(m.caption)p.push('caption');if(m.cta)p.push('CTA');if(m.visual&&m.visual.text_on_screen)p.push('text on screen');
+  if(m.visual&&(m.visual.style||m.visual.layout))p.push('visuals');if(m.copy_formula||m.patterns.length)p.push('what makes it work');
+  const t=p.length?p.slice(0,-1).join(', ')+(p.length>1?' and ':'')+p[p.length-1]:'';
+  const n=m.images.length;
+  return (t?'Its '+t:'The ad')+(n?(t?', ':' with ')+'and '+n+(n===1?' screenshot':' screenshots'):'');
+}
+v113UseCopy=function(id){const a=nwAdFind(id);if(a)v183Use(a);};
+function v183Use(a){
+  V183.m=v183Model(a);
+  const what=V183.m?'Model this campaign on the '+V183.m.advertiser+' ad and how it works. Write it fresh in our voice and never reuse its wording.'
+    :'Model this campaign on the '+a.adv+' ad. Write it fresh in our voice and never reuse its wording.';
+  nwMgGo({kind:'ad',what:what});
+  setTimeout(v183Side,0);
+}
+/* the Next.js dashboard's "Utilize this ad copy" opens Marketing Generation here with ?model=<the ad's id>: once signed
+   in, the ad is read and handed over the same way, and the word leaves the address */
+(function(){
+  let q='';try{q=new URLSearchParams(location.search).get('model')||'';}catch(e){q='';}
+  if(!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(q))return;
+  try{const u=new URL(location.href);u.searchParams.delete('model');history.replaceState(history.state,'',u.pathname+u.search+u.hash);}catch(e){}
+  let tries=0;
+  const go=async function(){
+    if(!(typeof apToken==='function'&&apToken()&&typeof nwAdsLoad==='function'&&typeof nwMgGo==='function')){if(++tries<240)setTimeout(go,500);return;}
+    let a=null;
+    try{await nwAdsLoad();a=nwAdFind(q);if(!a){const r=await apSb('winner_creatives?select=*&id=eq.'+encodeURIComponent(q)+'&limit=1');if(r&&r[0])a=nwAdItem(r[0]);}}catch(e){a=null;}
+    if(!a){if(typeof nwToast==='function')nwToast('That ad could not be found, so the campaign is not modelled on it.');return;}
+    v183Use(a);
+  };
+  setTimeout(go,300);
+})();
+function v183Drop(){V183.m=null;const li=document.querySelector('#nwMgSideB .v183-use');if(li)li.remove();if(typeof nwToast==='function')nwToast('The campaign won’t be modelled on that ad.');}
+function v183Side(){
+  const ul=document.querySelector('#nwMgSideB .nw-uses');if(!ul)return;
+  const old=ul.querySelector('.v183-use');if(old)old.remove();
+  const m=V183.m;if(!m||typeof nwMgKind!=='function'||nwMgKind()!=='ad')return;
+  const t=document.createElement('ul');
+  const th=m.images.length?'<div class="v183-th">'+m.images.map(function(u,i){return '<img src="'+esc(u)+'" alt="Screenshot '+(i+1)+' of the '+esc(m.advertiser)+' ad" loading="lazy">';}).join('')+'</div>':'';
+  t.innerHTML=nwUse(true,'Model ad · '+m.advertiser,v183What(m)+'. It learns how the ad works and never reuses its words.',
+    '<button type="button" class="nw-btn nw-btn-sm nw-btn-ghost" onclick="v183Drop()" aria-label="Don’t model the campaign on the '+esc(m.advertiser)+' ad">'+nwIc('x',14)+'</button>',th);
+  const li=t.firstElementChild;if(!li)return;li.classList.add('v183-use');
+  const req=[].slice.call(ul.children).find(function(x){const b=x.querySelector('b');return b&&b.textContent.trim()==='Your request';});
+  ul.insertBefore(li,req||null);
+}
+(function(){
+  const _s=nwMgSide;
+  nwMgSide=function(){const r=_s.apply(this,arguments);try{v183Side();}catch(e){console.warn('v183 side',e);}return r;};
+  /* the campaign request carries the model ad; once a campaign has started with it, it is done */
+  const _fetch=window.fetch;
+  window.fetch=function(url,o){
+    let mine=false;
+    try{
+      const u=String(url),m=V183.m;
+      if(m&&o&&typeof o.body==='string'&&typeof AP_HOOKS!=='undefined'&&(u===String(AP_HOOKS.lt_run)||(typeof V113_HOOK!=='undefined'&&u===String(V113_HOOK.funnel)))){
+        const b=JSON.parse(o.body);b.model_ad=m;o=Object.assign({},o,{body:JSON.stringify(b)});mine=true;
+      }
+    }catch(e){console.warn('v183 campaign',e);}
+    const p=_fetch.call(this,url,o);
+    if(!mine)return p;
+    return p.then(function(res){if(res&&res.ok){V183.m=null;setTimeout(function(){const li=document.querySelector('#nwMgSideB .v183-use');if(li)li.remove();},0);}return res;});
+  };
+})();
+/*@@v183end*/
+</script>
 
 
 
