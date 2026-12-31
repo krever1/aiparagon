@@ -13,4 +13,6 @@ Tests: `tests/dashboard-v181-n8n.test.js` runs both steps the way n8n runs them 
 earlier steps, `this.helpers.httpRequest`) against a stand-in DocuSign. `tests/dashboard-v181.test.js` runs the
 dashboard page against them. Nothing reaches DocuSign or n8n.
 
+In Dashboard · DocuSign, every step after Envelope Rows must pass every item on. No Rows? and Save Envelope run once per item; only Reply runs once. If a step there runs once, only the first changed envelope is saved, and the others get read again on the next call (Dec 30). The tests don't cover the wiring, so after a change to the nodes, do a pinned run with several changed rows.
+
 This folder is not on the live site (`.vercelignore`).
