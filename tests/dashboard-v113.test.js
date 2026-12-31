@@ -138,7 +138,7 @@ const RESULTS = [
     await page.click('#v113InBrief').catch(() => {});
     await ev(page, () => { nwAdsGoTab('swipe'); }); await wait(page, 400);
     const ov = await ev(page, () => (document.querySelector('.v113-upov') || {}).textContent || '');
-    check('Uploads opens with what the uploads show: patterns, takeaways and offers', /What they show/.test(ov) && /Bottleneck identity hook/.test(ov) && /A free virtual bootcamp/.test(ov) && /1 upload/.test(ov), ov.slice(0, 200));
+    check('Uploads opens with what the uploads show: patterns, takeaways and offers', /What they have in common/.test(ov) && /Bottleneck identity hook/.test(ov) && /A free virtual bootcamp/.test(ov) && /1 upload/.test(ov), ov.slice(0, 200));
     await ev(page, () => apOpenAdUpload()); await wait(page, 150);
     const dlg = await ev(page, () => {
       const c = document.getElementById('v113UpIn'), on = !!c && c.checked;
