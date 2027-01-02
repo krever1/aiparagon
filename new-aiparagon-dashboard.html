@@ -65013,6 +65013,72 @@ function v183Side(){
 })();
 /*@@v183end*/
 </script>
+<script id="v184js">
+/* v184: a webinar, download, sign-up or landing page funnel shows as a card among the campaigns (its ads' pictures, or
+   their headlines on a tint when no picture is made yet, its name, its day and kind, where it stands), newest first
+   with the book-a-call and low-ticket campaigns, in the grid and the list; a card opens the funnel. While one is being
+   written, its line stays above the cards. */
+function v184FunAds(f){return apArr((apJson(f.ad_variations)||{}).variants);}
+function v184FunThumbs(f){
+  const ads=v184FunAds(f),cells=[];
+  for(let i=0;i<3;i++){
+    const a=ads[i],h=a?(a.headline||a.hook||''):'',u=a&&a.image_url;
+    cells.push(u?'<span class="nw-thumb"><img src="'+esc(u)+'" alt="" loading="lazy" onerror="this.parentNode.classList.add(\'is-tint\');this.remove()"><b>'+esc(nwClip(h,70))+'</b></span>'
+      :'<span class="nw-thumb is-tint"><b>'+esc(nwClip(h||(a?'No image yet':''),70))+'</b></span>');
+  }
+  return '<div class="nw-thumbs" aria-hidden="true">'+cells.join('')+'</div>';
+}
+function v184FunKind(f){return (NW_MG_PK[f.funnel_type]||['Funnel'])[0];}
+function v184Funs(){return (V113.fun.rows||[]).filter(function(f){return v113FunNew(f.funnel_type);});}
+v113FunListHtml=function(){
+  const R=V113.fun.running;
+  return R?'<div class="nw-watch is-run v113-funs" role="status"><div class="nw-progress"><i style="width:45%"></i></div><span>A '+esc((NW_MG_PK[R.type]||[''])[0].toLowerCase())+' funnel is being written. Started '+esc(nwAgoMin(R.t0))+'.</span></div>':'';
+};
+nwMgCampsHtml=function(){
+  const L=nwLT();
+  if(!V113.fun.rows)v113FunLoad().then(v113FunPaint).catch(function(){});
+  if(!L)return nwEmpty('megaphone','Loading campaigns','One moment.');
+  const run1=typeof v97LtRunning==='function'&&v97LtRunning(),F=v184Funs(),fl=v113FunListHtml();
+  if(!L.outs.length&&!F.length&&!run1&&!fl)return nwEmpty('megaphone','No campaigns yet','Pick Ad campaign on Make new. The ads, survey, landing and booking pages land here in about five minutes.',
+    '<button type="button" class="nw-btn nw-btn-primary" onclick="nwMgGoTab(\'new\');nwMgKindGo(\'ad\')">'+nwIc('plus',16)+'Make a campaign</button>');
+  const view=V110M.view||nwLS('ap.nw.campview','grid');
+  const tog='<div class="nw-view-toggle" role="group" aria-label="View">'+
+    '<button type="button" aria-pressed="'+(view==='list')+'" aria-label="List" title="List" onclick="nwMgView(\'list\')">'+nwIc('list',16)+'</button>'+
+    '<button type="button" aria-pressed="'+(view==='grid')+'" aria-label="Cards" title="Cards" onclick="nwMgView(\'grid\')">'+nwIc('grid',16)+'</button></div>';
+  const runCard=run1?'<div class="nw-watch is-run nw-camp-run" role="status"><div class="nw-progress"><i style="width:45%"></i></div><span>A new campaign is being written. Started '+esc(nwAgoMin(run1.t0))+'. It lands here in about five minutes.</span></div>':'';
+  const items=L.outs.map(function(o){return {t:String(o.created_at||''),o:o};})
+    .concat(F.map(function(f){return {t:String(f.created_at||''),f:f};}))
+    .sort(function(a,b){return a.t<b.t?1:a.t>b.t?-1:0;});
+  const open=function(it){return it.f?'v113FunOpen('+esc(nwJs(it.f.id))+')':'v97OpenCamp('+esc(nwJs(it.o.run_id))+')';};
+  const row=function(it){
+    if(it.f){const f=it.f;
+      return '<div class="nw-row is-click" role="button" tabindex="0" data-fun="'+esc(f.id)+'" onclick="'+open(it)+'" onkeydown="if(event.key===\'Enter\')this.click()"><span class="nw-row-ic">'+nwIc('rocket',18)+'</span>'+
+        '<div class="nw-row-main"><b class="nw-row-title">'+esc(v113FunName(f))+'</b><span class="nw-row-prev">'+esc(nwDay(f.created_at)+' · '+v184FunKind(f))+'</span></div>'+
+        '<div class="nw-row-side">'+v113FunPill(f)+nwIc('chevR',18)+'</div></div>';}
+    const o=it.o,c=nwMgCampOk(L,o),b=o.d&&o.d.source_brief_run&&e9RunDay(o.d.source_brief_run);
+    return '<div class="nw-row is-click" role="button" tabindex="0" onclick="'+open(it)+'" onkeydown="if(event.key===\'Enter\')this.click()"><span class="nw-row-ic">'+nwIc('megaphone',18)+'</span>'+
+      '<div class="nw-row-main"><b class="nw-row-title">'+esc(nwMgCampName(L,o))+'</b><span class="nw-row-prev">'+esc(nwDay(o.created_at)+' · '+nwMgCampPk(L,o)+(b?' · ads brief of '+b.replace(/ \d{4}$/,''):''))+'</span></div>'+
+      '<div class="nw-row-side">'+nwMgCampPill(c)+nwIc('chevR',18)+'</div></div>';
+  };
+  const card=function(it){
+    if(it.f){const f=it.f;
+      return '<article class="nw-card nw-campc is-click" role="button" tabindex="0" data-fun="'+esc(f.id)+'" onclick="'+open(it)+'" onkeydown="if(event.key===\'Enter\')this.click()">'+v184FunThumbs(f)+
+        '<div><p class="nw-card-title">'+esc(v113FunName(f))+'</p><p class="nw-card-sub">'+esc(nwDay(f.created_at)+' · '+v184FunKind(f))+'</p></div>'+
+        '<div class="nw-card-foot">'+v113FunPill(f)+'</div></article>';}
+    const o=it.o,c=nwMgCampOk(L,o);
+    return '<article class="nw-card nw-campc is-click" role="button" tabindex="0" onclick="'+open(it)+'" onkeydown="if(event.key===\'Enter\')this.click()">'+nwMgThumbs(L,o)+
+      '<div><p class="nw-card-title">'+esc(nwMgCampName(L,o))+'</p><p class="nw-card-sub">'+esc(nwDay(o.created_at)+' · '+nwMgCampPk(L,o))+'</p></div>'+
+      '<div class="nw-card-foot">'+nwMgCampPill(c)+'</div></article>';
+  };
+  const body=view==='list'?'<div class="nw-list">'+items.map(row).join('')+'</div>':'<div class="nw-camp-g">'+items.map(card).join('')+'</div>';
+  return '<div class="nw-toolbar"><span class="nw-faint nw-small">'+esc(nwPlural(items.length,'campaign'))+', newest first</span><span class="nw-grow"></span>'+tog+'</div>'+fl+runCard+body;
+};
+/* a change to a funnel (approved, sent back, an image made, one written) draws the campaigns again, in place */
+v113FunPaint=function(){const p=v97$('nwMgP_campaigns');if(!p)return;const y=window.scrollY;p.innerHTML=nwMgCampsHtml();window.scrollTo(0,y);};
+/* an image made for one of its ads shows on its card at once */
+(function(){const _i=v113FunImg;v113FunImg=async function(){const r=await _i.apply(this,arguments);v113FunPaint();return r;};})();
+/*@@v184end*/
+</script>
 
 
 
