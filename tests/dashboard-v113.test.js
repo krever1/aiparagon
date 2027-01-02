@@ -223,9 +223,9 @@ const RESULTS = [
     const fr = last(hooks, /e3-funnel-run/), fb = fr ? fr.b : {};
     check('a webinar goes to the Funnel Builder, not the Low-Ticket agent', !!fr && fb.funnel_type === 'webinar' && hooks.filter((h) => /e3-low-ticket-run/.test(h.u)).length === 1, fr && JSON.stringify(Object.keys(fb)));
     check('the Funnel Builder gets the targeting, goal, button, details and notes', fb.targeting && fb.targeting.titles.indexOf('COO') >= 0 && fb.objective === 'Get registrations' && fb.cta === 'Save my seat' && fb.details && fb.details.Title === 'Governed AI for RIAs' && fb.plan && fb.plan[3].note === 'Skip the replay email.' && fb.offer && fb.offer.name === 'AI Readiness Scorecard', JSON.stringify({ o: fb.objective, c: fb.cta, d: fb.details }));
-    // the campaigns tab lists the new funnels; one opens as cards with its images and Approve
+    // the campaigns tab lists the new funnels (v184: as cards among the campaigns); one opens as cards with its images and Approve
     await ev(page, () => { if (typeof nwMgGoTab === 'function') nwMgGoTab('campaigns'); }); await wait(page, 900);
-    const list = await ev(page, () => [...document.querySelectorAll('.v113-funs .nw-row')].map((r) => r.textContent).join('|'));
+    const list = await ev(page, () => [...document.querySelectorAll('#nwMgP_campaigns [data-fun]')].map((r) => r.textContent).join('|'));
     check('Campaigns lists the new funnels with their state', /Governed AI for RIAs/.test(list) && /Waiting for review/.test(list), list);
     await ev(page, (id) => v113FunOpen(id), FUNNEL.id); await wait(page, 300);
     const dr = await ev(page, () => { const d = document.getElementById('v113FunD'); return d ? { cards: [...d.querySelectorAll('.v113-card-h')].map((h) => h.textContent).join('|'), real: !!d.querySelector('.v113-real') } : null; });
